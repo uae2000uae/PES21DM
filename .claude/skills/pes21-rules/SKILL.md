@@ -432,7 +432,8 @@ Any new command that gives player IDs or frees them goes through the same check 
     picker with a red tag (`t-rem`), **Mismatch** (hover: "In the game <team> plays as <PES name>: PES keeps that name
     at this code, with its own players"), and the tag follows the picker as you choose (2026-11-29, the user: "add a
     comment to the update column whenever there is a difference between teams that are fixed by PES and the selected
-    team", then "replace the comment with a red tag" and "give it a normal tag theme. Just put one statement. Mismatch"; `fxNote`, `fxTag`).
+    team", then "replace the comment with a red tag" and "give it a normal tag theme. Just put one statement. Mismatch"; `fxNote`, `fxTag`). The Teams tab's *Which codes*
+    filter has **Mismatch (N)** for those rows (2026-11-29, the user: "add mismatched rows to the filter"; `isMis`).
     That's 438 codes in the 2026-27 option file, the national teams included.
   - **Fixed competition slots:** a slot held by a competition that can't lose it (the World Cup; a competition holding a
     licensed team).
