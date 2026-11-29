@@ -766,12 +766,12 @@ ACT.imgFileApply=el=>{const D=imgCodeData();const u=D.un.find(x=>x.key===el.data
 // choosing another in Your Update shows that row's Apply (no redraw, so other choices in progress stay)
 /* A team code PES fixes, held by or given to a team other than the game's own (the user, 2026-11-29: "add a comment to the update
    column whenever there is a difference between teams that are fixed by PES and the selected team"): the Your Update cell says
-   which name the game shows, as a red tag "plays as <PES name>" (the whole sentence on hover; the user: "replace the comment
+   which name the game shows, as a red tag "Mismatch" (the whole sentence on hover; the user: "replace the comment
    with a red tag"). It follows the picker as you choose. */
-function fxTag(pes,t){const w=fxNote(pes,t);return ` <span class="sev err fx-note" data-pes="${esc(pes||'')}" title="${esc(w)}"${w?'':' style="display:none"'}>plays as ${esc(pes||'')}</span>`}
+function fxTag(pes,t){const w=fxNote(pes,t);return ` <span class="tag t-rem fx-note" data-pes="${esc(pes||'')}" title="${esc(w)}"${w?'':' style="display:none"'}>Mismatch</span>`}
 function fxNote(pes,t){if(!t||!pes)return '';if(gameOwnTeam(t)||norm(t.name)===norm(pes)||nameScore(t.name,pes)>=0.85)return '';
   return 'In the game '+t.name+' plays as '+pes+': PES keeps that name at this code, with its own players.'}
-document.addEventListener('change',e=>{const s=e.target;if(!s||!s.classList||!s.classList.contains('code-sel')||s.dataset.kind!=='team')return;const n=s.closest('td')&&s.closest('td').querySelector('.fx-note');if(n){const w=fxNote(n.dataset.pes,S.teams[s.value]);n.style.display=w?'':'none';n.title=w;n.textContent='plays as '+n.dataset.pes}});
+document.addEventListener('change',e=>{const s=e.target;if(!s||!s.classList||!s.classList.contains('code-sel')||s.dataset.kind!=='team')return;const n=s.closest('td')&&s.closest('td').querySelector('.fx-note');if(n){const w=fxNote(n.dataset.pes,S.teams[s.value]);n.style.display=w?'':'none';n.title=w}});
 document.addEventListener('change',e=>{const s=e.target;if(!s||!s.classList||!s.classList.contains('code-sel'))return;const b=s.closest('tr').querySelector('.code-apply');if(b)b.hidden=s.value===s.dataset.cur});
 /* A team code PES fixes can be given on Game codes (the user, 2026-11-29: "the fixed teams should not stop me from giving their
    codes to teams without codes. Move the fixed by PES tag to the teams and allow the code select"). The tag sits beside the

@@ -429,10 +429,10 @@ Any new command that gives player IDs or frees them goes through the same check 
     name"). Apply asks once (`codeFixedAsk`): the game keeps its name at that code, the team given it plays under that
     name with its own players, and the team holding it loses it. Competition slots stay as they are.
     When the team holding or chosen for a fixed code is not the game's own (by name), *Your Update* says so under the
-    picker with a red tag, **plays as <PES name>** (hover: "In the game <team> plays as <PES name>: PES keeps that name
+    picker with a red tag (`t-rem`), **Mismatch** (hover: "In the game <team> plays as <PES name>: PES keeps that name
     at this code, with its own players"), and the tag follows the picker as you choose (2026-11-29, the user: "add a
     comment to the update column whenever there is a difference between teams that are fixed by PES and the selected
-    team", then "replace the comment with a red tag"; `fxNote`, `fxTag`).
+    team", then "replace the comment with a red tag" and "give it a normal tag theme. Just put one statement. Mismatch"; `fxNote`, `fxTag`).
     That's 438 codes in the 2026-27 option file, the national teams included.
   - **Fixed competition slots:** a slot held by a competition that can't lose it (the World Cup; a competition holding a
     licensed team).
