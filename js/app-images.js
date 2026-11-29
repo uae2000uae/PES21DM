@@ -657,10 +657,30 @@ ACT.dpSmallAll=async()=>{const L=dpGroups();if(!L.length)return;
   await takeSnapshot('Before keeping '+L.length+' players in two teams at the smaller team',true);let n=0;
   histLabel('Health check: '+L.length+' players in two teams kept at the smaller team','Health',()=>L.forEach(a=>{if(dpClubs(a).filter(x=>(x.t.players||[]).includes(x.p)).length<2)return;const k=dpSmallest(a);dpApplyOne(a,{action:'keep',teamId:k.t.id});n++}));
   toast(n+' player'+(n===1?'':'s')+' kept at the smaller team','ok');rerender()};
+/* ----- Allocate free IDs (the user, 2026-11-29: "Should fix Same player in two teams 12, offer them to allocate new ids for all",
+   then "free ids") -----
+   One player on one game ID in two clubs: the ID stays with the club whose team file the game has him in (its record lists that
+   club's code; else the club whose file the game imports last, gameOrder), and in each other club he takes a free player ID of
+   his own, so he is in both squads in the game. The shared-ID fix does the work (sharedApply: nothing is changed unless every one
+   can have a free ID; with too few, Make room opens). Players in two teams by name and age only share no ID and are left out. */
+// only clubs in the game take part (a club with no code is not: EC Bahia beside BAHIA 2453)
+const dpInGame=a=>dpClubs(a).filter(x=>!x.t.sameAs&&teamHasGameId(x.t));
+function dpFreePlan(a){const id=dpGid(a);if(!id)return null;const cl=dpInGame(a);if(cl.length<2)return null;
+  const g=typeof pcGame==='function'?pcGame().get(id):null;
+  const keep=(g&&cl.find(x=>(g.files||[]).some(f=>+f.team===+x.t.gameId)))||cl.slice().sort((x,y)=>gameOrder(x.t)-gameOrder(y.t))[cl.length-1];
+  return {id,keep,others:cl.filter(x=>x!==keep)}}
+const dpFreeList=()=>dpGroups().map(dpFreePlan).filter(Boolean);
+ACT.dpFreeOne=async el=>{await fixedReady();const a=dpGroups().find(x=>dpKey(x)===el.dataset.k),x=a&&dpFreePlan(a);if(!x){toast('That has changed: nothing to do','ok');rerender();return}
+  if(!await ask('Allocate a free ID to '+x.others[0].p.name+'?',`Game ID <b>${x.id}</b> stays with ${esc(x.keep.p.name)} at <b>${esc(x.keep.t.name)}</b>, and at ${x.others.map(o=>'<b>'+esc(o.t.name)+'</b>').join(', ')} he takes an available player ID of his own, so he is in both squads in the game. A snapshot is taken first.`,'Allocate'))return;
+  await sharedApply([x],'Game ID '+x.id+' kept with '+x.keep.p.name+' at '+x.keep.t.name)};
+ACT.dpFreeAll=async()=>{await fixedReady();const L=dpFreeList();if(!L.length){toast('No player in two teams shares a game ID','ok');return}const n=L.reduce((s,x)=>s+x.others.length,0);
+  if(!await ask('Allocate free IDs to '+n+' players?',`Each of these <b>${L.length}</b> players keeps his game ID at the club the game has him in, and takes an available player ID of his own at his other club, so he is in both squads in the game:<ul class="small">${L.slice(0,12).map(x=>`<li><b>${esc(x.keep.p.name)}</b>: ${x.id} stays at ${esc(x.keep.t.name)}; a free ID at ${x.others.map(o=>esc(o.t.name)).join(', ')}</li>`).join('')}${L.length>12?`<li>… and ${L.length-12} more</li>`:''}</ul>A snapshot is taken first.`,'Allocate '+n))return;
+  await sharedApply(L,L.length+' players in two teams: free IDs allocated to '+n)};
 // the buttons beside the section title
 function dpHeadBtns(dp){if(!dp.length)return'';const st=dpStore(),job=dpJob();const sug=dp.filter(dpSug).length,todo=dp.filter(a=>!dpSug(a)).length;
   return (job?`<span class="small muted" role="status">${job.status==='running'?'Searching':'Queued'}… progress is in the bar</span>`:todo?`<button class="sm${sug?'':' primary'}" data-act="dpFindAll" title="eFootball and Transfermarkt first, then Claude, in one queued job">Search for the right team (${todo})</button>`:'')+
     (sug&&!job?`<button class="sm primary" data-act="dpApplyAll">Apply all suggested actions (${sug})</button>`:'')+
+    (job?'':(n=>n?`<button class="sm" data-act="dpFreeAll" title="Each player keeps his game ID at the club the game has him in and takes an available player ID of his own at his other club, so he is in both squads">Allocate free IDs (${n})</button>`:'')(dp.filter(a=>dpFreePlan(a)).length))+
     (job?'':`<button class="sm" data-act="dpSmallAll" title="Each player stays at the team with the fewest players and leaves the others">Keep all at the smaller team (${dp.length})</button>`)}
 /* ================= A player with an ID no game file has: find his team (rule book "A player with an ID no game file has") =================
    He is never offered another player's ID. One queued job looks up the team he plays for: eFootball by his ID, the Transfermarkt
@@ -775,6 +795,6 @@ function dpSectionHTML(dp){if(!dp.length)return '<p class="why">No player is in 
   const rows=dp.slice(0,300).map(a=>{const k=dpKey(a),i=all.indexOf(a),cl=dpClubs(a),r=st[k],sg=dpSug(a),busy=wait.has(k);
     const tag=sg?(sg.action==='keep'?`<span class="sev ok">Keep at ${esc(S.teams[sg.teamId].name)}</span>`:sg.action==='move'?`<span class="sev warn">Move to ${esc(S.teams[sg.teamId].name)}</span>`:'<span class="sev err">Remove from his teams</span>'):'';
     const found=busy&&!sg?'<span class="small muted">Searching…</span>':sg?`${tag}<div class="small muted">${esc(sg.note||'')}</div>`:r?`<span class="small muted">${esc(r.note||'No suggestion')}</span>`:'<span class="small muted">Not searched yet</span>';
-    const btns=(sg?`<button class="sm primary" data-act="dpApply" data-k="${esc(k)}">${esc(dpLabel(a,sg))}</button>`:'')+cl.filter(x=>!(sg&&sg.action==='keep'&&x.t.id===sg.teamId)).map(x=>`<button class="sm" data-act="keepAt" data-k="${esc(k)}" data-t="${x.t.id}" title="Keep ${esc(a[0].p.name)} at ${esc(x.t.name)}">Keep at ${esc(x.t.short||x.t.name)}</button>`).join('')+(job?'':`<button class="sm" data-act="dpFindOne" data-k="${esc(k)}" title="Search again for ${season}">${r?'Search again':'Search'}</button>`);
+    const btns=(sg?`<button class="sm primary" data-act="dpApply" data-k="${esc(k)}">${esc(dpLabel(a,sg))}</button>`:'')+cl.filter(x=>!(sg&&sg.action==='keep'&&x.t.id===sg.teamId)).map(x=>`<button class="sm" data-act="keepAt" data-k="${esc(k)}" data-t="${x.t.id}" title="Keep ${esc(a[0].p.name)} at ${esc(x.t.name)}">Keep at ${esc(x.t.short||x.t.name)}</button>`).join('')+(dpFreePlan(a)?`<button class="sm" data-act="dpFreeOne" data-k="${esc(k)}" title="He keeps game ID ${dpGid(a)} at the club the game has him in and takes an available player ID of his own at his other club">Allocate a free ID</button>`:'')+(job?'':`<button class="sm" data-act="dpFindOne" data-k="${esc(k)}" title="Search again for ${season}">${r?'Search again':'Search'}</button>`);
     return hcRow('note',esc(a[0].p.name),(dpGid(a)?'Same game ID':'Same name &amp; age')+' · '+cl.map(x=>esc(x.t.name)+' (OVR '+ovr(x.p)+')').join(', ')+'<br>'+found,btns,{tip:a[0].p.name})}).join('');
   return head+`<div class="hc-rows">${rows}</div>`}

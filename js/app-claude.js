@@ -380,7 +380,9 @@ ACT.revField=el=>{const b=S.pending[el.dataset.b];const f=b.items[+el.dataset.i]
 ACT.revAll=el=>{const b=S.pending[el.dataset.b];const v=el.dataset.v==='1';b.items.forEach(i=>{i.accept=v;(i.fields||[]).forEach(f=>f.accept=v)});saveBatch(b);rerender()};
 CH.revVal=el=>{const b=S.pending[el.dataset.b];const f=b.items[+el.dataset.i].fields[+el.dataset.f];if(f.k==='gameId'||f.k==='gameSlot'){toast('A code is never typed: it is given on Game codes','err');rerender();return}f.to=NUMERIC.has(f.k)?(el.value===''?'':+el.value):el.value;f.accept=true;saveBatch(b)};
 ACT.revDiscard=async el=>{const b=S.pending[el.dataset.b];if(!await ask('Discard batch',`Discard <b>${esc(b.title)}</b>? Nothing in it will be applied.`,'Discard',true))return;delete S.pending[b.id];Store.del('pending',b.id);rerender()};
-ACT.revApply=async el=>{const b=S.pending[el.dataset.b];await takeSnapshot('Before: '+b.title,true);const r=applyBatch(b);
+// the button fills as it goes (the user, 2026-11-29: "apply the visual effect of the progress to apply button in process and
+// review page"): the snapshot, then the batch, then placing new clubs (the wrapper in app-comp-add.js finishes it)
+ACT.revApply=async el=>{const b=S.pending[el.dataset.b];await actProg(0,4);await takeSnapshot('Before: '+b.title,true);await actProg(1,4);const r=applyBatch(b);await actProg(2,4);
   toast('Applied '+(r.n-r.skipped)+' change'+(r.n-r.skipped===1?'':'s')+(r.skipped-r.fixed?' ('+(r.skipped-r.fixed)+' already applied or no longer valid, skipped)':'')+(r.fixed?'. '+r.fixed+' left out: the game keeps its own there (Game codes, What can change)':''),'ok');rerender()};
 ACT.revApplyAll=async()=>{const bs=Object.values(S.pending).sort((a,b)=>a.createdAt-b.createdAt);const n=bs.reduce((a,b)=>a+b.items.filter(i=>i.accept).length,0);
   if(!await ask('Apply all batches',`Apply the ticked changes in all ${bs.length} batches (${n} changes)? One snapshot is saved first so you can restore it.`,'Apply all'))return;

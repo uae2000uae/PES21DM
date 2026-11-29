@@ -758,7 +758,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     a waiting circle to the button when applying anything … better yet, make apply button show the progress in its
     color"). Every async command's button has the waiting circle (`is-busy`, `markBusy`). A command over many items
     calls `await actProg(done,total)`: the done part of the button keeps its colour, the rest is dimmed, and the screen
-    gets to draw. *Apply all suggested actions* does. *Where:* `actProg`, `progPaint` (app-core.js), `.has-prog`.
+    gets to draw. *Apply all suggested actions* does, and so do Process and Review's *Apply* (snapshot, batch, placing new
+    clubs) and *Apply all* (snapshot, each batch, placing new clubs) (2026-11-29, the user: "apply the visual effect of the
+    progress to apply button in process and review page"). *Where:* `actProg`, `progPaint` (app-core.js), `.has-prog`.
   - **A source's record at a player's game ID is his only when the name on it is his** (2026-11-28, the user: a Live update
     for missing ratings "brings information for totally different players including changing the player name"). A game ID
     is the option file's, or a free one given in the studio (*Allocate free IDs*, `pcGive`): in eFootball the
@@ -1710,6 +1712,16 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   the ID"); *Different clubs* stays. *Delete
   <older>* deletes the older club and keeps the newer as it is; a game ID it holds stays a free code. A club the game keeps
   under its own name is never deleted. *Where:* `SIM_KEEP`, `ACT.simCopy`, `ACT.simDel`, `simDrop`.
+- **Same player in two teams: Allocate a free ID / Allocate free IDs (N)** (2026-11-29, the user: "offer them to allocate
+  new ids for all", then "free ids"). For one player on one game ID in two clubs that are both in the game (each has a
+  code; a club with no code takes no part): the ID stays with the club whose team file the game has him in (else the club
+  whose file it imports last), and at the other club he takes an available player ID of his own, so he is in both squads.
+  Done by the shared-ID fix (`sharedApply`: nothing changes unless every one can have a free ID). Players in two teams by
+  name and age only share no ID and get no such button. *Where:* `dpFreePlan`, `ACT.dpFreeOne`, `ACT.dpFreeAll`.
+- **Name particles are not a shared word** (2026-11-29). `samePerson` (one player or two on one ID) left out words like Al,
+  Bin, De, Van (`NAME_PARTICLES`): "Yasser Al-Shammari" and "Saud Al-Rashed" were one player by "Al", so they were listed
+  under Same player in two teams instead of Different players on one game ID. "K. GHANNAM" and "Khalid Al-Ghannam" are
+  still one.
 - **Every popup: after the answer, the button waits and Cancel is off** (2026-11-28, the user: "make apply button in every
   popup window show the waiting icon when applying, and disable the cancel button"). A confirmation stays open while the
   command that asked is still working: its button shows the waiting circle (and the progress, where the command reports

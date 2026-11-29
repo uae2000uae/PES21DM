@@ -103,12 +103,14 @@ async function teamPlaceAsk(list,newComps){const rows=(list||[]).filter(x=>S.tea
 
 // Process and Review's Apply, Apply all, and Import / Export's Install go through the gate, after their own confirmation
 {const _a=ACT.revApply;ACT.revApply=async el=>{const b=S.pending[el.dataset.b];if(!b)return;if(!await caSameGate([b])){rerender();return}const g=await compAddGate([b]);if(g===null){rerender();return}const tp=teamAddPrep([b]);saveBatch(b);
-  await _a(el);compAddFinish(g);await teamPlaceAsk(tp,g);rerender()}}
+  await _a(el);compAddFinish(g);await actProg(3,4);await teamPlaceAsk(tp,g);await actProg(4,4);rerender()}}
 ACT.revApplyAll=async()=>{const bs=Object.values(S.pending).sort((a,b)=>a.createdAt-b.createdAt);const n=bs.reduce((a,b)=>a+b.items.filter(i=>i.accept).length,0);
   if(!await ask('Apply all batches',`Apply the ticked changes in all ${bs.length} batches (${n} changes)? One snapshot is saved first so you can restore it.`,'Apply all'))return;
   if(!await caSameGate(bs)){rerender();return}const g=await compAddGate(bs);if(g===null){rerender();return}const tp=teamAddPrep(bs);bs.forEach(saveBatch);
-  await takeSnapshot('Before applying '+bs.length+' batches',true);let t=0,sk=0,fx=0;bs.forEach(b=>{const r=applyBatch(b);t+=r.n;sk+=r.skipped;fx+=r.fixed||0});
-  compAddFinish(g);toast('Applied '+(t-sk)+' changes'+(sk?' ('+sk+' skipped'+(fx?', '+fx+' of them left out because the game keeps its own there':'')+')':''),'ok');await teamPlaceAsk(tp,g);rerender()};
+  // the button fills as it goes: the snapshot, each batch, then placing new clubs (progress steps: bs.length + 2)
+  const P=bs.length+2;await actProg(0,P);await takeSnapshot('Before applying '+bs.length+' batches',true);await actProg(1,P);let t=0,sk=0,fx=0;
+  for(let i=0;i<bs.length;i++){const r=applyBatch(bs[i]);t+=r.n;sk+=r.skipped;fx+=r.fixed||0;await actProg(i+2,P)}
+  compAddFinish(g);toast('Applied '+(t-sk)+' changes'+(sk?' ('+sk+' skipped'+(fx?', '+fx+' of them left out because the game keeps its own there':'')+')':''),'ok');await teamPlaceAsk(tp,g);await actProg(P,P);rerender()};
 ACT.impInstall=async()=>{const P=S.ui.impPlan;if(!P)return;const n=impPlanCount(P);if(!n)return;
   if(!await ask('Install '+n+' change'+(n===1?'':'s')+'?','They go into your project now. A snapshot is saved first, so you can go back from Compare &amp; versions.','Install'))return;
   if(!await caSameGate(P.batches)){rerender();return}const g=await compAddGate(P.batches);if(g===null){rerender();return}const tp=teamAddPrep(P.batches);

@@ -100,7 +100,10 @@ function findDuplicatePlayers(){const by=new Map();teamsArr().forEach(t=>{if(isN
 // Two players on one game ID are one player only when their names share a word (initials aside): "K. GHANNAM" and "Khalid
 // Al-Ghannam" are one man; "M. SAMUELSEN" and "MARC GUIU" are two, put on one record by the option file (2026-11-21).
 // spellings differ ("Abdullah Alkhaibari", "A. Al-Khaibari"): a word of 4 letters or more of one name found in the other, run together, is enough
-const samePerson=(a,b)=>{const A=norm(a).split(' ').filter(w=>w.length>1),B=norm(b).split(' ').filter(w=>w.length>1),jA=A.join(''),jB=B.join('');
+// name particles are not a shared word (2026-11-29: "Yasser Al-Shammari" and "Saud Al-Rashed", "Rakan Al-Harbi" and "NASSER AL
+// GHAMDI" were one player by "Al", so Same player in two teams offered them a free ID each instead of Different players on one ID)
+const NAME_PARTICLES=new Set(['al','el','ad','as','at','ar','an','bin','ibn','ben','bint','abu','de','da','do','dos','das','di','du','del','della','dei','van','von','der','den','la','le','los','las','mc','mac','st','jr']);
+const samePerson=(a,b)=>{const ws=s=>norm(s).split(' ').filter(w=>w.length>1&&!NAME_PARTICLES.has(w));const A=ws(a),B=ws(b),jA=A.join(''),jB=B.join('');
   return A.some(w=>B.includes(w)||(w.length>=4&&jB.includes(w)))||B.some(w=>w.length>=4&&jA.includes(w))};
 const idShared=a=>!!(a[0].p.ted&&a[0].p.ted.pid)&&a.some(x=>!samePerson(a[0].p.name,x.p.name));
 // the game imports the option file's parts in order (WEPES/1 … 7), so on a shared game ID it ends with the player of the last part
