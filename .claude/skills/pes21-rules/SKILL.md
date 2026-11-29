@@ -181,9 +181,22 @@ Any new command that gives player IDs or frees them goes through the same check 
   files and none of the added teams or competitions. *Where:* `ofSig`, `ofCSig` (data, code and image names), `ofCompHash`
   (a slot set on Game codes), in `ofPlan`.
 - **The export options sit together above both export boxes and apply to both.** *Also write new files created by you* (the
-  project's teams and competitions the option file doesn't have) and *Also write players no game file has* are one "Options" card; neither box has an option of its own. Changing one works both First install and Changes
+  project's teams and competitions the option file doesn't have), *Leave out files not in the game* and *Also write
+  players no game file has* are one "Options" card; neither box has an option of its own. Changing one works both First install and Changes
   only out again (plan, size estimates, file-set status). *Why:* 2026-11-20, the user: the first sat inside the First
   install box although it also decides what Changes only writes. *Where:* `VIEWS.optionfile`, `ofOptSet`.
+- **Leave out files not in the game** (export option, ticked unless unticked; 2026-11-29, the user: "add the option to leave
+  out files that the project does not include as in-the-game, and make it ticked by default"). Ticked, both exports leave
+  out every team and competition the project shows as "No place in the game" (`placeTag`: `codePlaced` for a team,
+  `compPlaced` for a competition), with the images only they would write; a team "In the game in <another league>" is in
+  the game. It is judged on the project's own team and competition, before the relay's view. Teams and competitions with
+  no code or kept out of the game were never exported and stay so. *Check the file set* and *Check the changes* adapt to
+  it (the user, the same day): the checked result names what it left out on its own line, the notes and the Overview's
+  *Changes to export* say so, and a code a confirmed install holds that is now left out is listed as no longer exported
+  (CHANGES.txt gives it as a reason). A team's place needs the game's team list and the baseline read; until then no
+  team is left out by it and the notes say so (`ofPlaceReady`). Unticked, the export is as before. *Where:*
+  `ofInGameOnly`, `ofPlaceReady`, `skip.notGame` and `left` in `ofPlan`, `ofPlanHTML`, `tocStatus`,
+  `settings.ofInGameOnly`.
 - **An export that can't be saved says so, and on this computer there is always a way to save.** When the studio runs from
   this computer, both export boxes have *Save on this computer*: the studio's own server writes the files as a folder
   (`LOCAL_EXPORT_DIR` in `.env`, else `data/exports/`; a new folder each time, never over an earlier export). It is the way
@@ -194,8 +207,9 @@ Any new command that gives player IDs or frees them goes through the same check 
   2026-11-20, the user could not save an export from the local test app. *Where:* `ofWrite` (`how==='local'`),
   `LOCAL_SAVE`, `ofFetchRetry`, `server.py` (`_local_api`, `request_queue_size`).
 - **The export never leaves a team or competition out silently.** Its notes name every added team or competition that is not
-  written and why: the *Also write new files created by you* option is off, it is unchanged since the
-  confirmed install, it has no competition file, or it has no slot. *Why:* 2026-11-19, the user imported a changes export
+  written and why: the *Also write new files created by you* option is off, it has no place in the game and *Leave out
+  files not in the game* is ticked, it is unchanged since the confirmed install, it has no competition file, or it has no
+  slot. *Why:* 2026-11-19, the user imported a changes export
   with none of the added teams or competitions and nothing said so. *Where:* `skip` in `ofPlan`.
 - **The baseline moves only when the user confirms PES imported the export**, through two warnings; writing an export never
   records the install by itself, and the previous option file stays the baseline until then. *Why:* 2026-11-18, the user.

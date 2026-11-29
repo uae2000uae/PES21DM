@@ -129,6 +129,7 @@ erDiagram
     object ofPending "export waiting for confirmation"
     map ofFolders "new league folders, kept"
     bool ofExtra "export teams and competitions the package lacks"
+    bool ofInGameOnly "leave out what has no place in the game (on)"
     bool ofNewPlayers "write players no game file has (off)"
     bool ofNoOrphans "leave out images named by no file (on)"
     map ofOrphan "package image deleted or ignored"
@@ -539,7 +540,9 @@ files."
    while an export waits asks once more (the build deletes the project, so that export's changes are gone).
 7. **Game files are written only through `TED.build` / `TED.encrypt` / `CED.build`**, so the size and hash are right.
 7a. **The options apply to both exports:** *Also write new files created by you* (the project's teams and competitions
-   the option file doesn't have) and *Also write players no game file has*. *Don't include images named by no file* and
+   the option file doesn't have), *Leave out files not in the game* (`settings.ofInGameOnly`, on unless unticked: a team
+   or competition with no place in the game, `codePlaced` / `compPlaced`, is not written, nor the images only it names;
+   *Check the file set* and *Check the changes* list it as left out) and *Also write players no game file has*. *Don't include images named by no file* and
    *Don't write a team's second team file* no longer exist since 2026-11-23 (5a). The export's notes name every added team or competition it leaves out, and why. A code changed since
    the confirmed install counts as a change. *Don't write a team's second team file* (`settings.ofNoSecond`, off unless
    ticked) leaves a slot's second file out like a deleted team's file; off, rule 2 holds.

@@ -200,13 +200,18 @@ const ofSig=(t,names)=>String(fnv(JSON.stringify([ofHash(t),+t.gameId,names])));
 const ofCSig=(c,logo)=>String(fnv(JSON.stringify([ofCompHash(c),+c.gameId,logo])));
 // what the game has, by code and image name: the confirmed install, else the option file as it was built
 function ofInstalledState(){const I=S.settings.ofInstalled;return I&&I.teams&&!Array.isArray(I.teams)?I:null}
+// Export option, on unless unticked: leave out the files of teams and competitions the project shows as "No place in the game"
+// (placeTag: codePlaced / compPlaced). A team's place needs the game's team list and the baseline read; until then no team is
+// left out by it, and the notes say so.
+const ofInGameOnly=()=>S.settings.ofInGameOnly!==false;
+const ofPlaceReady=()=>!!(PES21_TEAMS&&PES21_TEAMS.length)&&!codeOptBase().loading;
 async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const pk=S.settings.ofPkg;if(!pk)throw new Error('no option file in this project');
   await ensureGameFiles();await pes21Teams().catch(()=>{});
   // team files whose squad the game can't show whole are written again, never copied (Health check → Squads the game can't show whole)
   const BAD=await ofRead().then(R=>ofBadCodes(R)).catch(()=>new Set());
   const full=mode==='full',inst=ofInstalledState(),kitPx=S.settings.kitExport==='1024'?1024:0,W='WEPES/';
   const files=[],notes=[],changed=[],marks={teams:{},comps:{},images:{},names:{}},seen=new Set(),imgBy=new Map();
-  const skip={off:[],noFile:[],noCode:[]};
+  const skip={off:[],noFile:[],noCode:[],notGame:[]};const inOnly=ofInGameOnly(),pReady=ofPlaceReady();
   const put=(path,f)=>{const k=path.toLowerCase();if(seen.has(k))return;seen.add(k);files.push(Object.assign({path,out:path},f))};
   // an image: written when it differs from what the game has under that name (always, for a first install)
   const unchangedImg=(id,nm)=>{const im=S.images[id];if(!im)return true;const k=nm.toLowerCase();
@@ -221,6 +226,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
   for(const t0 of teamsArr()){if(t0.sameAs)continue;const t=typeof ruleView==='function'?ruleView(t0):t0;// as the game will have it (the relay)
     if(t.noCode||!+t.gameId){if(!t.parked&&(t.players||[]).length&&!t.ruleKeepSquad)skip.noCode.push(t.name);continue}
     if(!t.of&&S.settings.ofExtra===false){skip.off.push(t.name);continue}
+    if(inOnly&&pReady&&!codePlaced('team',t0)){skip.notGame.push(t.name+' (code '+t.gameId+')');continue}
     const src=teamFileInfo(t);if(!src){skip.noFile.push(t.name);continue}
     const code=+t.gameId;if(!codePlaced('team',t))notes.push(t.name+': code '+code+' is not a team the game has, so the game skips its file on import. Give it a game team\'s code on Game codes');
     const dir=W+compFolder(teamDirComp(t))+'/'+teamFolder(t)+'/',idir=k=>dir+'images/'+IMG_FOLDER[k]+'/';const tag=teamTag(t)||pesName(t.short||t.name);
@@ -254,7 +260,9 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     if(o.warn.length)notes.push(t.name+': '+o.warn.slice(0,3).join('; ')+(o.warn.length>3?' (and '+(o.warn.length-3)+' more)':''));
     put(dir+file,{data:new Blob([o.bytes]),size:o.bytes.length,why:m.players.length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst})}
   for(const c0 of compsArr()){const c=typeof ruleView==='function'?ruleView(c0):c0;if(ofGameComp(c))continue;if(c.noCode){if(!c.parked)skip.noCode.push(c.name);continue}if(!c.of&&S.settings.ofExtra===false){skip.off.push(c.name);continue}
-    const src=compFileInfo(c);if(!src){skip.noFile.push(c.name);continue}const code=+c.gameId||+src.compId;
+    const src=compFileInfo(c);if(!src){skip.noFile.push(c.name);continue}
+    if(inOnly&&!compPlaced(c0)){skip.notGame.push(c.name+(+c.gameId?' (code '+c.gameId+')':' (no code)'));continue}
+    const code=+c.gameId||+src.compId;
     {const why=cedProblem(src.b64,+src.compId!==code?code:0);if(why){notes.push(c.name+': competition file not written: '+why);continue}}
     const dir=W+compFolder(c)+'/';const logo=c.emblem?((c.of&&c.of.names&&c.of.names.emblem&&!codeMoved(c)?c.of.names.emblem:'')||((codeImgName(c,'emblem',0)||{}).name)||ofImgCode(c.emblem,'comp')):'';
     if(c.emblem)await imgOut(c.emblem,dir+'Logo/',logo,'comp',{owner:c.name,comp:c.id});
@@ -270,10 +278,12 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
   {const say=(L,why)=>{if(L.length)notes.unshift(L.length+' '+why+': '+L.slice(0,12).join(', ')+(L.length>12?' (and '+(L.length-12)+' more)':''))};
    say(skip.noFile,'teams or competitions have no game file, so nothing is written for them (import their file, or give them a code on Game codes)');
    say(skip.noCode,'teams or competitions have no code (Game codes), so they aren\'t exported');
-   say(skip.off,'teams or competitions the option file doesn\'t have are NOT exported, because "Also write the project\'s teams the option file doesn\'t have" is unticked on this page')}
+   say(skip.off,'teams or competitions the option file doesn\'t have are NOT exported, because "Also write new files created by you" is unticked on this page');
+   say(skip.notGame,'teams or competitions have no place in the game, so their files are left out ("Leave out files not in the game" is ticked on this page; Game codes gives them a place)');
+   if(inOnly&&!pReady)notes.unshift('The game\'s team list or the baseline was still loading, so teams with no place in the game were not left out this time: check again in a moment')}
   if(!full&&(files.length||removed.length)){const txt=ofChangesText(changed,files,removed);files.push({path:'_Read me/CHANGES.txt',out:'_Read me/CHANGES.txt',data:new Blob([txt]),size:txt.length,why:'list'})}
   const space=ofSpace(mode,files,inst);
-  return{mode,pkg:pk.id,files,removed,removedNow:removed,teams:changed,notes,marks,space,dry,added:[],missing:[],orphans:[],replaced:files.filter(f=>f.data&&f.kind==='ted').length,scope:{main:'WEPES',others:[]},compMarks:[],size:files.reduce((a,f)=>a+(+f.size||0),0)}}
+  return{mode,pkg:pk.id,files,removed,removedNow:removed,teams:changed,notes,left:skip.notGame,marks,space,dry,added:[],missing:[],orphans:[],replaced:files.filter(f=>f.data&&f.kind==='ted').length,scope:{main:'WEPES',others:[]},compMarks:[],size:files.reduce((a,f)=>a+(+f.size||0),0)}}
 // Image space in the game: each type has a store of its own, the game's own images take no space, and an image whose name the
 // game already has (the option file's, or one installed since) is overwritten in place
 function ofSpace(mode,files,inst){const K={};SPACE_KINDS.forEach(([k])=>K[k]={pkg:0,add:0,over:0,gone:0,newImgs:{}});
@@ -317,7 +327,7 @@ Copy the WEPES folder to the USB, then in PES 2021:
 Edit > Data Management > Import/Export > Import Team (tick "Overwrite image files of the same name" and "Apply player and squad data"),
 then Import Competition and the images. The game links files only by the names inside them; the folders are for you.
 ${removed.length?`
-No longer exported (${removed.length}): a team or competition deleted in the studio, or one that lost its code.
+No longer exported (${removed.length}): a team or competition deleted in the studio, one that lost its code, or one with no place in the game (left out by "Leave out files not in the game").
 The game keeps what was last imported at a code, so it stays in the game until another file is imported there.
 ${removed.join('\n')}
 `:''}
@@ -434,6 +444,7 @@ VIEWS.optionfile=()=>{const pk=S.settings.ofPkg;const st=S.ui.of||(S.ui.of={});i
   ${pk?`<h2>3 · Export</h2>${ofPendingHTML()}
    <div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">Options <span class="small muted" style="font-weight:400">for both exports: First install and Changes only</span></h3>
    <label class="c small" style="margin-bottom:10px"><input type="checkbox" data-act="ofExtra" ${S.settings.ofExtra===false?'':'checked'}> <span>Also write new files created by you: the project's teams and competitions the option file doesn't have <span class="muted">(${(()=>{const nt=teamsArr().filter(t=>!t.of&&!t.sameAs).length,nc=compsArr().filter(c=>!c.of&&c.ced&&c.ced.b64).length;return nt+' team'+(nt===1?'':'s')+', '+nc+' competition'+(nc===1?'':'s')})()}. Off: they are left out, and the notes say so)</span></span></label>
+   <label class="c small" style="margin-bottom:10px"><input type="checkbox" data-act="ofInGameOnly" ${ofInGameOnly()?'checked':''}> <span>Leave out files not in the game: the teams and competitions this project shows as "No place in the game" <span class="muted">(${(()=>{const nt=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId&&!codePlaced('team',t)).length,nc=compsArr().filter(c=>!ofGameComp(c)&&!c.noCode&&!compPlaced(c)&&compFileInfo(c)).length;return (ofPlaceReady()?nt+' team'+(nt===1?'':'s'):'teams still counting')+', '+nc+' competition'+(nc===1?'':'s')})()} now. Off: their files are written too, though the game refuses a team file on a code it doesn't have. Game codes gives them a place)</span></span></label>
    ${NEW_IDS_TESTED?`<label class="c small"><input type="checkbox" data-act="ofNewPlayers" ${S.settings.ofNewPlayers?'checked':''}> <span>Also write players no game file has <span class="muted">(off: they are left out and listed in the notes. The game never creates a player from a team file and refuses a team that lists one it doesn't have; tick only for IDs the game already has, such as unregistered players)</span></span></label>`:'<p class="small muted" style="margin:0">Players no game file has are left out and listed in the notes: the studio writes no player under an ID the game does not already hold. Give them a free ID first (Health check → Allocate free IDs).</p>'}</div>
    ${(()=>{// the two exports on sub-tabs of their own (the user, 2026-11-23): First install, then Changes only
      const sub=S.ui.ofExpSub==='changes'?'changes':'full';
@@ -445,6 +456,7 @@ VIEWS.optionfile=()=>{const pk=S.settings.ofPkg;const st=S.ui.of||(S.ui.of={});i
 function ofPlanHTML(p){const reps=p.files.filter(f=>f.data);const gone=p.removed||[];const nT=p.files.filter(f=>f.kind==='ted').length,nC=p.files.filter(f=>f.kind==='ced').length,nI=p.files.filter(f=>ofIsImg(f.path)).length;
   return `<div class="card hl" style="margin-top:12px"><div class="row"><b>${p.mode==='full'?'First install':'Changes only'}: ${p.files.length} files · ${kb(p.size)}</b><span class="spacer"></span><span class="small">${nT} team files · ${nC} competition files · ${nI} images · ${p.teams.length} teams changed</span></div>
   <p class="small" style="margin:8px 0 0">Laid out by competition and team in one <b>WEPES</b> folder; notes and CHANGES.txt in <b>_Read me</b>.</p>
+  ${(p.left||[]).length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">${p.left.length} team${p.left.length===1?'':'s'} or competition${p.left.length===1?'':'s'} left out: no place in the game <span class="muted">(Options: "Leave out files not in the game")</span></summary><div class="small muted" style="max-height:220px;overflow:auto">${p.left.slice(0,400).map(esc).join('<br>')}</div></details>`:''}
   ${gone.length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">${gone.length} code${gone.length===1?'':'s'} the game has that this export no longer writes${p.mode==='changes'?' (listed in CHANGES.txt)':''}</summary><div class="small muted" style="max-height:220px;overflow:auto">${gone.slice(0,400).map(esc).join('<br>')}</div></details>`:''}
   ${reps.length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">Rebuilt or new files (${reps.length})</summary><div class="small muted" style="max-height:220px;overflow:auto">${reps.slice(0,400).map(f=>esc(f.out||f.path)+' <i>('+esc(f.why)+')</i>').join('<br>')}</div></details>`:''}
   ${p.notes.length?`<details class="warnbox" style="margin-top:8px"><summary>${p.notes.length} notes</summary>${p.notes.slice(0,100).map(esc).join('<br>')}</details>`:''}</div>${ofSpaceHTML(p)}`}ACT.ofRegister=async()=>{const v=($('#of-obj')||{}).value||'';try{await miniBusy('Reading the package…',async()=>{const o=await ofApi('register',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify({object:v.trim()})});toast('Package added: '+o.package.name+' ('+o.package.files+' files)','ok')});S.ui.of={};rerender()}catch(e){toast(e.message,'err')}};
@@ -471,6 +483,7 @@ ACT.ofSetBase=async el=>{if(!await ask('Make it the site baseline?','Every visit
 const ofOptSet=(k,v)=>{S.settings[k]=v;saveSettings();if(S.ui.of)S.ui.of.plan=null;S.ui.ofEst=null;if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}setTimeout(rerender,0)};
 ACT.ofExtra=el=>ofOptSet('ofExtra',el.checked);
 ACT.ofNewPlayers=el=>ofOptSet('ofNewPlayers',el.checked);
+ACT.ofInGameOnly=el=>ofOptSet('ofInGameOnly',el.checked);
 // the export's file size on each card, from a dry plan (nothing is built; a rebuilt file counts as its package original) until a
 // real check or export gives the exact size. Worked out again each time the page is opened or an export option changes.
 function ofSizeHTML(mode){const pk=S.settings.ofPkg;if(!pk)return'';const E=S.ui.ofEst||(S.ui.ofEst={});const r=E[mode];
