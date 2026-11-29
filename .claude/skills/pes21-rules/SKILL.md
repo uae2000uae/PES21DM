@@ -1212,6 +1212,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   asked first with a snapshot; a team listed under *Teams without a league* is left to that section), *Teams on another
   league's ID* (Should fix) and *Teams replacing a game team* (Information). *Where:* `HC_LAYOUT`, `HC_PROBLEMS`,
   `nogList`, `ACT.nogDel`, `ACT.nogDelAll`.
+- **Teams on another league's ID can release it, per team and for all** (2026-11-29, the user: "add a command to release
+  the ID from all and keep it free"). *Release the ID* on each row and *Release all IDs (N)* in the header: asked first with
+  the list, a snapshot, then the same as *— Free —* on Game codes: the ID goes into the code book as a free code of its
+  own league, and the team keeps its players with no ID (Game codes → Files with no Codes offers it its own league's
+  codes). An ID the game keeps for its own team is never released; its row says so. *Where:* `wlList`, `wlRelease`,
+  `ACT.wlFree`, `ACT.wlFreeAll`.
 - **A team with no ID whose league is full is Information, and Pick an ID replaces a team of that league** (2026-11-29, the
   user: "teams group: rename it to Team IDs. for teams with no place left in their league, Pick an ID must offer to
   replace this team with one that already has an ID in the same league. This issue should be tagged as information").

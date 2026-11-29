@@ -88,7 +88,7 @@ find={a:'pfFind',id,label:r?'Look up again':'Find his current team'};
     acts:(f=>fr?f:[f[1],f[0],f[2]])([{a:'orphFree',id:t.id,label:(n===1?'Take his ID off':'Take their IDs off ('+n+')')+(fr?': frees '+fr:': frees none')},{a:'hcCodes',id:t.id,label:'Give the team an ID'},{a:'openTeam',id:t.id,label:'Open'}])})})}catch(e){}
   // a team filed under one league on a code of another: the game lists a team by its code, so it plays in the code's league
   try{if(S.settings.ofPkg&&PES21_TEAMS)teamsArr().forEach(t=>{if(t.sameAs||t.noCode||!+t.gameId)return;const k=teamLeagueKey(t),l=slotLeagueOf(t.gameId);if(!k||!l||k===l)return;
-    issues.push({sev:'warn',cat:'Game IDs',msg:`${t.name}: is filed under ${compName(t.compId)}, but its code, ${t.gameId}, is a code of ${csLeagueName(l)} in the game, so the game lists the team there`,acts:[{a:'hcCodes',id:t.id,label:'Game codes'},{a:'openTeam',id:t.id,label:'Open'}]})})}catch(e){}
+    issues.push({sev:'warn',cat:'Game IDs',msg:`${t.name}: is filed under ${compName(t.compId)}, but its code, ${t.gameId}, is a code of ${csLeagueName(l)} in the game, so the game lists the team there${codeFixedWhy('team',+t.gameId,t)?'. The game keeps that ID for its own team, so it can\'t be released':''}`,acts:[codeFixedWhy('team',+t.gameId,t)?null:{a:'wlFree',id:t.id,label:'Release the ID'},{a:'hcCodes',id:t.id,label:'Game codes'},{a:'openTeam',id:t.id,label:'Open'}].filter(Boolean)})})}catch(e){}
   // a team on a code whose name the game fixes, under another name: it is expected to play under the game's name (nameFixed)
   try{if(S.settings.ofPkg){if(!PES21_TEAMS){if(!S.ui.pesTeamsLoading){S.ui.pesTeamsLoading=true;pes21Teams().then(()=>{S.ui.pesTeamsLoading=false;if(S.ui.view==='health')rerender()})}}
     else if(pcReady())teamsArr().forEach(t=>{if(t.sameAs||t.noCode||!+t.gameId||!nameFixed(t.gameId))return;const pn=pesTeamName(t.gameId);if(!pn||norm(pn)===norm(t.name)||nameScore(pn,t.name)>=0.6||samePerson(pn,t.name))return;// the same club under a longer or shorter name (S.C. Braga, SPORTING BRAGA) is not another name
@@ -274,6 +274,19 @@ async function nogDrop(L,label){const pl=L.reduce((n,t)=>n+(t.players||[]).lengt
   toast(hcPl(L.length,'team')+' deleted','ok');rerender()}
 ACT.nogDel=async el=>{const t=healthTeam(el);if(!t)return hcGone();await nogDrop([t],'Delete '+t.name+'?')};
 ACT.nogDelAll=async()=>{await fixedReady();const L=nogList();if(!L.length){toast('No team here to delete','ok');return}await nogDrop(L,'Delete '+hcPl(L.length,'team')+' in no league of the game?')};
+/* ----- Teams on another league's ID: release the ID (the user, 2026-11-29: "add a command to release the ID from all and keep it
+   free") -----
+   The same as "— Free —" on Game codes: the ID goes into the code book as a free code of its own league (for a team of that league
+   to take), and the team keeps its place in the studio with its players and no ID (Game codes → Files with no Codes, where only
+   codes of its own league are offered). An ID the game keeps for its own team is never released (codeFixedWhy). */
+const wlList=()=>teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId&&teamLeagueKey(t)&&slotLeagueOf(t.gameId)&&teamLeagueKey(t)!==slotLeagueOf(t.gameId)&&!codeFixedWhy('team',+t.gameId,t));
+async function wlRelease(L,label){L=L.filter(t=>wlList().includes(t));if(!L.length){toast('No ID here can be released now','ok');rerender();return}
+  if(!await ask(label,`<ul class="small">${L.slice(0,15).map(t=>`<li><b>${esc(t.name)}</b>: ID ${esc(t.gameId)} of ${esc(csLeagueName(slotLeagueOf(t.gameId)))} (filed under ${esc(compName(t.compId))})</li>`).join('')}${L.length>15?`<li>… and ${L.length-15} more</li>`:''}</ul>Each ID is released and kept free for a team of its own league (Game codes → Free codes). ${L.length===1?'The team keeps':'The teams keep'} ${L.length===1?'its':'their'} place in the studio with ${L.length===1?'its':'their'} players and no ID: ${L.length===1?'it is':'they are'} out of the game until given an ID of ${L.length===1?'its':'their'} own league (Game codes → Files with no Codes). A snapshot is taken first.`,'Release '+(L.length===1?'':L.length),true,true))return;
+  await takeSnapshot('Before releasing '+hcPl(L.length,'ID'),true);
+  histLabel(label.replace(/\?$/,''),'Health',()=>L.forEach(t=>{codeRecord('team',t);t.gameId='';t.noCode=true;t.codeSet=true;saveTeam(t)}));PCV++;
+  toast(hcPl(L.length,'ID')+' released and kept free','ok');rerender()}
+ACT.wlFree=async el=>{const t=healthTeam(el);if(!t)return hcGone();await fixedReady();await wlRelease([t],'Release ID '+t.gameId+' from '+t.name+'?')};
+ACT.wlFreeAll=async()=>{await fixedReady();const L=wlList();await wlRelease(L,'Release '+hcPl(L.length,'ID')+'?')};
 ACT.tidSwapOk=el=>{const v=($('#tid-pick')||{}).value;if(!v){toast('Pick a team first','err');return}askAnswer(el,v)};
 ACT.tidUse=async el=>{const t=healthTeam(el);if(!t)return hcGone();await fixedReady();const u=tidPlan().get(t.id);if(!u){toast(compName(t.compId)+' has no free ID for '+t.name+' now: pick one on Game codes','err');rerender();return}
   await takeSnapshot('Before giving ID '+u.code+' to '+t.name,true);const r=await tidApply([{t,code:u.code,key:u.key}]);
@@ -644,11 +657,12 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
     const rfT=new Set(a.filter(i=>i.k==='gaps').map(i=>i.s.id).filter(id=>S.teams[id])).size;// Random fill for every team in the sub-group: the last resort
     const pcN=a.filter(i=>hcActs(i).some(x=>x.a==='pcGive')).length;const pcNone=!pcN&&a.some(i=>(i.k==='notingame'||i.k==='leftout'||i.k==='noplid')&&hcActs(i).some(x=>x.a==='pcRoomOpen'));const pcNoN=pcNone?a.filter(i=>hcActs(i).some(x=>x.a==='pcRoomOpen')).length:0;const shN=a.filter(i=>i.k==='sharedid').length;const pfN=a.filter(i=>hcActs(i).some(x=>x.a==='pfFind'&&x.label!=='Look up again')).length,pfA=pfN?0:a.filter(i=>hcActs(i).some(x=>x.a==='pfFind')).length;
     // the shared-ID fix gives each other player a free ID the game has: with fewer free IDs than players, it says so and offers Make room
-    const tidN=a.some(i=>i.k==='noteamid')?tidPlan().size:0,nogN=a.filter(i=>i.k==='nolgid').length;
+    const tidN=a.some(i=>i.k==='noteamid')?tidPlan().size:0,nogN=a.filter(i=>i.k==='nolgid').length,wlN=a.some(i=>i.k==='wrongleague')?wlList().length:0;
     const orL=a.some(i=>i.k==='orphid')?orphIds():[],orN=orL.reduce((n,x)=>n+x.ps.length,0),orF=orN-orL.reduce((n,x)=>n+x.used,0);
     const shNeed=shN?sharedNeed():0,shFree=shN?pcFreeCount():null;
     const msN=a.some(i=>i.k==='mislink')&&pcReady()?mislinkNone(mislinkAll()).length:0,msFree=msN?pcFreeCount():null;// only the players neither is his
     const hb=(shN?idBtn('sharedAll','Allocate free IDs',shNeed,shFree,'Each game ID stays with the player the game has there; every other player takes a free ID the game has.'):'')
+      +(wlN?`<button class="sm" data-act="wlFreeAll" title="Releases the ID of every team listed here and keeps it free for a team of its own league; the teams keep their players and have no ID. Asks first and takes a snapshot.">Release all IDs (${wlN})</button>`:'')
       +(nogN?`<button class="sm danger" data-act="nogDelAll" title="Deletes every team listed here, with its players. Asks first and takes a snapshot.">Delete them all (${nogN})</button>`:'')
       +(tidN?`<button class="sm primary" data-act="tidUseAll" title="Every team here whose competition is known takes one of that competition's free IDs, and takes over the players at that ID. Asks first and takes a snapshot.">Use available competition IDs (${tidN})</button>`:'')
       +(orN?`<button class="sm${orF?' primary':''}" data-act="orphFreeAll" title="Takes the game ID off every player listed here; each keeps his place and details. Only an ID no player of a team in the game uses becomes free: ${orF} of ${orN} here. Asks first and takes a snapshot.">Take the IDs off all (${orN}): frees ${orF||'none'}</button>`:'')
