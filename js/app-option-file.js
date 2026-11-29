@@ -98,13 +98,16 @@ async function ofRead(only){const srcs=only||ofSources();const key=srcs.map(s=>s
       catch(err){aiLog('  '+file+': '+err.message)}})}
   if(only)return{T,C,I};OF_RD.key=key;OF_RD.r={T,C,I};Store.bg++;return OF_RD.r}
 // the file used for a code: the one picked in the Health check, else the last (sources in order, within one by file name)
-const ofPickOf=(L,key)=>{const want=(S.settings[key]||{})[L[0].code];return L.find(x=>want&&x.src+'|'+x.file===want)||L[L.length-1]};
+// a team file deleted in the Health check (Two files for one team code, settings.ofDrop by its ref) is never the one used; the
+// package keeps its bytes (packages are read-only), and its players still count as players the game has (pcFileList)
+const ofIsDropped=x=>!!(x&&(S.settings.ofDrop||{})[x.ref]);
+const ofPickOf=(L,key)=>{if(key==='ofPick'){const K=L.filter(x=>!ofIsDropped(x));if(K.length)L=K}const want=(S.settings[key]||{})[L[0].code];return L.find(x=>want&&x.src+'|'+x.file===want)||L[L.length-1]};
 // the picture used for an image name: the one picked in the Health check, else the latest option file's (an option file imported
 // later replaces the pictures of the same name, as importing it into the game does), the first found in it
 const ofImgOf=(R,name)=>{const L=R.I.get(String(name||'').toLowerCase());if(!L)return null;const want=(S.settings.ofImgPick||{})[L[0].name.toLowerCase()];const last=L[L.length-1].src;return L.find(x=>x.ref===want)||L.find(x=>x.src===last)};
 // Health check: a code with more than one file, or an image name with more than one picture (different sizes), in the same option
 // file (a later option file's file or picture simply replaces an earlier one's)
-const ofCodeClashes=R=>[...R.T].map(([code,L])=>{const last=L[L.length-1].src;const same=L.filter(x=>x.src===last);return same.length>1?{code,files:same,use:ofPickOf(L,'ofPick')}:null}).filter(Boolean);
+const ofCodeClashes=R=>[...R.T].map(([code,L])=>{const last=L[L.length-1].src;const same=L.filter(x=>x.src===last&&!ofIsDropped(x));return same.length>1?{code,files:same,use:ofPickOf(same,'ofPick')}:null}).filter(Boolean);
 const ofImgClashes=R=>[...R.I].map(([k,L])=>{const last=L[L.length-1].src;const same=L.filter(x=>x.src===last);return new Set(same.map(x=>x.size)).size>1?{name:same[0].name,pics:same,use:ofImgOf(R,k)}:null}).filter(Boolean);
 
 // image records for the pictures a file names: one record per picture, made once (an existing one is reused)

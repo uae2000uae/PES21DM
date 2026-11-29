@@ -433,7 +433,12 @@ include folders in the first place. The system only reads files and their links.
 2. **One team per team code.** The code is the team ID inside the file. When two files hold the same code, the last in
    file-name order is used. This is tested in the game: files ticked together are read in file-name order and the last
    wins. Health check → *Two files for one team code* lists them, and you pick the one to use (`settings.ofPick[code]`,
-   the chosen file's name). One competition per competition code, the same way.
+   the chosen file's name). One competition per competition code, the same way. **Keep …, delete the other** (2026-11-29)
+   keeps the file in use and marks the others deleted (`settings.ofDrop[ref]`): `ofPickOf` and `ofCodeClashes` never use or
+   list them again, so the build, the export and the coded copy use the kept file. The package keeps their bytes (it is
+   read-only), and their players still count as players the game has (`pcFileList`). It never pins `settings.ofPick`.
+   Images only the deleted files name are removed from the project (image records of the option file that no remaining game
+   file, team, competition or Game codes name names and nothing uses); a team read again keeps its old ones.
 3. **One picture per image name.** The game keeps one image per name. When two different pictures carry one name, the first
    found is used. Health check → *Two pictures for one image name* lists them, and you pick
    (`settings.ofImgPick[name]`).

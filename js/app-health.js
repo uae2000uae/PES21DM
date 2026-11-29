@@ -397,7 +397,7 @@ const HC_LAYOUT=[
   ['Player details','Problems in the players\' own details.',[['Missing ratings',['unrated']],['Missing details',['gaps']],['Names',['longname']],['Shirt numbers',['numdup']],['Duplicates',['dupent','x:dp']]]],
   ['Team details','Problems in the teams\' own details.',[['Short name',['short']],['Name in the game',['fixedname']],['Competition',['nocomp']],['League',['x:nolg']],['Copies of league teams',['x:cups','x:pool']],['Similarly named teams',['x:simname']]]],
   ['Crests and flags','A team without a crest shows a blank badge in the menus.',[['Crests',['nocrest']],['Flags',['flag']]]],
-  ['Competition details','Problems with the competitions themselves.',[['Leagues with no teams',['x:comps']],['Cups with no teams',['x:cupsEmpty']]]],
+  ['Competition details','Problems with the competitions themselves.',[['Leagues with no teams',['x:comps']]]],
   ['Teams, competitions and their files','Why the number of teams and competitions is not the number of team and competition files in an export.',[['Competitions with no competition file',['x:owncomps']]]],
   ['International teams','National players and the teams they play for. In the game a player has one ID, shared by his team and his country.',[['National players in no team',['x:natfree']],['Added to a team from a national team',['x:natadd']]]],
   // the squad places the game may show as "---", a group of their own (the user, 2026-11-29: "move all these into a new group")
@@ -582,9 +582,52 @@ function mayDashHTML(L,kind){if(!L.length)return '<p class="why">No player is on
   return{teams:T.length,ted:T.filter(t=>t.of||S.teds[t.id]).length,comps:C.length,ced:C.filter(hasCed).length,own:C.filter(c=>!hasCed(c)&&typeof ofGameComp==='function'&&ofGameComp(c)).length}}
 const FILE_COLS='grid-template-columns:minmax(160px,1.1fr) minmax(200px,1.6fr) auto';
 function ofTwoHTML(L){if(!L.length)return S.ui.ofRdLoading?'<p class="why">Reading the option files…</p>':'<p class="why">Every team code has one team file.</p>';
-  return `<p class="why">These team codes have more than one team file in your option files. The last by file name is used (the game reads files ticked together in file-name order, the last one winning) unless you pick another: the team at that code is then read again from the file you pick, and exports write it.</p>
+  return `<p class="why">These team codes have more than one team file in your option files. The file in use is kept: the last by file name (the game reads files ticked together in file-name order, the last one winning; a file has no date of its own), or the one you picked. <b>Keep … , delete the other</b> deletes the other file from your project: it is no longer listed or used, and images only it names are removed from the project, never an image the kept file or any other file names. The option file itself is not changed, and the other file's players still count as players the game has. To keep another file, pick it and <b>Use this file</b> first. To bring a deleted file back, remove it in Settings → Hidden and remembered.</p>
    <div class="hc-rows">${L.map(x=>{const t=teamsArr().find(y=>!y.sameAs&&+y.gameId===x.code);const sel=`<select id="ofpick-${x.code}" aria-label="File for code ${x.code}">${x.files.map(f=>`<option value="${esc(f.src+'|'+f.file)}" ${f===x.use?'selected':''}>${esc(f.file)} · ${esc(f.P.team.name)} · ${f.P.players.length} players${f.srcName&&f.src!==(S.settings.ofPkg||{}).id?' · '+esc(f.srcName):''}</option>`).join('')}</select>`;
-     return hcRow('note',t?esc(t.name):'Code '+x.code,'Code '+x.code+' · used: <b>'+esc(x.use.file)+'</b><div style="margin-top:4px">'+sel+'</div>',`<button class="sm" data-act="ofPickTeam" data-code="${x.code}">Use this file</button>`,t?{subject:t.id,tip:t.name}:{})}).join('')}</div>`}
+     return hcRow('warn',t?esc(t.name):'Code '+x.code,'Code '+x.code+' · used: <b>'+esc(x.use.file)+'</b><div style="margin-top:4px">'+sel+'</div>',`<span style="display:grid;gap:4px;justify-items:end"><button class="sm primary" data-act="ofKeepOne" data-code="${x.code}" title="${esc('Keeps '+x.use.file+', the file in use, and deletes '+x.files.filter(f=>f!==x.use).map(f=>f.file).join(', ')+' from your project')}">Keep ${esc(x.use.file)}, delete the other${x.files.length>2?'s':''}</button><button class="sm" data-act="ofPickTeam" data-code="${x.code}">Use this file</button></span>`,t?{subject:t.id,tip:t.name}:{})}).join('')}</div>`}
+/* ----- Keep the file in use, delete the other (the user, 2026-11-29: "Two files for one team code: offer to keep the latest and
+   delete the other. be careful not to delete images the kept file depends on", then "tag this should fix") -----
+   "The latest" is the file in use: your pick, else the last by file name, the one the game itself keeps (files have no date).
+   Packages are read-only, so the other file is deleted from the project, not from the option file: settings.ofDrop[ref] marks it,
+   and ofPickOf / ofCodeClashes (so the build, the export and the coded copy) never use or list it again. Its players still count
+   as players the game has (pcFileList is left alone: players may hold IDs from it). A team built from the deleted file is read
+   again from the kept one (asked first). Image records go only when (a) they refer to the option file (o:, never an upload),
+   (b) the deleted file names them, (c) no remaining team or competition file, no team's own names, no studio-made file and no
+   name given on Game codes names them, and (d) nothing in the project uses them (impDropImages checks usage()).
+   Reviewed the same day (independent reviewers): the kept file is NOT pinned in settings.ofPick (a pin would make an option file
+   imported later lose that code on rebuild); the file in use is chosen among the newest option file's files only (ofCodeClashes),
+   and a clash whose file in use is not one of its files is left alone; a team that is read again keeps its old image records
+   (an undo from the change history can point back at them); restoring a snapshot clears the mark of any file a restored team
+   is built from (the snapshot doesn't hold settings). */
+const ofNameRefs=(R,names,out)=>{(names||[]).forEach(n=>{const x=n&&ofImgOf(R,n);if(x)out.add(x.ref)});return out};
+const ofFileNames=f=>{const n=f&&f.names;return n?[n.emblem,n.stadium,n.sp1,n.sp2,n.sp3,n.manager,...(n.kits||[])].filter(Boolean):[]};
+function ofDropImgIds(R,dropped){const keep=new Set();
+  R.T.forEach(L=>L.forEach(f=>{if(!ofIsDropped(f))ofNameRefs(R,ofFileNames(f),keep)}));R.C.forEach(L=>L.forEach(f=>ofNameRefs(R,[f.C&&f.C.emblemFile],keep)));
+  teamsArr().forEach(t=>{ofNameRefs(R,ofFileNames(t.of),keep);const d=(S.teds||{})[t.id];if(d){ofNameRefs(R,ofFileNames(d),keep);ofNameRefs(R,[d.emblemFile],keep)}});
+  compsArr().forEach(c=>ofNameRefs(R,[c.of&&c.of.names&&c.of.names.emblem,c.ced&&c.ced.emblemFile],keep));
+  Object.values(S.settings.imgCodes||{}).forEach(v=>ofNameRefs(R,[v&&v.name],keep));
+  const gone=new Set();dropped.forEach(f=>ofNameRefs(R,ofFileNames(f),gone));keep.forEach(r=>gone.delete(r));
+  return Object.values(S.images).filter(i=>isOfRef(i.ref)&&gone.has(i.ref)).map(i=>i.id)}
+async function ofKeepApply(list,label){const R=OF_RD.r;if(!R)return;list=list.filter(x=>x&&x.files&&x.files.length>1);if(!list.length){toast('Nothing to do: every code has one file now','ok');rerender();return}
+  list=list.filter(x=>x.files.includes(x.use));// never delete every file of the newest option file
+  const plan=list.map(x=>{const t=teamsArr().find(y=>!y.sameAs&&+y.gameId===x.code);const drop=x.files.filter(f=>f!==x.use);const reread=!!(t&&(S.teds[t.id]||{}).ref&&drop.some(f=>f.ref===S.teds[t.id].ref));return{x,t,drop,reread}});
+  const nDrop=plan.reduce((a,p)=>a+p.drop.length,0),nRe=plan.filter(p=>p.reread).length;
+  if(!await ask(label,`<ul class="small">${plan.slice(0,15).map(p=>`<li>Code ${p.x.code}${p.t?' (<b>'+esc(p.t.name)+'</b>)':''}: keep <b>${esc(p.x.use.file)}</b>, delete ${p.drop.map(f=>esc(f.file)).join(', ')}${p.reread?' · the team is read again from the kept file (your changes to it are replaced)':''}</li>`).join('')}${plan.length>15?`<li>… and ${plan.length-15} more</li>`:''}</ul>${nRe?`<p><b>${hcPl(nRe,'team is','teams are')} read again from the kept file</b>: your changes to ${nRe===1?'it':'them'} are replaced.</p>`:''}The deleted file${nDrop===1?' is':'s are'} no longer listed or used; the option file itself is not changed. Images only ${nDrop===1?'it names':'they name'} are removed from the project; an image the kept file or any other file names stays. To bring a file back, remove it in Settings → Hidden and remembered. A snapshot is taken first.`,'Delete '+hcPl(nDrop,'team file'),true,true))return;
+  await takeSnapshot('Before '+label.replace(/\?$/,''),true);let k=0;
+  histLabel(label.replace(/\?$/,''),'Health',()=>{const D=S.settings.ofDrop||(S.settings.ofDrop={});
+    plan.forEach(p=>{p.drop.forEach(f=>{D[f.ref]={code:p.x.code,file:f.file,src:f.src,srcName:f.srcName||'',kept:p.x.use.file,at:Date.now()}});
+      if(p.reread){const img=ofImgMaker(R);ofTeamFromFile(p.t,p.x.use,img,p.x.code);p.t.players.forEach(normPlayer);saveTeam(p.t)}});
+    saveSettings();k=plan.length});
+  // a team read again keeps its old image records: an undo from the change history may point back at them
+  const ids=ofDropImgIds(R,plan.filter(p=>!p.reread).flatMap(p=>p.drop));const before=ids.filter(id=>S.images[id]).length;impDropImages(ids);const nImg=before-ids.filter(id=>S.images[id]).length;
+  if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}PCV++;
+  toast(hcPl(nDrop,'team file')+' deleted; '+hcPl(k,'code')+' now '+(k===1?'has':'have')+' one file'+(nImg?'; '+hcPl(nImg,'image record')+' only '+(nDrop===1?'it':'they')+' named went':''),'ok');rerender()}
+// a snapshot doesn't hold settings: restoring one clears the mark of any deleted file a restored team is built from
+{const _sr=ACT.snapRestore;ACT.snapRestore=async el=>{await _sr(el);const D=S.settings.ofDrop;if(!D)return;let ch=false;
+  Object.values(S.teds||{}).forEach(d=>{if(d&&d.ref&&D[d.ref]){delete D[d.ref];ch=true}});if(ch){saveSettings();rerender()}}}
+ACT.ofKeepOne=async el=>{const code=+el.dataset.code;const R=ofReadNow();if(!R)return;const x=ofCodeClashes(R).find(y=>y.code===code);if(!x){toast('Code '+code+' has one file now','ok');rerender();return}
+  await ofKeepApply([x],'Keep '+x.use.file+' and delete the other file for code '+code+'?')};
+ACT.ofKeepAll=async()=>{const R=ofReadNow();if(!R)return;const L=ofCodeClashes(R);await ofKeepApply(L,'Keep the file in use for '+hcPl(L.length,'code')+' and delete the others?')};
 function ofPicsHTML(L){if(!L.length)return S.ui.ofRdLoading?'<p class="why">Reading the option files…</p>':'<p class="why">Every image name has one picture.</p>';
   return `<p class="why">These image names stand for more than one picture in your option files. The game keeps one image per name, so every team or competition file naming it shows the same picture. The first found is used unless you pick another.</p>
    <div class="hc-rows">${L.map(x=>hcRow('note',esc(x.name),`<div class="row" style="gap:10px;flex-wrap:wrap">${x.pics.map((p,i)=>`<label class="c" style="align-items:center"><input type="radio" name="ofimg-${esc(x.name)}" value="${esc(p.ref)}" ${p===x.use?'checked':''}> <img class="thumb" src="${esc(ofUrl(p.ref))}" alt="" loading="lazy"> <span class="small muted">${kb(p.size)}</span></label>`).join('')}</div>`,`<button class="sm" data-act="ofPickImg" data-name="${esc(x.name)}">Use the ticked picture</button>`)).join('')}</div>`}
@@ -634,8 +677,8 @@ ACT.natAddGo=()=>{const x=pcFind(S.ui.natAdd),sel=$('#nat-add-to'),T=sel&&S.team
     if(p.number&&(T.players||[]).some(q=>+q.number===+p.number))p.number='';T.players=[...(T.players||[]),p];NOFILE.delete(T.id);PCV++;saveTeam(T)});
   toast(x.p.name+' added to '+T.name+'; he stays in '+x.t.name,'ok');rerender()};
 // cups in the game that no team plays in
-const emptyCups=()=>{const used=new Set(teamsArr().map(t=>t.compId));return compsArr().filter(c=>isCupComp(c)&&!c.noCode&&!c.worldCup&&!used.has(c.id)&&!(c.teams||[]).some(id=>S.teams[id])).sort((a,b)=>String(a.name).localeCompare(String(b.name)))};
-const emptyCupsHTML=L=>L.length?`<p class="why">Cups in the game with no teams. A cup is filled from the leagues' teams in the game itself, so this is only for your information.</p><div class="hc-rows">${L.map(c=>hcRow('note',esc(c.name),esc([c.type||'Cup',c.country].filter(Boolean).join(' · ')),compEditLocked(c)?'':`<button class="sm" data-act="editComp" data-id="${c.id}">Open</button>`,{tip:c.name})).join('')}</div>`:'<p class="why">Every cup has teams.</p>';
+// No group for cups (the user, 2026-11-29: "Cups with no teams ... change it to cups with teams", then "Remove the group"): the
+// game fills every cup from the leagues' teams itself, so there is nothing about a cup's teams to fix here.
 VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});if(!['needs','err','warn','info','note','all'].includes(f.sev))f.sev='needs';
   const open=S.ui.hfOpen||(S.ui.hfOpen={}),more=S.ui.hfMore||(S.ui.hfMore={});
   const iss=healthIssues(),cups=findCupDuplicates().filter(x=>!twinDone(x.cup,x.league)),dpAll=findDuplicatePlayers(),dp=dpAll.filter(a=>a.filter(x=>!isNationalTeam(x.t)).length>1);
@@ -646,20 +689,19 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
    <div class="row" style="margin:0 14px 6px"><label class="c small"><input type="checkbox" data-act="mgAll" ${S.ui.mgOff&&S.ui.mgOff.size?'':'checked'}> Tick all for Merge</label></div><div class="hc-rows">
    ${cups.map(x=>hcRow('info',esc(x.cup.name)+' <span class="small muted">in '+esc(x.comp.name)+'</span>','A copy of <b>'+esc(x.league.name)+'</b> ('+esc(compName(x.league.compId))+') · players '+(x.cup.players||[]).length+' → '+(x.league.players||[]).length,cupOwnCode(x.cup)?`<button class="sm primary" data-act="twinUpdate" data-id="${x.cup.id}">Update from ${esc(x.league.short||x.league.name)}</button>`:'',{lead:`<input type="checkbox" data-act="mgOne" data-id="${x.cup.id}" ${S.ui.mgOff&&S.ui.mgOff.has(x.cup.id)?'':'checked'} aria-label="Merge ${esc(x.cup.name)}">`,tip:x.cup.name})).join('')}</div>
    <div class="row" style="padding:12px 14px"><button data-act="mergeDups">Merge ${hcPl(cups.length-(S.ui.mgOff?S.ui.mgOff.size:0),'team')} instead</button></div>`:'<p class="why">No cup copies found.</p>';
-  const cupUp=cups.filter(x=>cupOwnCode(x.cup)).length;const tw=poolTwins();const nl=noLeagueTeams().filter(t=>!t.noCode),ec=emptyComps().filter(c=>!c.noCode),eCups=emptyCups();const MS=S.settings.ofPkg?msList():[];const Z=hcNoCode();
+  const cupUp=cups.filter(x=>cupOwnCode(x.cup)).length;const tw=poolTwins();const nl=noLeagueTeams().filter(t=>!t.noCode),ec=emptyComps().filter(c=>!c.noCode);const MS=S.settings.ofPkg?msList():[];const Z=hcNoCode();
   const X={'x:dp':{t:'Same player in two teams',lv:'warn',n:dp.length,html:dpSectionHTML(dp),btns:dpHeadBtns(dp)},
     'x:nolg':{t:'Teams without a league',lv:'warn',n:nl.length,html:noLeagueHTML(nl),btns:(()=>{const st=nlStore(),todo=nl.filter(t=>!st[t.id]||st[t.id].down).length,put=nl.filter(t=>nlSug(t)).length;
       return (todo?`<button class="sm primary" data-act="nlFindAll" title="Looks up the league of every team here: the free sources first, then Claude. Nothing changes until you put a team in the league found.">Find their leagues (${todo})</button>`:'')+(put?`<button class="sm primary" data-act="nlPutAll">Put ${put} in the league found</button>`:'')+(nl.length?`<button class="sm danger" data-act="nlDelAll" title="Deletes the teams listed here, with their players. A game ID a team holds is kept as a free code. Asks first and takes a snapshot.">Delete them (${nl.length})…</button>`:'')})()},
     'x:cups':{t:'Cup copies',lv:'info',n:cups.length,html:cupHTML,btns:cupUp?`<button class="sm primary" data-act="twinAll" data-kind="cup">Update all ${cupUp} from their league teams</button>`:''},
     'x:pool':{t:'Pool teams with a league namesake',lv:'note',n:tw.length,html:poolTwinsHTML(tw)||'<p class="why">No pool team has a namesake in an added league.</p>',btns:tw.length?`<button class="sm primary" data-act="twinAll">Update all ${tw.length} from their league teams</button>`:''},
     'x:comps':{t:'Leagues with no teams',lv:'warn',n:ec.length,html:emptyCompsHTML(),btns:ec.length?`<button class="sm primary" data-act="ecFindAll" title="Looks up the teams of every league with no teams, free sources first. Results go to Process and Review.">Apply all suggested actions (${ec.length})</button>`:''},
-    'x:cupsEmpty':{t:'Cups with no teams',lv:'note',n:eCups.length,html:emptyCupsHTML(eCups)},
     'x:miss':{t:'Images the option file doesn\'t have',lv:'note',n:MS.length,html:msHTML(MS),btns:msHeadBtns(MS),off:!S.settings.ofPkg},
     'x:nocode':{t:'Without a code',lv:'note',n:Z.teams.length+Z.comps.length,html:hcNoCodeHTML(Z)}};
   {const L=typeof simNamePairs==='function'?simNamePairs():[];X['x:simname']={t:'Similarly named teams',lv:'info',n:L.length,html:typeof simNameHTML==='function'?simNameHTML(L):''}}
   if(S.settings.ofPkg){const two=ofTwoFiles(),pics=ofTwoPics(),own=compsArr().filter(c=>!(c.of||(c.ced&&c.ced.b64&&!c.noCode))&&ofGameComp(c)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     const bad=ofBadSquads(),md=mayDash();Object.keys(SQ_KINDS).forEach(k=>{const L=sqStillOf(bad,k);X['x:sq'+k]={t:SQ_KINDS[k],lv:'info',/* the whole group is a Suggestion (the user, 2026-11-29) */n:L.length,html:sqHTML(L,k),btns:k==='entry'?sqRepairHead(L):''}});Object.keys(MD_KINDS).forEach(k=>{const L=mayDash(k);X['x:md'+k]={t:MD_KINDS[k],lv:'info',n:L.length,html:mayDashHTML(L,k)}});
-    X['x:twofiles']={t:'Two files for one team code',lv:'note',n:two.length,html:ofTwoHTML(two)};
+    X['x:twofiles']={t:'Two files for one team code',lv:'warn',/* Should fix (the user, 2026-11-29) */n:two.length,html:ofTwoHTML(two),btns:two.length?`<button class="sm primary" data-act="ofKeepAll" title="For every code here: keeps the file in use and deletes the others from your project. Asks first and takes a snapshot.">Keep the files in use, delete the others (${two.length})</button>`:''};
     X['x:twopics']={t:'Two pictures for one image name',lv:'note',n:pics.length,html:ofPicsHTML(pics)};
     X['x:owncomps']={t:'Competitions with no competition file',lv:'note',n:own.length,html:ofOwnCompsHTML(own)}}
   {const NL=natLists(),hit=L=>q?L.filter(x=>norm(x.p.name).includes(q)||norm(x.t.name).includes(q)):L,A=hit(NL.free),B=hit(NL.added);

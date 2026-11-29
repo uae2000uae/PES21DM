@@ -6,6 +6,7 @@
    Settings." Every mark a command leaves so that a list, a check or a look-up leaves something out next time is one kind below,
    with what it holds, a Remove per entry (the thing comes back where it was hidden) and Remove all. A new command that keeps
    such a mark adds its kind to HID_KINDS, nowhere else.
+     ofdrop    team files deleted at a code with two files        Health check → Two files for one team code  settings.ofDrop
      simname   pairs marked "Different clubs"                     Health check → Similarly named teams     settings.simNameOk
      namesok   players marked "Different players" in a squad      Health check → Duplicates                team.namesOk
      orphan    option-file images ignored or left out             Health check → Images left out          settings.ofOrphan
@@ -16,6 +17,9 @@
 const hidTeam=id=>(S.teams[id]||{}).name||'a team no longer in the project';
 const hidAns=(store,save,label)=>({list:()=>Object.entries(store()).map(([k,r])=>({key:k,label:label(k,r)})),rm:k=>{delete store()[k];save()},clr:()=>{const o=store();Object.keys(o).forEach(k=>delete o[k]);save()}});
 const HID_KINDS=[
+  {k:'ofdrop',t:'Team files deleted (Two files for one team code)',w:'Health check → Two files for one team code: the file kept at each code is the one in use; these are no longer listed or used. Remove one to list its code there again.',
+   list:()=>Object.entries(S.settings.ofDrop||{}).map(([k,v])=>({key:k,label:(v&&v.file||k)+' · code '+(v&&v.code)+(v&&v.kept?' · kept '+v.kept:'')})),
+   rm:k=>{delete (S.settings.ofDrop||{})[k];saveSettings()},clr:()=>{S.settings.ofDrop={};saveSettings()}},
   {k:'simname',t:'Pairs marked "Different clubs"',w:'Health check → Similarly named teams leaves these pairs out. Remove one to list it there again.',
    list:()=>Object.keys(S.settings.simNameOk||{}).map(k=>{const nm=id=>{const t=S.teams[id];return t?t.name+(+t.gameId?' ('+t.gameId+')':''):hidTeam(id)};
      return {key:k,label:k.split('|').map(nm).join(' and ')}}),

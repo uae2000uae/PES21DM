@@ -1727,6 +1727,21 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   the ID"); *Different clubs* stays. *Delete
   <older>* deletes the older club and keeps the newer as it is; a game ID it holds stays a free code. A club the game keeps
   under its own name is never deleted. *Where:* `SIM_KEEP`, `ACT.simCopy`, `ACT.simDel`, `simDrop`.
+- **Two files for one team code: Keep <file>, delete the other, per code and for all; Should fix** (2026-11-29, the user:
+  "offer to keep the latest and delete the other. be careful not to delete images the kept file depends on", "tag this
+  should fix"). A team file has no date, so "the latest" is the file in use: your pick, else the last by file name (the one
+  the game keeps). Packages are read-only, so the others are marked deleted (`settings.ofDrop[ref]`), never used or listed
+  again (`ofIsDropped` in `ofPickOf`, `ofCodeClashes`), shown in Settings → Hidden and remembered (*Team files deleted*,
+  Remove brings the code back), carried through a start-over, and cleared when a snapshot restore brings back a team built
+  from one. Their players still count as players the game has. **Images**: only image records that refer to the option
+  file, that the deleted file names, that no remaining team or competition file, team's own names, studio-made file or
+  Game codes name names, and that nothing uses (`impDropImages`) go; a team read again keeps its old ones. The kept file is
+  never pinned in `settings.ofPick` (a pin would make an option file imported later lose that code), the file in use is
+  chosen among the newest option file's files, and a clash whose file in use isn't one of them is left alone (reviewed by
+  independent reviewers the same day). *Where:* `ofKeepApply`, `ofDropImgIds`, `ACT.ofKeepOne`, `ACT.ofKeepAll`.
+- **The health check has no group for cups' teams** (2026-11-29, the user: "Cups with no teams ... change it to cups with
+  teams", then "Remove the group"). The game fills every cup from the leagues' teams itself (none of the 45 holds teams in
+  the project), so *Cups with no teams* was dropped; *Competition details* lists *Leagues with no teams* only.
 - **Team details → Competition never lists national teams** (2026-11-29, the user: "Competition, must not include national
   teams"). A national team belongs to the World Cup, which always has every one, so "isn't in a competition" is about clubs
   only (102 national teams filled that group). *Where:* the `Competitions` row in `healthIssues`.
