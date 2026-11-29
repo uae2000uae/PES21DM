@@ -40,10 +40,22 @@ async function freeTeamSlot(t,used){const L=await pes21Teams();const nat=isNatio
 function teamFileNames(t,id){const tag=String(id).padStart(6,'0');
   return{emblem:t.emblem?'E_'+tag+'.png':'',manager:t.managerPhoto?'M_'+tag+'.png':'',
     kits:OF_KIT_SLOT.map(sl=>{const k=(t.kits||[]).find(z=>z.slot===sl);return k&&k.img?'K_'+tag+'_'+(SLOTCODE[sl]||sl)+'.png':''})}}
+/* THE CODE A NEW CLUB IS GIVEN AUTOMATICALLY (fixed 2026-11-29, the user: "those codes shouldn't have been given away, how did they
+   get to these new teams?"). Since 16 November a club saved without a team file took the first game team code no studio team
+   used, fictional leagues first, then leagues with no team in the project (the Thai League, AFC clubs): never its own league's,
+   and never checking whether the game keeps its own team there. That put 24 clubs on codes the game fixes (Académico de Viseu
+   on Olympique Lyonnais' 181, AJ Auxerre on Atalanta's 234). Now a club takes only a free code of the league it is filed under
+   that the game doesn't fix (leagueFreeCodes, the suggested one first: codeSuggest); with none, it is left without an ID and
+   the health check offers Use available competition ID, or Pick an ID when the league is full. A national team keeps the old
+   rule, among national team codes only. */
 async function genTeamFile(t,used){
   let id=+t.gameId||0,replaces='';
-  if(!id){const sl=await freeTeamSlot(t,used);if(sl){id=sl.id;replaces=sl.name}
-    else return{err:'no free team code of the game is left: give it one on Game codes (Make room frees some); a made-up number is never used'}}
+  // which codes PES fixes is known only once the option file's team files are read (pcLoadAll): until then every code looks
+  // free, so no code is chosen (seen 2026-11-29: Havre AC took Marseille's 113 and Le Mans FC PSG's 114 right after a reload)
+  if(!id){await pes21Teams().catch(()=>{});if(S.settings.ofPkg){await fixedReady();if(!pcReady())return{skip:true}}
+    if(isNationalTeam(t)){const sl=await freeTeamSlot(t,used);if(sl&&nameFixed(sl.id)!==2){id=sl.id;replaces=sl.name}}
+    else{const key=teamLeagueKey(t),L=key?leagueFreeCodes(key).filter(e=>!teamsArr().some(x=>!x.sameAs&&+x.gameId===e.id)):[];/* held now (one given earlier in this run included: its team has it already); not `used`, which counts stale files */const s=L.length?(codeSuggest(t,L)||{e:L[0]}).e:null;if(s){id=s.id;replaces=pesTeamName(s.id)||''}}
+    if(!id)return{skip:true}}// no free code of its own league: it waits with no ID, the health check says what to do
   if(!id)return{err:'no free team number left'};
   used.add(id);
   const L=builtinTeams();const own=L.find(x=>x.teamId===id);const g=own||L.find(x=>x.teamId===(isNationalTeam(t)?1026:GENERIC_TEAM_ID))||L[0];
@@ -63,7 +75,8 @@ async function genCompFile(c,usedC){const L=builtinComps();let id=+c.gameId||(c.
   const keepOwn=c.ced&&c.ced.b64&&!c.ced.generated;const raw=TED.unb64(keepOwn?c.ced.b64:g.b64);const d=GF.decrypt(raw);cedSetCode(d,id);TED.writeStr(d,CED.NAME,CED.NAMELEN,String(c.name||'').slice(0,60));TED.writeStr(d,CED.EMB,TED.IMGLEN,logo);
   const bytes=await TED.encrypt(d,raw);
   c.ced=Object.assign(keepOwn?c.ced:{},{b64:TED.b64(bytes),compId:id,file:keepOwn?c.ced.file:'C_'+tag+'.ced',emblemFile:keepOwn?c.ced.emblemFile:logo,generated:!keepOwn,randomId:random,at:Date.now()});delete c.ced.noSlot;c.gameId=String(id);return c.ced}
-const needsTeamFile=t=>!t.sameAs&&!t.noCode&&!S.teds[t.id];
+// a club with no ID only when its league could give it one: otherwise it waits without a file, and nothing runs on every save
+const needsTeamFile=t=>!t.sameAs&&!t.noCode&&!S.teds[t.id]&&(+t.gameId>0||isNationalTeam(t)||!!(typeof teamLeagueKey==='function'&&teamLeagueKey(t)&&leagueFreeCodes(teamLeagueKey(t)).length));
 // players and teams without an ID (a cup copy takes its league copy's)
 const needsIds=t=>!t.noCode&&(!+t.gameId||(t.players||[]).some(p=>!+p.gameId));
 // A cup copy links to its league club by id (sameAsId); sameAs is only the club's name for display. Older copies are linked by
@@ -109,7 +122,7 @@ async function ensureGameFiles({snapshot=false,quiet=true}={}){
   GF_RUN=(async()=>{const ts=teamsArr().filter(needsTeamFile),cs=compsArr().filter(needsCompFile);if(!ts.length&&!cs.length&&!teamsArr().some(needsIds))return{t:0,c:0,fail:[]};
     if(snapshot)await takeSnapshot('Before generating game files',true);
     const used=usedTeamSlots();let nt=0,nc=0;const fail=[];
-    for(const t of ts){try{const r=await genTeamFile(t,used);if(r.err)fail.push(t.name+': '+r.err);else{nt++;saveTeam(t)}}catch(e){fail.push(t.name+': '+e.message)}}
+    for(const t of ts){try{const r=await genTeamFile(t,used);if(r.err)fail.push(t.name+': '+r.err);else if(!r.skip){nt++;saveTeam(t)}}catch(e){fail.push(t.name+': '+e.message)}}
     const usedC=usedCompIds();for(const c of cs){try{await genCompFile(c,usedC);nc++;saveComp(c)}catch(e){fail.push(c.name+': '+e.message)}}
     const ids=assignIds();
     GF_FAIL=fail;if(!quiet&&(nt||nc||ids.np||ids.nt))toast(`Game files for ${nt} team${nt===1?'':'s'} and ${nc} competition${nc===1?'':'s'}, IDs for ${ids.np} player${ids.np===1?'':'s'}${snapshot?' (a snapshot was saved first)':''}${fail.length?'; '+fail.length+' could not be made':''}`,fail.length?'err':'ok');

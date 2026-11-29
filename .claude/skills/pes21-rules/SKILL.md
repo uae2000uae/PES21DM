@@ -393,8 +393,7 @@ Any new command that gives player IDs or frees them goes through the same check 
       under the game's name) is what gets locked (`teamFixed`, `teamRuleLock`): name, delete, move, another code. A club of
       the project put on a fixed code (Kalba on Monaco's 112, Ajman on Buriram United's 1493) is not that team: it stays
       free to rename, move or delete, and its team page says which name the game will show. On Game codes its row is
-      like any fixed code's: **Fixed by PES**, no picker (2026-11-28, the user); it leaves the code from its team page
-      (a move to another league).
+      like any fixed code's: **Fixed by PES** beside the game's team, with a picker (2026-11-29, below).
     - **Editing:** competition name and logo (`compNameLock`, `compLogoLock` via `compRuleLock`); team name (`infoTab`);
       players: no add, edit or remove where *Players* is ✕, no add or remove where *Number of players* is ✕
       (`ACT.addPlayer`, `editPlayer`, `delPlayer`, `savePlayer`); crest: not chosen or designed where *Team emblems* is ✕,
@@ -412,8 +411,8 @@ Any new command that gives player IDs or frees them goes through the same check 
     - **A competition slot is fixed by its own row** (2026-11-25): the World Cup's, and any competition whose *Which
       teams* is ✕ (`codeFixedWhy`). Whether a competition can be deleted is still `compLockWhy` (it holds one of the game's
       fixed teams).
-    - The tag on Game codes reads **Fixed by PES** (2026-11-28, the user; was "fixed"), once per row, in *Your Update*;
-      the *In PES* column carries no tag.
+    - The tag on Game codes reads **Fixed by PES** (2026-11-28, the user; was "fixed"), once per row. On Teams it sits
+      in *In PES*, beside the game's team (2026-11-29); on Competitions it stays in *Your Update*.
   - **A fixed league carries the tag too** (2026-11-28, the user: "I don't see a tag beside the leagues that are
     fixed. check the relay"). `compFixedWhy(c)` is the relay's answer for a competition (`gameRule(c,'teams')` ✕, or the
     World Cup), with or without a slot. The fixed leagues are the game's own (Serie A, Ligue 1: no competition file,
@@ -422,13 +421,22 @@ Any new command that gives player IDs or frees them goes through the same check 
     Fixed by PES filter. The same tag (`compFixedTag`) is beside the competition on What can change and on the
     Competitions page (`placeTag`). The Competitions table waits for the team files like the Teams table.
   - **Fixed team codes:** a code the game keeps under its own name (a licensed team: `nameFixed` 2, tests 58 to 60; JUNIOR,
-    22 November). It stays with its team: never freed, never given to another team, and its team never takes another code.
+    22 November). It is never freed into the code book and never chosen by the studio on its own (the automatic team
+    file, Make room, suggestions), but **you can give it on Game codes → Teams** (2026-11-29, the user: "the fixed teams
+    should not stop me from giving their codes to teams without codes. Move the fixed by PES tag to the teams and allow
+    the code select"): every fixed row has a picker and Apply, and *Files with no Codes* offers the fixed codes of the
+    team's league that no one holds, after the free ones and never suggested ("fixed by PES: the team plays under this
+    name"). Apply asks once (`codeFixedAsk`): the game keeps its name at that code, the team given it plays under that
+    name with its own players, and the team holding it loses it. Competition slots stay as they are.
+    When the team holding or chosen for a fixed code is not the game's own (by name), *Your Update* says so under the
+    picker with a red tag, **plays as <PES name>** (hover: "In the game <team> plays as <PES name>: PES keeps that name
+    at this code, with its own players"), and the tag follows the picker as you choose (2026-11-29, the user: "add a
+    comment to the update column whenever there is a difference between teams that are fixed by PES and the selected
+    team", then "replace the comment with a red tag"; `fxNote`, `fxTag`).
     That's 438 codes in the 2026-27 option file, the national teams included.
   - **Fixed competition slots:** a slot held by a competition that can't lose it (the World Cup; a competition holding a
     licensed team).
-  - Their Game Codes rows show the holder with a **Fixed by PES** tag and the reason, with no picker and no Apply,
-    whoever holds the code (the game's own team, a club of the project, or no one). No picker offers them, and the
-    Apply actions refuse them.
+  - Fixed competition slots keep no picker and no Apply, and the Apply actions refuse them. Fixed team codes: see above.
   - **A fixed code is never a free code** (2026-11-28, the user): `codeFreeAll` leaves it out, so it is not listed on
     Free codes, not counted in "N free" or in the tab's count, and not offered to a team with no code, also when its
     holder was deleted (Monaco's 112, PSG's 114 and six more were listed as free).
@@ -1212,6 +1220,21 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   asked first with a snapshot; a team listed under *Teams without a league* is left to that section), *Teams on another
   league's ID* (Should fix) and *Teams replacing a game team* (Information). *Where:* `HC_LAYOUT`, `HC_PROBLEMS`,
   `nogList`, `ACT.nogDel`, `ACT.nogDelAll`.
+- **A new club is given a code automatically only from its own league, and never one the game fixes** (fixed 2026-11-29,
+  the user: "those codes shouldn't have been given away, how did they get to these new teams?"). The automatic team-file
+  step (`ensureGameFiles` → `genTeamFile`, since 16 November) gave a club saved without a file the first game code no studio
+  team used, fictional leagues and leagues with no project team first, never checking its league or whether the game keeps
+  its own team there: 24 clubs ended up on fixed codes (Académico de Viseu on Olympique Lyonnais' 181). Now it takes only a
+  free code of the league the club is filed under that the game doesn't fix (`leagueFreeCodes`, `codeSuggest`); with none,
+  the club waits with no ID and no file, and the health check offers *Use available competition ID* or *Pick an ID*. A
+  national team keeps the rule among national team codes, never a fixed one. Clubs already placed are left as they are.
+  For a club already on a code the game keeps whose own team is in the project, *Teams on another league's ID* offers
+  **Give <code> back to <team>** and **Give the codes back (N)** (the user: "only if you can give them back to the original
+  team", then "yes, give them back"): the own team moves into the code's league, takes the code and the players at it, and
+  its old ID becomes a free code; the club keeps its players with no ID (its made-up team file dropped). The others are
+  left as they are. *Where:* `gbOrig`, `gbApply`, `ACT.gbOne`, `ACT.gbAll`.
+  It waits until the option file's team files are read (`fixedReady`, `pcReady`): until then no code is known to be
+  fixed, and right after a reload it put Havre AC on Marseille's 113 and Le Mans FC on PSG's 114 (fixed 2026-11-29).
 - **Teams on another league's ID can release it, per team and for all** (2026-11-29, the user: "add a command to release
   the ID from all and keep it free"). *Release the ID* on each row and *Release all IDs (N)* in the header: asked first with
   the list, a snapshot, then the same as *— Free —* on Game codes: the ID goes into the code book as a free code of its
