@@ -1712,6 +1712,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   the ID"); *Different clubs* stays. *Delete
   <older>* deletes the older club and keeps the newer as it is; a game ID it holds stays a free code. A club the game keeps
   under its own name is never deleted. *Where:* `SIM_KEEP`, `ACT.simCopy`, `ACT.simDel`, `simDrop`.
+- **Team details → Competition never lists national teams** (2026-11-29, the user: "Competition, must not include national
+  teams"). A national team belongs to the World Cup, which always has every one, so "isn't in a competition" is about clubs
+  only (102 national teams filled that group). *Where:* the `Competitions` row in `healthIssues`.
 - **Same player in two teams: Allocate a free ID / Allocate free IDs (N)** (2026-11-29, the user: "offer them to allocate
   new ids for all", then "free ids"). For one player on one game ID in two clubs that are both in the game (each has a
   code; a club with no code takes no part): the ID stays with the club whose team file the game has him in (else the club
