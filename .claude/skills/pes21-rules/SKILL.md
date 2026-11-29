@@ -1084,6 +1084,20 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     he is named there or gone from the squad (Live Update brings the real squad, with its own IDs), the export writes the
     team again from the project's players. The option file itself never changes, so it alone can't say (2026-11-25, the
     user: Chiangrai United updated online with Live Update, still listed; `ofBadSquads`).
+  - **Squads that will show "---" is split by the kind of issue, each "Teams with players …", in a group of its own,
+    *Cases of "---" in squad list* (moved out of Option files: "move all these into a new group"), every sub-heading and row
+    tagged Suggestion ("give them all a suggestion tag")** (2026-11-29, the user: "split
+    Squads that will show --- by issue type. make it refer to teams with players..."). Option files has five sub-headings:
+    *Teams with players missing from their team file*, *Teams with players listed twice*, *Teams with players the squad list
+    leaves out*, *Teams with players with no name* and *Teams with players on IDs the option file created* (Information).
+    A team with several kinds is under each, with only that kind's details; Repair the squad and Live update are the same
+    commands, and a header's *Repair the squads* repairs that kind's teams. *Where:* `SQ_KINDS`, `sqParts`, `sqOfKind`,
+    `ofBadHTML(L, kind)`.
+    *Teams with players on IDs the option file created* is itself three sub-headings, by how the player got there (the
+    user: "you did not split those"): *on created IDs from the option file* (the ID is in the team's own option-file team
+    file), *the studio gave a created ID* (he had no ID: Allocate free IDs took a created entry) and *whose ID the studio
+    changed to a created one* (the ID he had is shown). The player's `codeWas` tells the last two apart. *Where:*
+    `mdKind`, `MD_KINDS`, `mayDash(kind)`.
   - **Players on IDs the option file's maker created are listed, not fixed** (2026-11-24). The same section's *Players on IDs
     the option file created* (Information, `mayDash`) lists every club's players on a bit-30 or bit-31 ID. Some show in the
     game (Zechiël, Beelen, Watanabe at Feyenoord), some show as "---" (Nico González and Khusanov at Man City, Rafa Marín at
@@ -1635,6 +1649,20 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   whole text and keeps it on screen until it is closed, so nothing is lost, and a cut message stays a little longer.
   Write messages short all the same: the outcome first, in one sentence; lists of names belong on the page or in the
   log, not in a notification. *Where:* `toast` (app-core.js), `.toast-t`.
+- **Everything kept to hide or skip things later is shown and editable in Settings** (2026-11-29, the user: "everything that
+  the app holds for future filtration must be visible and editable by the user in Settings"). Settings → *Hidden and
+  remembered* lists each kind with what it holds, Remove per entry (it comes back where it was hidden) and Remove all:
+  pairs marked Different clubs, players marked Different players, option-file images ignored or left out, image kinds set
+  by hand, team files marked repaired, IDs already looked up in eFootball, a dismissed notice, and the look-up answers kept
+  in the browser (a player's team, a player's club, a team's league). A new mark of this kind goes in `HID_KINDS`
+  (js/app-hidden.js), nowhere else.
+- **Similarly named teams: Copy from <newer> copies every data point but the IDs, then deletes the newer one; Delete <older>
+  is offered too** (2026-11-29, the user: "in addition to the Copy from newer it has to offer to delete the old one. also,
+  copy from the new one must also apply every other data point except the IDs"). The older club keeps its game ID, team
+  file, competition and source links and takes everything else, the name included; its players take its own IDs as before.
+  The question has *Then delete <newer>* ticked. *Delete <older>* deletes the older club and keeps the newer as it is; a
+  game ID it holds stays a free code. A club the game keeps under its own name is never deleted. *Where:* `SIM_KEEP`,
+  `ACT.simCopy`, `ACT.simDel`, `simDrop`.
 - **Every popup: after the answer, the button waits and Cancel is off** (2026-11-28, the user: "make apply button in every
   popup window show the waiting icon when applying, and disable the cancel button"). A confirmation stays open while the
   command that asked is still working: its button shows the waiting circle (and the progress, where the command reports

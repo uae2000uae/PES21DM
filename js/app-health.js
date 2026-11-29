@@ -353,7 +353,9 @@ const HC_LAYOUT=[
   ['Competition details','Problems with the competitions themselves.',[['Leagues with no teams',['x:comps']],['Cups with no teams',['x:cupsEmpty']]]],
   ['Teams, competitions and their files','Why the number of teams and competitions is not the number of team and competition files in an export.',[['Competitions with no competition file',['x:owncomps']]]],
   ['International teams','National players and the teams they play for. In the game a player has one ID, shared by his team and his country.',[['National players in no team',['x:natfree']],['Added to a team from a national team',['x:natadd']]]],
-  ['Option files','Files and pictures of your option files: one file per team code, one picture per image name, squads the game can show whole, and images a file names that no option file has.',[['Squads that will show "---"',['x:badsq','x:maydash']],['Two files for one team code',['x:twofiles']],['Two pictures for one image name',['x:twopics']],['Images the option file doesn\'t have',['x:miss']]]],
+  // the squad places the game may show as "---", a group of their own (the user, 2026-11-29: "move all these into a new group")
+  ['Cases of "---" in squad list','Places in a squad list that the game shows as an empty "---" row, or may: a team file whose players it cannot show, and players on IDs the option-file maker created (test 25 decides which of those show).',[['Teams with players missing from their team file',['x:sqentry']],['Teams with players listed twice',['x:sqdup']],['Teams with players the squad list leaves out',['x:sqorder']],['Teams with players with no name',['x:sqnoname']],['Teams with players on created IDs from the option file',['x:mdfile']],['Teams with players the studio gave a created ID',['x:mdgiven']],['Teams with players whose ID the studio changed to a created one',['x:mdswap']]]],
+  ['Option files','Files and pictures of your option files: one file per team code, one picture per image name, and images a file names that no option file has.',[['Two files for one team code',['x:twofiles']],['Two pictures for one image name',['x:twopics']],['Images the option file doesn\'t have',['x:miss']]]],
   ['Files not in the game','Teams and competitions kept in the studio without a code. They are not checked and not exported until they get a code on Game codes.',[['Without a code',['x:nocode']]]],
   ['Other','',[['Other',['other']]]]];
 // why each problem matters, shown above its rows
@@ -471,9 +473,41 @@ async function sqRepair(codes){if(!pcReady()){toast('Reading the team files…',
     failed.length?'not added: '+failed.join(', '):''].filter(Boolean).join('; ')+'. The next export writes the file again.',failed.length||lk.err?'err':'ok');rerender()}
 const sqFixable=x=>x.noRec.length||x.notOrd.length;
 const ofBadCodes=R=>{const ok=S.settings.sqFix||{};return new Set(ofBadSquads(R).filter(x=>sqFixable(x)&&ok[x.code]).map(x=>x.code))};
-function ofBadHTML(L){if(!L.length)return S.ui.ofRdLoading?'<p class="why">Reading the option files…</p>':'<p class="why">Every team file\'s squad can be shown whole.</p>';
-  const ok=S.settings.sqFix||{};
-  return `<p class="why">These team files are broken: the game can't show every squad place, it draws an empty "---" row, and picking it can make the game glitch. <b>Repair the squad</b> puts each place right and has the export write the file again, in First install and Changes only: a player the game has in his club's or his country's file is added to the squad from that entry; a player listed twice is listed once; the squad list is rebuilt so it shows every player. A player no team file holds is looked up in eFootball by his ID (the answer waits in Process and Review), and only his place is left out until a team file has an entry for him. Where a place can only be left out, or players have no name, <b>Live Update</b> brings in the team's real squad instead (free sources first, then Claude; the result goes to Process and Review): when you apply it, the new players take the game IDs of the players who left.</p>
+/* SPLIT BY THE KIND OF ISSUE (the user, 2026-11-29: "split Squads that will show --- by issue type. make it refer to teams with
+   players..."). One broken team file can have several kinds of issue; each kind is its own sub-heading and a team is listed under
+   every kind it has, with only that kind's details. The kinds: entry (a squad place whose player has no entry in this file),
+   dup (a player listed twice), order (a place the squad list leaves out), noname (a player with no name). Repair the squad and
+   Live update are the same command under every kind. */
+const SQ_KINDS={entry:'Teams with players missing from their team file',dup:'Teams with players listed twice',order:'Teams with players the squad list leaves out',noname:'Teams with players with no name'};
+const SQ_WHY={entry:'These teams\' files list squad places whose player has no entry in the file, so the game shows an empty "---" row there, and picking it can make the game glitch. <b>Repair the squad</b> adds a player the game has in his club\'s or his country\'s file from that entry; a player no team file holds is looked up in eFootball by his ID (the answer waits in Process and Review), and his place is left out until a team file has an entry for him. <b>Live update</b> brings in the team\'s real squad instead.',
+  dup:'These teams\' files list the same player in two squad places: the second shows as "---". <b>Repair the squad</b> lists him once.',
+  order:'These teams\' squad lists leave out some of their players, so those places show as "---". <b>Repair the squad</b> rebuilds the list so it shows every player.',
+  noname:'These teams have players with no name in their file: the game shows them as "---". <b>Live update</b> brings in the team\'s real squad (free sources first, then Claude; the result goes to Process and Review): when you apply it, the new players take the game IDs of the players who left.'};
+// the teams of one kind that still need something (a repaired team is done, except for players with no name)
+const sqOfKind=(L,kind)=>{const ok=S.settings.sqFix||{};return L.filter(x=>sqParts(x).some(q=>q[0]===kind)&&(kind==='noname'||!ok[x.code]))};
+function sqParts(x){const p=[];let rest=0;
+  if(x.noRec.length){const pl=sqPlanNow(x),lk=S.settings.sqLooked||{};rest=pl.look.length+pl.made.length+pl.held.length;
+    if(!pcReady()||!pl.t)p.push(['entry',hcPl(x.noRec.length,'place')+' with no player entry (ID '+x.noRec.join(', ')+')']);
+    else{pl.fill.forEach(e=>p.push(['entry',e.name+' ('+e.id+') is in the game, in '+(e.f.club||'code '+e.f.team)+"'s file, but not in this file: he can be added"]));
+      {const mine=id=>(pl.t.players||[]).find(q=>+q.gameId===id||(q.ted&&+q.ted.pid===id)),from=q=>q&&q.ted&&+q.ted.team&&+q.ted.team!==x.code?(sqTeam(+q.ted.team)||{}).name||'code '+q.ted.team:'';
+       pl.have.filter(id=>from(mine(id))).forEach(id=>{const q=mine(id);p.push(['entry',q.name+' ('+id+') added from '+from(q)+"'s file"])});
+       const dup=pl.have.filter(id=>!from(mine(id)));if(dup.length)p.push(['dup',hcPl(dup.length,'place')+' whose player is already in the squad (ID '+dup.join(', ')+')'])}
+      pl.held.forEach(e=>p.push(['entry',e.name+' ('+e.id+') plays for '+(e.f.club||'code '+e.f.team)+': two clubs can\'t share a player']));
+      if(pl.made.length)p.push(['entry',hcPl(pl.made.length,'place')+' on an ID the option file\'s maker created (ID '+pl.made.join(', ')+')']);
+      pl.look.forEach(id=>p.push(['entry','ID '+id+' is in no team file'+(lk[id]===1?': found in eFootball, see Process and Review':lk[id]===2?': not in eFootball either':'')]))}}
+  if(x.notOrd.length)p.push(['order',hcPl(x.notOrd.length,'place')+' the squad list leaves out']);
+  if(x.noName.length)p.push(['noname',hcPl(x.noName.length,'player')+' with no name']);
+  p.rest=rest;return p}
+function ofBadHTML(L,kind){if(!L.length)return S.ui.ofRdLoading?'<p class="why">Reading the option files…</p>':'<p class="why">Every team file\'s squad can be shown whole.</p>';
+  const ok=S.settings.sqFix||{};if(kind){L=L.filter(x=>sqParts(x).some(q=>q[0]===kind));if(!L.length)return '<p class="why">No team has this issue.</p>'}
+  return kind?`<p class="why">${SQ_WHY[kind]}</p>
+   <div class="hc-rows">${L.map(x=>{const t=teamsArr().find(y=>!y.sameAs&&+y.gameId===x.code);const P=sqParts(x),p=P.filter(q=>q[0]===kind).map(q=>q[1]);const on=!!ok[x.code],rest=P.rest;
+     if(sqFixable(x)&&on&&kind!=='noname')p.push('repaired: the next export writes it again');
+     const b=(sqFixable(x)&&kind!=='noname'?(on?`<button class="sm" data-act="sqFixUndo" data-code="${x.code}" title="The export copies the option file's file again, as it is">Keep the file as it is</button>`:`<button class="sm primary" data-act="sqFix" data-code="${x.code}" title="Adds the players the game has from their other team's file, lists a player once, and rebuilds the squad list. Asks first.">Repair the squad</button>`):'')
+       +((kind==='noname'||(kind==='entry'&&rest))&&t?`<button class="sm${sqFixable(x)&&kind!=='noname'?'':' primary'}" data-act="teamLive" data-id="${t.id}" title="Replaces the squad with ${esc(t.name)}'s real one: free sources first, then Claude. Asks first. When you apply the result, the new players take the game IDs of the players who left and the export writes the file again.">Live update</button>`:'')
+       +(t?`<button class="sm" data-act="openTeam" data-id="${t.id}">Open</button>`:'');
+     return hcRow('info',t?esc(t.name):esc(x.f.P.team.name),'Code '+x.code+' · '+esc(x.f.file)+' · '+esc(p.join(' · ')),b,t?{subject:t.id,tip:t.name}:{})}).join('')}</div>`
+  :`<p class="why">These team files are broken: the game can't show every squad place, it draws an empty "---" row, and picking it can make the game glitch. <b>Repair the squad</b> puts each place right and has the export write the file again, in First install and Changes only: a player the game has in his club's or his country's file is added to the squad from that entry; a player listed twice is listed once; the squad list is rebuilt so it shows every player. A player no team file holds is looked up in eFootball by his ID (the answer waits in Process and Review), and only his place is left out until a team file has an entry for him. Where a place can only be left out, or players have no name, <b>Live Update</b> brings in the team's real squad instead (free sources first, then Claude; the result goes to Process and Review): when you apply it, the new players take the game IDs of the players who left.</p>
    <div class="hc-rows">${L.map(x=>{const t=teamsArr().find(y=>!y.sameAs&&+y.gameId===x.code);const p=[];const on=!!ok[x.code];
      let rest=0;if(x.noRec.length){const pl=sqPlanNow(x),lk=S.settings.sqLooked||{};rest=pl.look.length+pl.made.length+pl.held.length;
        if(!pcReady()||!pl.t)p.push(hcPl(x.noRec.length,'place')+' with no player entry (ID '+x.noRec.join(', ')+')');
@@ -491,19 +525,32 @@ function ofBadHTML(L){if(!L.length)return S.ui.ofRdLoading?'<p class="why">Readi
        +((rest||x.noName.length)&&t?`<button class="sm${sqFixable(x)?'':' primary'}" data-act="teamLive" data-id="${t.id}" title="Replaces the squad with ${esc(t.name)}'s real one: free sources first, then Claude. Asks first. When you apply the result, the new players take the game IDs of the players who left and the export writes the file again.">Live update</button>`:'')
        +(t?`<button class="sm" data-act="openTeam" data-id="${t.id}">Open</button>`:'');
      return hcRow(sqFixable(x)&&on&&!x.noName.length?'note':'warn',t?esc(t.name):esc(x.f.P.team.name),'Code '+x.code+' · '+esc(x.f.file)+' · '+esc(p.join(' · ')),b,t?{subject:t.id,tip:t.name}:{})}).join('')}</div>`}
-const sqFixHead=L=>{const ok=S.settings.sqFix||{},n=L.filter(x=>sqFixable(x)&&!ok[x.code]).length;return n?`<button class="sm primary" data-act="sqFixAll" title="Adds the players the game has from their other team's file, lists a player once, and rebuilds the squad lists. Asks first.">Repair the squads (${n})</button>`:''};
+const sqFixHead=(L,kind)=>{const ok=S.settings.sqFix||{},n=L.filter(x=>sqFixable(x)&&!ok[x.code]).length;return n?`<button class="sm primary" data-act="sqFixAll"${kind?` data-kind="${kind}"`:''} title="Adds the players the game has from their other team's file, lists a player once, and rebuilds the squad lists. Asks first.">Repair the squads (${n})</button>`:''};
 const sqFixSet=(codes,on)=>{const o=S.settings.sqFix||(S.settings.sqFix={});codes.forEach(c=>{if(on)o[c]=1;else delete o[c]});saveSettings();if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}rerender()};
 ACT.sqFix=async el=>sqRepair([+el.dataset.code]);
 // Live Update on a broken team file (the user, 2026-11-25: "isn't there another way to fix the rest?"): for places Repair
 // can only leave out, and for players with no name, the team's real squad is brought in (ACT.teamLive). Applying it gives
 // the new players the IDs of those who left and marks the file to be written again (sqTakeAfter).
 ACT.sqFixUndo=el=>{sqFixSet([+el.dataset.code],false);toast('Code '+el.dataset.code+' goes out as the option file has it, unless its squad has changed. Players added by the repair stay: undo them from the change history.','ok')};
-ACT.sqFixAll=async()=>{const ok=S.settings.sqFix||{};return sqRepair(ofBadSquads().filter(x=>sqFixable(x)&&!ok[x.code]).map(x=>x.code))};
+ACT.sqFixAll=async el=>{const ok=S.settings.sqFix||{},k=el&&el.dataset&&el.dataset.kind;return sqRepair((k?sqOfKind(ofBadSquads(),k):ofBadSquads()).filter(x=>sqFixable(x)&&!ok[x.code]).map(x=>x.code))};
 // Squads that may show "---": players on an ID the option file's maker created (bit 30 or 31 set). Some of them show in the game
 // (Zechiël, Beelen and Watanabe at Feyenoord, 2026-11-24 photos), some don't (Nico González and Khusanov at Man City, Rafa Marín
 // at Villarreal), so the game test decides (docs/GAME_TESTS.md 25); until then they are listed, with no fix.
-function mayDash(){return teamsArr().filter(t=>!t.sameAs&&!t.noCode&&!isNationalTeam(t)).map(t=>({t,ps:(t.players||[]).filter(p=>{const id=+(p.ted&&p.ted.pid)||+p.gameId;return id&&isEditId(id)&&pcRealId(id)})})).filter(x=>x.ps.length).sort((a,b)=>b.ps.length-a.ps.length||String(a.t.name).localeCompare(String(b.t.name)))}
-function mayDashHTML(L){if(!L.length)return '<p class="why">No player is on an ID the option file\'s maker created.</p>';
+/* PLAYERS ON CREATED IDS, BY HOW THEY GOT THERE (the user, 2026-11-29, after the 143 were traced: "you did not split those").
+   file    the ID is in the team's own option-file team file: it came with the option file (its maker created it)
+   given   the studio gave it to a player who had no ID (Allocate free IDs): the free entry it took was a created one
+   swap    the studio put it in place of an ID he had (a number only a source gave, a game ID, or another created one):
+           Allocate free IDs after his own ID was taken off, Use the team-file ID, Keep it with …
+   A player the studio set (codeSet) keeps what he had before in codeWas: that tells given from swap. */
+const mdKind=p=>{if(!(p.codeSet&&p.codeWas))return'file';const w=+p.codeWas.gameId||+(p.codeWas.ted&&p.codeWas.ted.pid)||0;return w?'swap':'given'};
+const MD_KINDS={file:'Teams with players on created IDs from the option file',given:'Teams with players the studio gave a created ID',swap:'Teams with players whose ID the studio changed to a created one'};
+const MD_WHY={file:'These players came with the option file on IDs its maker created (1073741824 and up), not IDs from the game.',
+  given:'These players had no game ID, and the studio gave each a free entry of the option file (Allocate free IDs). The free entries it took are ones the option file\'s maker created (1073741824 and up), not the game\'s own.',
+  swap:'These players had an ID (a number only a source gave, a game ID, or another created one), and the studio put a created one in its place (1073741824 and up): Allocate free IDs after his own ID was taken off, Use the team-file ID, or Keep it with …. The ID he had is shown.'};
+function mayDash(kind){return teamsArr().filter(t=>!t.sameAs&&!t.noCode&&!isNationalTeam(t)).map(t=>({t,ps:(t.players||[]).filter(p=>{const id=+(p.ted&&p.ted.pid)||+p.gameId;return id&&isEditId(id)&&pcRealId(id)&&(!kind||mdKind(p)===kind)})})).filter(x=>x.ps.length).sort((a,b)=>b.ps.length-a.ps.length||String(a.t.name).localeCompare(String(b.t.name)))}
+function mayDashHTML(L,kind){if(!L.length)return '<p class="why">No player is on an ID the option file\'s maker created.</p>';
+  if(kind)return `<p class="why">${MD_WHY[kind]} Some of them show in the game by name and some show as "---". Which ones work is not known yet: game test 25 decides, and the fix follows from it. Nothing to do here until then.</p>
+   <div class="hc-rows">${L.map(x=>hcRow('info',esc(x.t.name),esc(hcPl(x.ps.length,'player')+': '+x.ps.map(p=>p.name+(kind==='swap'?' (was '+(p.codeWas.gameId||(p.codeWas.ted&&p.codeWas.ted.pid)||'?')+')':'')).join(', ')),`<button class="sm" data-act="openTeam" data-id="${x.t.id}">Open</button>`,{subject:x.t.id,tip:x.t.name})).join('')}</div>`;
   return `<p class="why">These players are on IDs the option file's maker created (1073741824 and up), not IDs from the game. Some of them show in the game by name and some show as "---" (Man City's Nico González and Khusanov, Villarreal's Rafa Marín). Which ones work is not known yet: game test 25 decides, and the fix follows from it. Nothing to do here until then.</p>
    <div class="hc-rows">${L.map(x=>hcRow('note',esc(x.t.name),esc(hcPl(x.ps.length,'player')+': '+x.ps.map(p=>p.name).join(', ')),`<button class="sm" data-act="openTeam" data-id="${x.t.id}">Open</button>`,{subject:x.t.id,tip:x.t.name})).join('')}</div>`}function ofFileCounts(){if(!S.settings.ofPkg)return null;const T=teamsArr().filter(t=>!t.sameAs),C=compsArr();const hasCed=c=>!!(c.of||(c.ced&&c.ced.b64&&!c.noCode));
   return{teams:T.length,ted:T.filter(t=>t.of||S.teds[t.id]).length,comps:C.length,ced:C.filter(hasCed).length,own:C.filter(c=>!hasCed(c)&&typeof ofGameComp==='function'&&ofGameComp(c)).length}}
@@ -585,7 +632,7 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
     'x:nocode':{t:'Without a code',lv:'note',n:Z.teams.length+Z.comps.length,html:hcNoCodeHTML(Z)}};
   {const L=typeof simNamePairs==='function'?simNamePairs():[];X['x:simname']={t:'Similarly named teams',lv:'info',n:L.length,html:typeof simNameHTML==='function'?simNameHTML(L):''}}
   if(S.settings.ofPkg){const two=ofTwoFiles(),pics=ofTwoPics(),own=compsArr().filter(c=>!(c.of||(c.ced&&c.ced.b64&&!c.noCode))&&ofGameComp(c)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-    const bad=ofBadSquads(),md=mayDash();X['x:badsq']={t:'Broken team files',lv:'warn',n:bad.filter(x=>x.noName.length||!(S.settings.sqFix||{})[x.code]).length,html:ofBadHTML(bad),btns:sqFixHead(bad)};X['x:maydash']={t:'Players on IDs the option file created',lv:'note',n:md.length,html:mayDashHTML(md)};
+    const bad=ofBadSquads(),md=mayDash();Object.keys(SQ_KINDS).forEach(k=>{const L=sqOfKind(bad,k);X['x:sq'+k]={t:SQ_KINDS[k],lv:'info',/* the whole group is a Suggestion (the user, 2026-11-29) */n:L.length,html:ofBadHTML(bad,k),btns:k==='noname'?'':sqFixHead(L,k)}});Object.keys(MD_KINDS).forEach(k=>{const L=mayDash(k);X['x:md'+k]={t:MD_KINDS[k],lv:'info',n:L.length,html:mayDashHTML(L,k)}});
     X['x:twofiles']={t:'Two files for one team code',lv:'note',n:two.length,html:ofTwoHTML(two)};
     X['x:twopics']={t:'Two pictures for one image name',lv:'note',n:pics.length,html:ofPicsHTML(pics)};
     X['x:owncomps']={t:'Competitions with no competition file',lv:'note',n:own.length,html:ofOwnCompsHTML(own)}}
