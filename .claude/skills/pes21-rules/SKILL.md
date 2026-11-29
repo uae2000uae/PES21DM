@@ -434,6 +434,10 @@ Any new command that gives player IDs or frees them goes through the same check 
     comment to the update column whenever there is a difference between teams that are fixed by PES and the selected
     team", then "replace the comment with a red tag" and "give it a normal tag theme. Just put one statement. Mismatch"; `fxNote`, `fxTag`). The Teams tab's *Which codes*
     filter has **Mismatch (N)** for those rows (2026-11-29, the user: "add mismatched rows to the filter"; `isMis`).
+    **A mismatch is judged by name only, the same test as the health check's *Name in the game*** (`fxNameDiffers`: not the
+    same name, a name score under 0.6, not the same words), never by whose team file the club holds: the option file's own
+    file for Brescia's 187 holds COMO 1907, and the game still shows Brescia (2026-11-29, the user: "why is it not in game
+    codes as mismatch?"). So Mismatch and *Name in the game*'s "the game fixes that team's name" rows are the same clubs.
     That's 438 codes in the 2026-27 option file, the national teams included.
   - **Fixed competition slots:** a slot held by a competition that can't lose it (the World Cup; a competition holding a
     licensed team).

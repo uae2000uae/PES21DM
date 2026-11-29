@@ -771,7 +771,11 @@ ACT.imgFileApply=el=>{const D=imgCodeData();const u=D.un.find(x=>x.key===el.data
    which name the game shows, as a red tag "Mismatch" (the whole sentence on hover; the user: "replace the comment
    with a red tag"). It follows the picker as you choose. */
 function fxTag(pes,t){const w=fxNote(pes,t);return ` <span class="tag t-rem fx-note" data-pes="${esc(pes||'')}" title="${esc(w)}"${w?'':' style="display:none"'}>Mismatch</span>`}
-function fxNote(pes,t){if(!t||!pes)return '';if(gameOwnTeam(t)||norm(t.name)===norm(pes)||nameScore(t.name,pes)>=0.85)return '';
+// by name, the same test as the health check's Name in the game (fxNameDiffers), not by whose team file it is: the option
+// file's own file for Brescia's 187 holds COMO 1907, and the game still shows Brescia (the user, 2026-11-29: "why is it not in
+// game codes as mismatch?")
+const fxNameDiffers=(pes,name)=>!!pes&&!!name&&norm(pes)!==norm(name)&&nameScore(pes,name)<0.6&&!(typeof samePerson==='function'&&samePerson(pes,name));
+function fxNote(pes,t){if(!t||!pes||!fxNameDiffers(pes,t.name))return '';
   return 'In the game '+t.name+' plays as '+pes+': PES keeps that name at this code, with its own players.'}
 document.addEventListener('change',e=>{const s=e.target;if(!s||!s.classList||!s.classList.contains('code-sel')||s.dataset.kind!=='team')return;const n=s.closest('td')&&s.closest('td').querySelector('.fx-note');if(n){const w=fxNote(n.dataset.pes,S.teams[s.value]);n.style.display=w?'':'none';n.title=w}});
 document.addEventListener('change',e=>{const s=e.target;if(!s||!s.classList||!s.classList.contains('code-sel'))return;const b=s.closest('tr').querySelector('.code-apply');if(b)b.hidden=s.value===s.dataset.cur});
