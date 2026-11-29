@@ -433,7 +433,7 @@ function filteredPlayers(){const f=S.ui.pf;const q=norm(f.q);let rows=allPlayers
 VIEWS.players=()=>{
   const f=S.ui.pf;let rows=filteredPlayers();
   const key=f.sort,dir=f.dir;const val=r=>key==='ovr'?ovr(r.p):key==='team'?r.t.name:ATTR_KEYS.includes(key)?r.p.attrs[key]:r.p[key];
-  rows.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??'')))*dir});
+  sortByVal(rows,val,dir);
   const shown=rows.slice(0,f.limit);const sel=S.ui.sel;
   const cols=[['name','Name'],['team','Team'],['pos','Pos'],['age','Age'],['ovr','OVR'],['speed','SPD'],['accel','ACC'],['finish','FIN'],['lowPass','PAS'],['drib','DRI'],['ballCtl','BC'],['defAw','DEF'],['contact','PHY'],['stamina','STA']];
   const th=([k,l])=>`<th class="s ${['name','team','pos'].includes(k)?'':'num'}" data-act="pSort" data-k="${k}">${l}${f.sort===k?(f.dir>0?' ▲':' ▼'):''}</th>`;

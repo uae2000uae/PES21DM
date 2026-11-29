@@ -40,7 +40,8 @@ const tocTag=s=>s&&TOC_ST[s]?`<span class="tag ${TOC_ST[s][1]} toc-tag">${TOC_ST
 // The number that matters, as the app shows it (files always carry a competition's code and slot as a matching pair): a team's
 // code, a competition's slot (the game places a competition file by its slot, 2 bytes at 104). Just the number, no word "Code";
 // "game code" for the game's own league folders, "none" without one. Read cached, so a long list reads the slots once.
-const _SLOTC={t:0,m:null};function slotOf(code){const now=Date.now();if(!_SLOTC.m||now-_SLOTC.t>3000){_SLOTC.m=compSlots();_SLOTC.t=now}return _SLOTC.m[+code]||0}
+// (compSlots keeps its answer until a competition changes)
+function slotOf(code){return compSlots()[+code]||0}
 const shownNo=(kind,id)=>!+id?0:kind==='team'?+id:slotOf(id);
 const tocTeamId=t=>{if(t.sameAs){const l=leagueCopy(t);return l?tocTeamId(l):''}const id=+t.gameId;const ok=typeof codePlaced==='function'?codePlaced('team',t):true;
   return `<button class="tocid" data-act="tocTeam" data-id="${t.id}" title="Open ${esc(t.name)}${id?' (team code '+id+')':''}">${id||'none'}</button>${ok?'':` <span class="tag t-mov">no place in the game</span> <button class="sm ghost" data-act="codeAlloc" data-kind="team" data-x="${t.id}">Allocate a slot</button>`}`};
@@ -925,6 +926,19 @@ function codeRetire(comps,how){const del=how==='del';let nT=0;
   _hi().forEach(i=>{const a=hcActs(i)[0];const id=a&&String(a.id||'').split('|')[0];const t=S.teams[id],c=S.comps[id];if((t&&t.noCode)||(c&&c.noCode))return;
     const P=HC_PROBLEMS.find(p=>p[2](i));if(P){if(!P[1]||(of&&P[0]==='noplid'&&i.cat==='Game IDs'))return;/* with an option file, players without an ID are listed one by one instead */i.k=P[0];i.sev=P[1]}else i.k='other';out.push(i)});
   const rank={err:0,warn:1,info:2,note:3};return out.map((x,n)=>[x,n]).sort((a,b)=>rank[a[0].sev]-rank[b[0].sev]||a[1]-b[1]).map(x=>x[0])}}
+/* THE HEALTH CHECK IS KEPT UNTIL THE PROJECT CHANGES (2026-11-29, the user: "Why does every click and every movement in the
+   website takes very long to respond?"). The whole check (every team, every player, every wrapper above) ran again on every
+   redraw of every page, for the badge in the left menu, and twice on the Health check page. Its answer is now kept while
+   nothing it reads has moved: the project's records (Store.rev), what was read in the background (Store.bg: the game's team
+   list, the flags, the option file read, the baseline snapshot, a squad checked against its team file, all team files read),
+   the player codes (PCV), and whether this page checks squads (nfOn: only there does the check start the squad check and the
+   team-file reads, so arriving there works it out again). An answer worked out while one of those moved under it is used once
+   and not kept. Callers get their own copy of the list; the rows themselves are shared: read them, never change them.
+   This wrapper stays the outermost: a wrapper added after it must go above it. */
+let _HI={k:'',v:null};
+{const _hi=healthIssues;healthIssues=()=>{const d=dataKey(),k=d+'|'+nfOn()+'|'+!!S._booted;
+  if(_HI.k===k&&_HI.v&&_HI.T===S.teams&&_HI.C===S.comps&&_HI.St===S.settings)return _HI.v.slice();
+  const v=_hi();_HI={k:dataKey()===d?k:'',v,T:S.teams,C:S.comps,St:S.settings};return v.slice()}}
 // a code set here changes the export: the hash notices it, so the file is rebuilt with the new code
 {const _h=ofHash;ofHash=t=>{const h=_h(t);return t&&t.codeSet?String(fnv(h+'|code'+(t.gameId||'none'))):h}}
 {const _h=ofCompHash;ofCompHash=c=>{const h=_h(c);return c&&c.codeSet?String(fnv(h+'|code'+(c.gameId||'none'))):h}}
@@ -943,7 +957,7 @@ function codeRetire(comps,how){const del=how==='del';let nT=0;
     await extBoot();
   }catch(e){toast('Could not load your project: '+e.message,'err')}
   if(mode==='memory')toast('Storage is unavailable in this view. Pack the project (Settings → Copy and move) before closing.','err');
-  S._booted=true;status();uiRestore();route();scRestore();loadPaint();
+  S._booted=true;Store.rev++;Store.bg++;/* the project is read: nothing worked out before this is kept */status();uiRestore();route();scRestore();loadPaint();
   // a page left open over 1 September switches when you come back to it
   if(!S._loadFailed)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.settings.seasonSeen&&S.settings.seasonSeen!==currentSeason()){rollSeason();rerender()}});
 })();

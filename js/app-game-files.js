@@ -62,9 +62,20 @@ const WC_KEEP=['name','short','emblem','type']; // what only a newer edition may
 const edYear=s=>+((String(s||'').match(/\b(19|20)\d{2}\b/)||[])[0]||0);
 function worldCup(){const cs=compsArr();return cs.find(c=>c.worldCup)||cs.find(c=>/world cup/i.test(c.name)&&!/club/i.test(c.name))||null}
 // a national team: its home competition is a national one (the World Cup), or it plays in one
-function isNationalTeam(t){if(!t)return false;return !!t.national||isNationalComp(S.comps[t.compId])||compsArr().some(c=>isNationalComp(c)&&(c.teams||[]).includes(t.id))||isCountryTeamName(t.name)||(typeof isFlagImage==='function'&&isFlagImage(t.emblem))||isSquadOfCountry(t)}
+// (asked thousands of times a redraw: the teams the national competitions list are kept until a competition changes, and a
+// squad's nationality count until the squad changes)
+let _NATC={k:'',s:null};const natCompTeams=()=>{const k=Store.rev+'|'+Object.keys(S.comps).length;if(_NATC.k!==k||_NATC.C!==S.comps){const s=new Set();Object.values(S.comps).forEach(c=>{if(isNationalComp(c))(c.teams||[]).forEach(id=>s.add(id))});_NATC={k,s,C:S.comps}}return _NATC.s};
+// the answer is kept per team while nothing it reads has changed: the team's own fields, its squad, the project (Store.rev:
+// competitions, images) and the flags (Store.bg)
+const _NATT=new WeakMap();
+function isNationalTeam(t){if(!t||typeof t!=='object')return false;const k=Store.rev+'|'+Store.bg+'|'+(t.national?1:0)+'|'+t.compId+'|'+t.name+'|'+t.emblem+'|'+(t.players?t.players.length:-1);
+  const c=_NATT.get(t);if(c&&c.k===k&&c.P===t.players)return c.v;const v=isNationalTeamMake(t);_NATT.set(t,{k,P:t.players,v});return v}
+function isNationalTeamMake(t){return !!t.national||isNationalComp(S.comps[t.compId])||natCompTeams().has(t.id)||isCountryTeamName(t.name)||(typeof isFlagImage==='function'&&isFlagImage(t.emblem))||isSquadOfCountry(t)}
 // most of the squad shares one nationality and the team is named after it ("USA" squad of Americans, "Korea Republic" of Koreans)
-function isSquadOfCountry(t){const P=t.players||[];if(P.length<11)return false;const c=new Map();P.forEach(p=>{const n=norm(p.nat);if(n)c.set(n,(c.get(n)||0)+1)});
+const _SQC=new WeakMap();
+function isSquadOfCountry(t){const P=t.players||[];if(P.length<11)return false;const c=_SQC.get(t);
+  if(c&&c.P===P&&c.n===P.length&&c.rev===Store.rev&&c.name===t.name)return c.v;const v=isSquadOfCountryMake(t,P);_SQC.set(t,{P,n:P.length,rev:Store.rev,name:t.name,v});return v}
+function isSquadOfCountryMake(t,P){const c=new Map();P.forEach(p=>{const n=norm(p.nat);if(n)c.set(n,(c.get(n)||0)+1)});
   let top='',k=0;c.forEach((v,n)=>{if(v>k){k=v;top=n}});if(!top||k<P.length*.8)return false;const tn=norm(t.name);return tn===top||tn.includes(top)||top.includes(tn)||tn.split(' ')[0]===top.split(' ')[0]}
 // a team called after a country ("Spain", "Korea Republic", "England national team"); the country list ships with the flags
 function isCountryTeamName(n){const I=typeof FLAG_INDEX!=='undefined'&&FLAG_INDEX;if(!I||!n)return false;return !!I[norm(String(n).replace(/\s+(national (football )?team|nt)$/i,''))]}
@@ -166,7 +177,11 @@ const COMP_SLOT={1:1,2:2,5:3,7:4,8:5,17:9,19:11,23:15,25:17,26:18,27:19,28:20,31
   // KONAMI Cup and KONAMI League, from files the user exported from the game itself (2026-11-24): the option file has none
   47:37,99:86};
 // the table above (read from the site option file's competition files), the built-in files, and any other option file's own files
-function compSlots(){const m=Object.assign({},COMP_SLOT);const read=b64=>{try{const d=GF.decrypt(TED.unb64(b64));const id=TED.readNum(d,CED.ID,4),sl=TED.readNum(d,CED.SLOT,2);if(id&&sl&&!m[id])m[id]=sl}catch(e){}};
+// kept until a competition changes (Store.rev): it decrypts every competition file the studio has, and an export asked for it
+// twice per competition. Read it, never change it.
+let _CSL={k:'',m:null};
+function compSlots(){const k=Store.rev+'|'+Object.keys(S.comps).length;if(_CSL.k===k&&_CSL.m)return _CSL.m;const m=compSlotsMake();_CSL={k,m};return m}
+function compSlotsMake(){const m=Object.assign({},COMP_SLOT);const read=b64=>{try{const d=GF.decrypt(TED.unb64(b64));const id=TED.readNum(d,CED.ID,4),sl=TED.readNum(d,CED.SLOT,2);if(id&&sl&&!m[id])m[id]=sl}catch(e){}};
   ((window.PES_TEMPLATES||{}).comps||[]).forEach(g=>read(g.b64));compsArr().forEach(c=>{if(c.ced&&c.ced.b64&&!c.ced.generated&&c.of&&c.of.ced)read(c.ced.b64)});return m}
 function cedSetCode(d,id){TED.writeNum(d,CED.ID,4,+id);const sl=compSlots()[+id];if(sl)TED.writeNum(d,CED.SLOT,2,sl)}
 // why a competition file must not be written ('' when it may): its code isn't a game competition's, or its slot is another's
@@ -362,7 +377,7 @@ function noFileScan(force){if(NOFILE_RUN)return NOFILE_RUN;if(!force&&!nfOn())re
     if(nfSame(t))t.players.forEach(p=>used.push([+p.ted.pid,p.id]));
     else{try{const src=teamFileInfo(t);if(src){const m=await teamPlayersFor(t,src,await src.load());m.players.forEach(q=>{if(q.ted)used.push([+q.ted.pid,q.id]);else list.push({id:q.id,name:q.name})})}}catch(e){}await new Promise(r=>setTimeout(r,0))}
     // only a different answer counts as a change: checking a squad again with the same result must not redraw the page
-    const was=NOFILE.get(t.id),sig=x=>x?x.list.map(y=>y.id).join(',')+'|'+x.used.map(u=>u.join(':')).join(','):null;const now={k,list,used};NOFILE.set(t.id,now);if(sig(was)!==sig(now)){PCV++;changed=true}};
+    const was=NOFILE.get(t.id),sig=x=>x?x.list.map(y=>y.id).join(',')+'|'+x.used.map(u=>u.join(':')).join(','):null;const now={k,list,used};NOFILE.set(t.id,now);Store.bg++;/* the same answer still moves the kept lists: the team was unchecked until now */if(sig(was)!==sig(now)){PCV++;changed=true}};
   const work=async()=>{while(todo.length&&(force||nfOn()))await one(todo.shift())};
   NOFILE_RUN=Promise.all([work(),work(),work(),work()]).catch(()=>{}).finally(()=>{NOFILE_RUN=null;if(changed&&nfOn())setTimeout(rerender,0)});return NOFILE_RUN}
 // {bad:[[team,[{id,name}…]]…], scan:true while some club is still to be checked}; starts the check when one is
@@ -383,6 +398,10 @@ function pcFileList(){const m=new Map();const add=r=>{if(r&&!r.generated&&+r.ted
   Object.values(S.teds||{}).forEach(add);const d=S.settings.baseline?S.snapData[S.settings.baseline]:null;if(d)Object.values(d.teds||{}).forEach(add);
   copies();
   return [...m.values()]}
+// kept until dataKey moves (the team files, the option file read and the baseline all move it): a page asked for it hundreds of
+// times a redraw (every image box and every rule asks whether all team files are read). Each caller gets its own list.
+{const _pf=pcFileList;let K=null;pcFileList=function(){const d=dataKey();if(K&&K.d===d&&K.D===S.teds&&K.R===OF_RD.r)return K.v.slice();
+  const v=_pf();K=dataKey()===d?{d,v,D:S.teds,R:OF_RD.r}:null;return v.slice()}}
 async function pcLoadFile(f){if(PC.files.has(f.ref))return PC.files.get(f.ref);const recs=[];let ownCrest=false;
   try{const had=TED_CACHE.has(f.ref);const d=TED.decrypt(TED.unb64(await tedTemplateBytes({ref:f.ref})));if(!had)TED_CACHE.delete(f.ref);
     ownCrest=TED.readNum(d,TED.TEAM+8,2)===0xFFFF&&!TED.readStr(d,TED.IMG.emblem,TED.IMGLEN);// the option file leaves the game's own crest here
@@ -463,19 +482,22 @@ function pcLoadAll(){if(PC.run)return PC.run;if(pcReady())return Promise.resolve
     try{if(S.settings.ofPkg&&!OF_RD.r){await ofRead();did=true}}catch(e){}// every option-file team file counts (pcFileList)
     const L=pcFileList().filter(f=>!PC.files.has(f.ref));PC.of=L.length;PC.n=0;let i=0;if(L.length||!PC.all)did=true;if(did)PCV++;
     const work=async()=>{while(i<L.length){await pcLoadFile(L[i++]);PC.n++;const e=document.getElementById('pc-prog');if(e)e.textContent=PC.n+' of '+PC.of+' team files'}};
-    await Promise.all([work(),work(),work(),work(),work(),work()]);PC.all=true})().catch(()=>{}).finally(()=>{PC.run=null;if(did&&nfOn())setTimeout(rerender,0)});return PC.run}
+    await Promise.all([work(),work(),work(),work(),work(),work()]);PC.all=true;Store.bg++})().catch(()=>{}).finally(()=>{PC.run=null;if(did&&nfOn())setTimeout(rerender,0)});return PC.run}
 // every player code the game has: pid -> {pid,name,pos,files:[{team,club,ref}]} (a player is in his club's file and his country's)
 let _PCG={v:-1,g:null};
-function pcGame(){if(_PCG.v===PCV)return _PCG.g;const g=new Map();
-  pcFileList().forEach(f=>{const x=PC.files.get(f.ref);if(!x)return;x.recs.forEach(r=>{let e=g.get(r.pid);if(!e){e={pid:r.pid,name:r.name,pos:r.pos,files:[]};g.set(r.pid,e)}e.files.push(f)})});_PCG={v:PCV,g};return g}
+// kept by dataKey (not PCV alone): the list of team files also grows when the option file or the baseline is read
+function pcGame(){const k=dataKey();if(_PCG.v===k)return _PCG.g;const g=new Map();
+  pcFileList().forEach(f=>{const x=PC.files.get(f.ref);if(!x)return;x.recs.forEach(r=>{let e=g.get(r.pid);if(!e){e={pid:r.pid,name:r.name,pos:r.pos,files:[]};g.set(r.pid,e)}e.files.push(f)})});_PCG={v:k,g};return g}
 // who holds each code in the studio now: pid -> {t,p}. A checked squad holds the codes the export writes it with; a squad not
 // checked yet holds every ID its players carry (never too few: a held code is never given away)
-let _PCH={v:-1,at:0,h:null};
-function pcHeld(){if(_PCH.v===PCV&&Date.now()-_PCH.at<400)return _PCH.h;const h=new Map();
+// kept until the project, the player codes or a squad check moves (dataKey): it was kept 400 ms only, so a page that took longer
+// to draw worked it out again and again while drawing (2026-11-29, the user: "every click ... takes very long to respond")
+let _PCH={v:'',h:null};
+function pcHeld(){const k=dataKey();if(_PCH.v===k)return _PCH.h;const h=new Map();
   teamsArr().filter(t=>!t.sameAs&&!t.noCode).sort((a,b)=>isNationalTeam(a)-isNationalTeam(b)).forEach(t=>{const c=NOFILE.get(t.id);
     if(c&&c.k===nfKey(t)){const by=new Map((t.players||[]).map(p=>[p.id,p]));c.used.forEach(([pid,id])=>{if(!h.has(pid))h.set(pid,{t,p:by.get(id)})})}
     else(t.players||[]).forEach(p=>[p.ted&&+p.ted.pid,validGameId(p.gameId)?+p.gameId:0].forEach(pid=>{if(pid&&!h.has(pid))h.set(pid,{t,p})}))});
-  _PCH={v:PCV,at:Date.now(),h};return h}
+  _PCH={v:k,h};return h}
 // the players with no code: [{t,p}]
 function pcNeedy(){const out=[];noFileFind().bad.forEach(([t,L])=>{const by=new Map((t.players||[]).map(p=>[p.id,p]));L.forEach(x=>{const p=by.get(x.id);if(p)out.push({t,p})})});return out}
 const pcLine=pos=>pos==='GK'?'G':['CB','LB','RB'].includes(pos)?'D':['DMF','CMF','LMF','RMF','AMF'].includes(pos)?'M':'A';
@@ -503,7 +525,11 @@ function pcPlanMake(need,ownOnly){const G=pcGame(),H=pcHeld(),taken=new Set(),ou
     if(g){if(why!=='club')taken.add(g.pid);out.set(p.id,{g,why})}});
   return out}
 let _PCP={k:'',m:null};
-function pcPlan(){const need=pcNeedy();const k=PCV+'|'+need.length+'|'+(need[0]?need[0].p.id:'')+'|'+teamsArr().length+'|'+compsArr().length;if(_PCP.k!==k)_PCP={k,m:pcPlanMake(need,false)};return _PCP.m}
+// kept by dataKey, so a page that asks for it many times works out who needs a code only once (pcNeedy reads every squad); a
+// page that checks squads (nfOn) has its own key, since only there does asking start the check
+// (a plan worked out while a squad check moved under it is used once and not kept)
+function pcPlan(){const d=dataKey(),k=d+'|'+nfOn();if(_PCP.k===k&&_PCP.m)return _PCP.m;
+  const m=pcPlanMake(pcNeedy(),false);_PCP={k:dataKey()===d?k:'',m};return m}
 const pcFileOf=(g,t)=>g.files.find(f=>f.team===+t.gameId)||g.files[0];
 // A player who has an ID is never given another player's ID (the user, 2026-11-21): only his own record, or the record he has
 // at his club (a national team's player), is suggested. Anything else comes from looking his team up (pfSug) or from a choice by hand.

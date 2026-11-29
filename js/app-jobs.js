@@ -195,7 +195,7 @@ const GRID_ROW=32;
 function gridState(){return S.ui.grid||(S.ui.grid={on:false,group:'basics',buf:new Map(),top:0})}
 function gridCols(){return GRID_GROUPS[gridState().group].cols}
 function gridRows(){const f=S.ui.pf;let rows=filteredPlayers();const key=f.sort,dir=f.dir;const val=r=>key==='ovr'?ovr(r.p):key==='team'?r.t.name:ATTR_KEYS.includes(key)?r.p.attrs[key]:r.p[key];
-  rows.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??'')))*dir});return rows}
+  return sortByVal(rows,val,dir)}
 function gridGet(p,k){const b=gridState().buf.get(p.id);if(b&&k in b)return b[k];return ATTR_KEYS.includes(k)?p.attrs[k]:p[k]}
 function gridCoerce(type,v){v=String(v==null?'':v).trim();
   if(type==='a'){const n=Math.round(+v);return isFinite(n)&&v!==''?clamp(n,40,99):null}
@@ -610,5 +610,14 @@ ACT.loadBaseline=async()=>{const b=await siteBaseline();if(!b){toast('This site 
 /* ----- v2 glue ----- */
 
 {const _cmp=VIEWS.compare;VIEWS.compare=()=>_cmp()+historyHTML()}
-{const _nb=navBadges;navBadges=function(){_nb();const b=$('#nb-health');if(!b)return;// the same number as the page's Must fix tile: only what blocks an export (cup copies are a tidy-up, listed under More checks)
-  let n=0;try{n=healthIssues().filter(i=>i.sev==='err').length}catch(e){}b.hidden=!n;b.textContent=n;b.title=n+' problem'+(n===1?'':'s')+' must be fixed before you export'}}
+// THE HEALTH BADGE NEVER HOLDS UP A CLICK (2026-11-29, the user: "every click ... takes very long to respond"). The number beside
+// Health check in the left menu is the whole health check counted, and it was worked out inside every redraw of every page, before
+// the click could show. It is now counted once the page is drawn, once however many redraws asked for it, and the health check
+// itself is kept until the project changes (healthIssues, app-boot.js), so a redraw that changed nothing costs nothing here.
+let _nbT=0;
+function nbHealth(){_nbT=0;const b=$('#nb-health');if(!b)return;// the same number as the page's Must fix tile: only what blocks an export (cup copies are a tidy-up, listed under More checks)
+  let n=0;try{n=healthIssues().filter(i=>i.sev==='err').length}catch(e){}b.hidden=!n;b.textContent=n;b.title=n+' problem'+(n===1?'':'s')+' must be fixed before you export'}
+{const _nb=navBadges;navBadges=function(){_nb();if(_nbT||!$('#nb-health'))return;
+  _nbT=1;const go=()=>{if(_nbT===1){_nbT=2;nbHealth()}};
+  // after the next frame is on screen; a hidden tab draws no frame, so it never waits for one for long
+  requestAnimationFrame(()=>setTimeout(()=>window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):go(),0));setTimeout(go,2000)}}

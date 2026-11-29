@@ -99,6 +99,9 @@ find={a:'pfFind',id,label:r?'Look up again':'Find his current team'};
   return issues}
 function findDuplicatePlayers(){const by=new Map();teamsArr().forEach(t=>{if(isNationalTeam(t)||t.sameAs||t.noCode)return;(t.players||[]).forEach(p=>{const k=p.ted&&p.ted.pid?'id:'+p.ted.pid:'n:'+norm(p.name)+'|'+(p.age||'');(by.get(k)||by.set(k,[]).get(k)).push({p,t})})});
   return [...by.values()].filter(a=>a.length>1&&new Set(a.map(x=>x.t.id)).size>1&&!idShared(a))}
+// both kept until the project changes (keepList): the Health check page asked for them on every redraw, findDuplicatePlayers twice,
+// and findCupDuplicates compares every cup team's name with every league team's
+findCupDuplicates=keepList(findCupDuplicates);findDuplicatePlayers=keepList(findDuplicatePlayers);
 // Two players on one game ID are one player only when their names share a word (initials aside): "K. GHANNAM" and "Khalid
 // Al-Ghannam" are one man; "M. SAMUELSEN" and "MARC GUIU" are two, put on one record by the option file (2026-11-21).
 // spellings differ ("Abdullah Alkhaibari", "A. Al-Khaibari"): a word of 4 letters or more of one name found in the other, run together, is enough
@@ -110,14 +113,17 @@ const samePerson=(a,b)=>{const ws=s=>norm(s).split(' ').filter(w=>w.length>1&&!N
 const idShared=a=>!!(a[0].p.ted&&a[0].p.ted.pid)&&a.some(x=>!samePerson(a[0].p.name,x.p.name));
 // the game imports the option file's parts in order (WEPES/1 … 7), so on a shared game ID it ends with the player of the last part
 // the order the game reads team files ticked together in: file-name order, the last one winning (tested; DATABASE_RULES 5a)
-const _GORD={n:-1,m:null};const gameOrder=t=>{const T=teamsArr();if(_GORD.n!==T.length||!_GORD.m){const fs=[...new Set(T.map(x=>(S.teds[x.id]||{}).file).filter(Boolean))].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));_GORD.m=new Map(fs.map((f,i)=>[f,i]));_GORD.n=T.length}const f=t&&(S.teds[t.id]||{}).file;return f&&_GORD.m.has(f)?_GORD.m.get(f):1e6+1};
+const _GORD={n:-1,m:null};const gameOrder=t=>{if(_GORD.n!==Store.rev||!_GORD.m){const T=teamsArr();const fs=[...new Set(T.map(x=>(S.teds[x.id]||{}).file).filter(Boolean))].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));_GORD.m=new Map(fs.map((f,i)=>[f,i]));_GORD.n=Store.rev}const f=t&&(S.teds[t.id]||{}).file;return f&&_GORD.m.has(f)?_GORD.m.get(f):1e6+1};
 // RULE (the user, 2026-11-28: "different players with same ID must have its own sub heading ... we offer them new IDs or free IDs.
 // i should already have that in the health check elsewhere"): every pair of different players on one game ID is listed here, once,
 // under Game IDs → Different players on one game ID, with Keep it with … and Allocate free IDs. That includes the player the
 // game has under the ID (its record carries his name, pcOwnRec) who is not linked to it because another player uses it in the
 // studio: before, he was a row of "Players the game has in another team's file" with other commands.
 const sharedLinked=(p,id)=>!!(p.ted&&+p.ted.pid===id);
-function sharedIds(){const by=new Map(),rdy=pcReady();teamsArr().forEach(t=>{if(t.sameAs||!teamHasGameId(t))return;(t.players||[]).forEach(p=>{let id=p.ted&&+p.ted.pid;
+// kept until dataKey moves: one health check asked for it several times, and each read every player of every team
+let _SHID={k:'',v:null};
+function sharedIds(){const d=dataKey();if(_SHID.k===d&&_SHID.v)return _SHID.v.slice();const v=sharedIdsMake();_SHID={k:dataKey()===d?d:'',v};return v.slice()}
+function sharedIdsMake(){const by=new Map(),rdy=pcReady();teamsArr().forEach(t=>{if(t.sameAs||!teamHasGameId(t))return;(t.players||[]).forEach(p=>{let id=p.ted&&+p.ted.pid;
     if(!id&&rdy&&!p.codeOff&&validGameId(p.gameId)){const o=pcOwnRec(p);id=o?o.pid:0}if(!id)return;(by.get(id)||by.set(id,[]).get(id)).push({p,t})})});
   return [...by.entries()].filter(([id,a])=>a.length>1&&a.some(x=>sharedLinked(x.p,id))&&a.some(x=>!samePerson(a[0].p.name,x.p.name))).map(([id,a])=>({id,a:a.slice().sort((x,y)=>gameOrder(x.t)-gameOrder(y.t))}))}
 // take the game ID off a player: he keeps his place in the squad and goes to "Players no game file has" for a code of his own

@@ -96,7 +96,7 @@ async function ofRead(only){const srcs=only||ofSources();const key=srcs.map(s=>s
         if(/\.ted$/i.test(path)){const P=TED.parse(raw);const code=+codes[P.team.teamId]||P.team.teamId;if(code<0)return;(T.get(code)||T.set(code,[]).get(code)).push({src:src.id,srcName:src.name,file,ref,b64,P,names:ofNames(TED.decrypt(raw)),code,fileCode:P.team.teamId})}
         else if(/\.ced$/i.test(path)){const X=CED.parse(raw);const code=+ccodes[X.compId]||X.compId;if(code<0)return;(C.get(code)||C.set(code,[]).get(code)).push({src:src.id,srcName:src.name,file,ref,b64,C:X,code,fileCode:X.compId})}}
       catch(err){aiLog('  '+file+': '+err.message)}})}
-  if(only)return{T,C,I};OF_RD.key=key;OF_RD.r={T,C,I};return OF_RD.r}
+  if(only)return{T,C,I};OF_RD.key=key;OF_RD.r={T,C,I};Store.bg++;return OF_RD.r}
 // the file used for a code: the one picked in the Health check, else the last (sources in order, within one by file name)
 const ofPickOf=(L,key)=>{const want=(S.settings[key]||{})[L[0].code];return L.find(x=>want&&x.src+'|'+x.file===want)||L[L.length-1]};
 // the picture used for an image name: the one picked in the Health check, else the latest option file's (an option file imported

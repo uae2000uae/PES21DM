@@ -1543,6 +1543,21 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     `Store.put`/`del`; raise it when writing `S.teams[...]` directly), and the image list (`orList`) is kept while `orSig()`
     (teams and competitions without their players, marks, ignore list) is the same. Never call a costly list more than
     once a redraw without such a cache.
+  - **A click never waits for work that has not changed** (2026-11-29, the user: "Why does every click and every movement in
+    the website takes very long to respond? ... make sure it's very efficient"). Every costly list is kept until what it reads
+    moves, by `dataKey()` = `Store.rev` (records) + `Store.bg` (what arrived in the background) + `PCV` (player codes), with
+    `keepList(make)` for a plain list. Kept this way: the whole health check (the outermost `healthIssues` wrapper, also keyed
+    on `nfOn()`), `sharedIds`, `findCupDuplicates`, `findDuplicatePlayers`, `pcPlan`, `pcHeld`, `pcGame`, `pcFileList`,
+    `compSlots`, `compsArr`, `diffData` (per pair of sides), `isNationalTeam` (per team), a name's words (`coreTokens`).
+    - **Raise `Store.bg` whenever something a list reads arrives without a save**: the game's team list, the flags, the
+      option file read (`OF_RD.r`), a snapshot loaded, a squad checked (`NOFILE.set`, even with the same answer), all team
+      files read (`PC.all`), a look-up answer kept (`answerStore.save`), the import's team matches cleared. Raise
+      `Store.rev` when writing `S.teams`/`S.comps`/`S.teds` directly. A new cache never uses a time limit instead.
+    - **A kept list is read, never changed**: callers get their own copy of the list; the rows in it are shared.
+    - The left menu's Health badge is counted after the page is drawn, never inside a redraw; the save status is drawn once
+      per burst of saves; a working button is found by its own data attributes (`BUSY_ATTR`), never by reading every button.
+    - Sorting by a worked-out value (overall) works it out once per row (`sortByVal`).
+    *Where:* `dataKey`, `keepList`, `Store.bg` in `app-core.js`; the memo after the last `healthIssues` wrapper in `app-boot.js`.
   - **A missing shirt number is listed once**, under *Missing details*; *Shirt numbers* holds only repeated numbers.
   - **Cup copies**: a cup's team with a code of its own is *updated from its league team* like a pool team (`twinCopy`,
     each player an ID of his own); merging into the league team is the second choice and the only one for a copy that shares

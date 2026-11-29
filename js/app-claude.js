@@ -96,8 +96,10 @@ function progInfo(){const a=S.ui.ai;
   if(a.last)return a.last;return null}
 function progHTML(){const i=progInfo();if(!i)return'';return `<div class="aiprog ${i.cls}" role="progressbar" aria-valuemin="0" aria-valuemax="100" ${i.pct!=null?`aria-valuenow="${i.pct}"`:''}><div class="bar"><i style="width:${i.w}%"></i></div><div class="aiprog-t"><span>${i.pct!=null?`<b>${i.pct}%</b> · `:''}${esc(i.label)}</span><span>${esc(i.right)}</span></div></div>`}
 function progRender(){const i=progInfo();runDot();
-  $$('.aiprog-slot').forEach(sl=>{sl.innerHTML=progHTML()});
-  const r=$('#rail-prog');if(r)r.innerHTML=(S.ui.ai.running||S.ui.ai.busy)?progHTML()+(S.ui.ai.running?'<div class="row" style="gap:6px"><button class="sm danger" data-act="aiCancel">Stop</button><a class="small" href="#review">Process and Review</a></div>':''):'';}
+  // drawn every second: an unchanged bar is left alone, so what is under the pointer (the Stop button) is not replaced each time
+  const set=(el,h)=>{if(el._ph!==h){el._ph=h;el.innerHTML=h}};
+  $$('.aiprog-slot').forEach(sl=>set(sl,progHTML()));
+  const r=$('#rail-prog');if(r)set(r,(S.ui.ai.running||S.ui.ai.busy)?progHTML()+(S.ui.ai.running?'<div class="row" style="gap:6px"><button class="sm danger" data-act="aiCancel">Stop</button><a class="small" href="#review">Process and Review</a></div>':''):'');}
 async function miniBusy(label,fn){S.ui.ai.busy=label;S.ui.ai.busyN=null;progRender();try{return await fn()}finally{S.ui.ai.busy=null;S.ui.ai.busyN=null;progRender()}}
 // progress of a whole file list in the bottom-left bar: done and total over every file (or byte) of the operation, not per file
 function busyCount(done,total,label){const a=S.ui.ai;if(!a.busyN||done===0)a.busyN={t0:Date.now(),done:0,total};

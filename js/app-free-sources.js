@@ -20,7 +20,8 @@ const efTeamName=(idx,id)=>{const h=idx&&(idx.teams||[]).find(t=>t.id===+id);ret
 // answers a search keeps in this browser, per season: {key, get(), save()}
 function answerStore(prefix,cache){const key=season=>prefix+(season||S.settings.season);
   const get=season=>{const k=key(season),c=S.ui[cache]||(S.ui[cache]={});if(!c[k]){let o={};try{o=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}c[k]=o}return c[k]};
-  return{key,get,save:season=>{try{localStorage.setItem(key(season),JSON.stringify(get(season)))}catch(e){}}}}
+  // an answer kept is something read in the background: the kept health check is worked out again (Store.bg)
+  return{key,get,save:season=>{Store.bg++;try{localStorage.setItem(key(season),JSON.stringify(get(season)))}catch(e){}}}}
 // Claude could not be reached for a batch: say so once, and mark every item of the batch as not looked up
 function claudeDown(e,down,st,keys){if(!down.some(d=>d[0]==='Claude'))down.push(['Claude',e.message]);aiLog('  Could not connect to Claude: '+e.message);
   keys.forEach(k=>{st[k]={err:true,down:true,note:'Not looked up: could not connect to Claude ('+e.message+')',at:Date.now()}})}
@@ -346,7 +347,7 @@ ACT.blDismiss=()=>{S.settings.blDismissed=(S.ui.blInfo&&S.ui.blInfo.id)||'';save
 // Flags ship with the site (assets/flags, from flag-icons, MIT), so they never depend on another website. Wherever the studio
 // fetches a crest (Logos & kits, Live Updates with "Club crest", new national teams), a national team gets its flag instead.
 let FLAG_INDEX=null;
-async function flagIndex(){if(!FLAG_INDEX){const r=await fetch('assets/flags/index.json',{cache:'force-cache'});if(!r.ok)throw new Error('flags are not available on this site');FLAG_INDEX=(await r.json()).names||{}}return FLAG_INDEX}
+async function flagIndex(){if(!FLAG_INDEX){const r=await fetch('assets/flags/index.json',{cache:'force-cache'});if(!r.ok)throw new Error('flags are not available on this site');FLAG_INDEX=(await r.json()).names||{};Store.bg++}return FLAG_INDEX}
 async function flagCode(name){const I=await flagIndex();const n=norm(name);if(I[n])return I[n];
   const k=Object.keys(I).find(x=>nameScore(x,name)===1);return k?I[k]:null}
 const isFlagImage=id=>{const i=S.images[id];return !!(i&&/ flag$/i.test(i.name||''))};

@@ -100,6 +100,10 @@ const isHex=s=>/^#[0-9a-f]{6}$/i.test(String(s||''));
 const hexOr=(s,d)=>isHex(s)?s:d;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+// sorts rows by val(row), worked out once per row (a sort asks for each row's value many times: 15,000 players sorted by overall
+// worked out the overall half a million times); numbers by size, the rest as text; dir 1 or -1. Sorts rows in place, as sort does.
+function sortByVal(rows,val,dir){const V=new Map();rows.forEach(r=>V.set(r,val(r)));
+  return rows.sort((a,b)=>{const x=V.get(a),y=V.get(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??'')))*dir})}
 function sortKeys(v){if(Array.isArray(v))return v.map(sortKeys);if(v&&typeof v==='object'){const o={};Object.keys(v).sort().forEach(k=>o[k]=sortKeys(v[k]));return o}return v}
 function canon(v){if(v==null||v==='')return'';if(typeof v==='object'){if(Array.isArray(v)&&!v.length)return'';if(!Array.isArray(v)&&!Object.keys(v).length)return'';return JSON.stringify(sortKeys(v))}return String(v)}
 function statCls(v){v=+v;return v>=90?'s90':v>=80?'s80':v>=70?'s70':v>=60?'s60':'s0'}
@@ -151,6 +155,10 @@ const Store={
     return [...this.mem.entries()].filter(([k])=>k.startsWith(col+'/')).map(([,v])=>clone(v));
   },
   rev:0,// goes up with every change to the project: lists worked out from it are kept until it moves
+  // goes up when something read in the background arrives that is not a record of the project (the game's team list, the
+  // flags, the option file read, the baseline snapshot, a squad checked against its team file, all team files read):
+  // lists that depend on those are kept until this moves too (dataKey)
+  bg:0,
   put(col,obj){this.rev++;const key=col+'/'+obj.id;this.latest.set(key,clone(obj));clearTimeout(this.timers.get(key));this.timers.set(key,setTimeout(()=>this._flush(key,col,obj.id),500));status()},
   async _flush(key,col,id){
     this.timers.delete(key);
@@ -191,11 +199,21 @@ const Store={
   },
   async delBlob(ref){try{if(!ref)return;if(ref.startsWith('a:'))await this.assets.delete(ref.slice(2));else if(this.mode==='local')await this._tx('blobs','readwrite',s=>s.delete(ref.slice(2)));this.urls.delete(ref)}catch(e){console.warn(e)}}
 };
+// what a kept list depends on: the project's records (rev), what was read in the background (bg) and the player codes (PCV)
+const dataKey=()=>Store.rev+'|'+Store.bg+'|'+(typeof PCV==='undefined'?0:PCV);
+// a list that is costly to work out, kept until dataKey moves (rule book "The page must redraw fast"). One worked out while the
+// key moved under it is used once and not kept. Each caller gets its own copy of the list; the items in it are shared.
+function keepList(make){let K=null;return function(){const d=dataKey();if(K&&K.d===d&&K.T===S.teams&&K.C===S.comps)return K.v.slice();
+  const v=make();K=dataKey()===d?{d,v,T:S.teams,C:S.comps}:null;return v.slice()}}
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Storage did not answer in time')),ms))])}
-function status(){
+// The save status is asked for on every save: a command saving 500 teams asked for it 500 times in a row, each rewriting the
+// left menu. It is now drawn once, just after the code that asked has finished, and only when what it says has changed.
+let _stT=0,_stSig='';
+function status(){if(_stT)return;_stT=setTimeout(()=>{_stT=0;statusNow()},0)}
+function statusNow(){
   const m=$('#st-mode'),s=$('#st-save');if(!m)return;
   const label={cloud:'Saved to '+((window.claude&&window.claude.storageName)||'your Claude account'),local:'Saved in this browser',memory:'Not saved: export backups'}[Store.mode];
-  const p=Store.pending();
+  const p=Store.pending();const sig=label+'|'+p+'|'+Store.mode;if(sig===_stSig&&m.firstChild)return;_stSig=sig;
   m.innerHTML=`<span class="dot ${Store.mode==='memory'?'err':p?'busy':'ok'}"></span><span class="lbl">${label}</span>`;m.title=label+(p?' · saving '+p:'');
   s.textContent=p?'Saving '+p+' change'+(p>1?'s':'')+'…':'All changes saved';
 }
@@ -237,7 +255,9 @@ function pbookLoad(recs){const st=S.settings,b=st.codeBook||(st.codeBook={team:{
 const saveBatch=b=>{S.pending[b.id]=b;Store.put('pending',b);navBadges()};
 // sorted once per change to the project (Store.rev), not on every call: the health check asks for it hundreds of times a redraw
 const teamsArr=()=>{const M=teamsArr.m;if(M&&M.rev===Store.rev&&M.T===S.teams)return M.v.slice();const v=Object.values(S.teams).sort((a,b)=>(a.name||'').localeCompare(b.name||''));teamsArr.m={rev:Store.rev,T:S.teams,v};return v.slice()};
-const compsArr=()=>Object.values(S.comps).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+// the same for competitions; the count is checked too, so a competition put in or taken out without a save is still seen
+const compsArr=()=>{const M=compsArr.m,n=Object.keys(S.comps).length;if(M&&M.rev===Store.rev&&M.C===S.comps&&M.n===n)return M.v.slice();
+  const v=Object.values(S.comps).sort((a,b)=>(a.name||'').localeCompare(b.name||''));compsArr.m={rev:Store.rev,C:S.comps,n,v};return v.slice()};
 const allPlayers=()=>teamsArr().flatMap(t=>(t.players||[]).map(p=>({p,t})));
 function findPlayer(pid){for(const t of Object.values(S.teams)){const p=(t.players||[]).find(x=>x.id===pid);if(p)return{p,t}}return null}
 
@@ -346,6 +366,13 @@ function diffData(A,B){
       if(f.length||moved)res.players.push({type:moved?'moved':'changed',id,p:b.p,pA:a.p,tA:a.t,tB:b.t,fields:f,dOvr:ovr(b.p)-ovr(a.p)})}});
   return res;
 }
+// THE CHANGES SINCE THE BASELINE ARE WORKED OUT ONCE PER CHANGE (2026-11-29, the user: "every click ... takes very long"): the
+// Overview, Compare and Export pages compared every player of the project with the baseline on every redraw (15,000 players,
+// a fifth of a second). The answer is kept for the same two sides until the project changes (Store.rev); each caller gets
+// its own lists (the rows in them are shared: read them, never change them).
+{const _dd=diffData;const K=[];diffData=function(A,B){const ka=[A&&A.teams,A&&A.comps,B&&B.teams,B&&B.comps];
+  const hit=K.find(x=>x.rev===Store.rev&&x.k.every((v,i)=>v===ka[i]));const cp=r=>({comps:r.comps.slice(),teams:r.teams.slice(),players:r.players.slice()});
+  if(hit)return cp(hit.r);const r=_dd(A,B);K.unshift({k:ka,rev:Store.rev,r});K.length=Math.min(K.length,3);return cp(r)}}
 function currentData(){return{teams:S.teams,comps:S.comps,images:S.images}}
 function diffCount(d){return d.comps.length+d.teams.length+d.players.length}
 function changedTeamIds(d){const s=new Set();d.teams.forEach(x=>s.add(x.id));d.players.forEach(x=>{if(x.tA)s.add(x.tA.id);if(x.tB)s.add(x.tB.id)});return s}
@@ -418,7 +445,23 @@ const PROG={v:null,at:0};
 function progPaint(){$$('.is-busy').forEach(el=>{if(PROG.v===null){el.classList.remove('has-prog');el.style.removeProperty('--prog')}else{el.classList.add('has-prog');el.style.setProperty('--prog',PROG.v+'%');el.setAttribute('aria-valuetext',PROG.v+'%')}})}
 async function actProg(done,total){PROG.v=total>0?Math.max(0,Math.min(100,Math.round(done/total*100))):null;if(done>0&&done<total&&Date.now()-PROG.at<100)return;PROG.at=Date.now();progPaint();if(document.hidden)return;// a hidden tab draws nothing, and waiting for a frame there would stall the run
   await new Promise(r=>{let d=false;const go=()=>{if(!d){d=true;r()}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,80)})}
-function markBusy(){if(!BUSY.size)PROG.v=null;$$('[data-act]').forEach(el=>{const on=BUSY.has(actKey(el));el.classList.toggle('is-busy',on);if(on){el.setAttribute('aria-busy','true')}else{el.removeAttribute('aria-busy');el.removeAttribute('aria-valuetext');el.classList.remove('has-prog');el.style.removeProperty('--prog')}});if(PROG.v!==null)progPaint();document.body.classList.toggle('working',BUSY.size>0);
+// THE BUSY BUTTON IS LOOKED UP, NOT SEARCHED FOR (2026-11-29, the user: "every click and every movement in the website takes
+// very long to respond"). markBusy read every button of the page and worked out its key, before and after every command: on a
+// list of thousands of rows, tens of thousands of reads per click. The button pressed is now found by its own data attributes
+// (kept in BUSY_ATTR when it starts working, so its copy after a redraw is found too), and only the buttons that show the
+// waiting circle are looked at to take it off.
+const BUSY_ATTR=new Map();
+const busyAdd=(key,el)=>{BUSY.add(key);if(el&&el.dataset)BUSY_ATTR.set(key,Object.entries(el.dataset))};
+const dataSel=E=>E.map(([k,v])=>`[data-${k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${CSS.escape(String(v))}"]`).join('');
+function busyEls(){const on=new Set();
+  BUSY_ATTR.forEach((E,k)=>{if(!BUSY.has(k)){BUSY_ATTR.delete(k);return}let L;try{L=document.querySelectorAll(dataSel(E))}catch(e){L=document.querySelectorAll('[data-act]')}
+    L.forEach(el=>{if(el.dataset.act&&actKey(el)===k)on.add(el)})});
+  // a key that came without its button: found the old way
+  BUSY.forEach(k=>{if(!BUSY_ATTR.has(k))document.querySelectorAll('[data-act]').forEach(el=>{if(actKey(el)===k)on.add(el)})});return on}
+function markBusy(){if(!BUSY.size)PROG.v=null;const on=busyEls();
+  document.querySelectorAll('[data-act].is-busy,[data-act][aria-busy]').forEach(el=>{if(on.has(el))return;el.classList.toggle('is-busy',false);el.removeAttribute('aria-busy');el.removeAttribute('aria-valuetext');el.classList.toggle('has-prog',false);el.style.removeProperty('--prog')});
+  on.forEach(el=>{el.classList.add('is-busy');el.setAttribute('aria-busy','true')});
+  if(PROG.v!==null)progPaint();document.body.classList.toggle('working',BUSY.size>0);
   // a popup whose own button is working: its way out waits too
   const mb=!!$('#modal .is-busy');$$('#modal [data-act="askNo"],#modal [data-act="close"]').forEach(b=>{if(mb){b.disabled=true;b.dataset.held='1'}else if(b.dataset.held){b.disabled=false;delete b.dataset.held}})}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(!f)return;e.preventDefault();
@@ -427,10 +470,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   const free=el.closest('#modal')||/^(aiCancel|close|askYes|askNo|askInput|qDel)$/.test(el.dataset.act);
   const slow=(f.constructor&&f.constructor.name==='AsyncFunction')||(!el.closest('#modal')&&isCmdBtn(el));/* a popup's answer buttons have their own waiting (askAnswer) */
   if(!free&&[...EXCL.values()].some(t=>Date.now()-t<60000)&&slow){toast('Still working on the last step…','');return}
-  if(slow){BUSY.add(key);if(!free)EXCL.set(key,Date.now());ACT_RUN++;markBusy();
+  if(slow){busyAdd(key,el);if(!free)EXCL.set(key,Date.now());ACT_RUN++;markBusy();
     (async()=>{try{await nextPaint();await f(el,e)}catch(err){console.error(err);toast('Something went wrong: '+(err.message||err),'err')}finally{BUSY.delete(key);EXCL.delete(key);ACT_RUN--;if(!ACT_RUN)askDone();markBusy()}})();return}
   let r;try{r=f(el,e)}catch(err){console.error(err);toast('Something went wrong: '+(err.message||err),'err');return}
-  if(r&&typeof r.then==='function'){BUSY.add(key);ACT_RUN++;markBusy();Promise.resolve(r).catch(err=>{console.error(err);toast('Something went wrong: '+(err.message||err),'err')}).finally(()=>{BUSY.delete(key);ACT_RUN--;if(!ACT_RUN)askDone();markBusy()})}});
+  if(r&&typeof r.then==='function'){busyAdd(key,el);ACT_RUN++;markBusy();Promise.resolve(r).catch(err=>{console.error(err);toast('Something went wrong: '+(err.message||err),'err')}).finally(()=>{BUSY.delete(key);ACT_RUN--;if(!ACT_RUN)askDone();markBusy()})}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(el&&CH[el.dataset.ch])CH[el.dataset.ch](el,e)});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-in]');if(el&&IN[el.dataset.in])IN[el.dataset.in](el,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='dlg-in'){e.preventDefault();ACT.askInput();return}if(e.key==='Escape'&&!$('#modal').hidden){if(S.ui.askBusy)return;if(S.ui.askRes){const r=S.ui.askRes;S.ui.askRes=null;r(false)}closeModal()}});
@@ -440,7 +483,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){if(S.ui.askBu
 // that asked is still working the popup stays, the button pressed shows the waiting circle and every other button in it is
 // disabled; otherwise it closes at once. A way out (Cancel, Later, Stop) still closes it and never waits.
 function askAnswer(el,val){const r=S.ui.askRes;S.ui.askRes=null;
-  if((S.ui.askHold||ACT_RUN>0)&&r&&el&&el.dataset&&el.isConnected){S.ui.askHold=false;const k=actKey(el);BUSY.add(k);S.ui.askBusy=k;S.ui.askEl=el;
+  if((S.ui.askHold||ACT_RUN>0)&&r&&el&&el.dataset&&el.isConnected){S.ui.askHold=false;const k=actKey(el);busyAdd(k,el);S.ui.askBusy=k;S.ui.askEl=el;
     $$('#modal button,#modal input,#modal select').forEach(b=>{if(b!==el)b.disabled=true});markBusy();r(val);return}
   S.ui.askHold=false;closeModal();r&&r(val)}
 ACT.askYes=el=>askAnswer(el,true);
@@ -565,7 +608,7 @@ function snapPrune(){const auto=Object.values(S.snaps).filter(s=>s.auto&&s.id!==
 async function loadSnap(id){
   if(S.snapData[id])return S.snapData[id];const sn=S.snaps[id];if(!sn)return null;if(!sn.ref)throw new Error(sn.uploading?'This snapshot was still saving when the page closed and is incomplete':'This snapshot could not be saved');
   const b=await Store.getBlob(sn.ref);if(!b)throw new Error('Snapshot data missing');
-  const d=JSON.parse(await b.text());S.snapData[id]=d;return d;
+  const d=JSON.parse(await b.text());S.snapData[id]=d;Store.bg++;return d;
 }
 function dataFor(key){ // 'current' | 'baseline' | snapId -> data or null (loads async and rerenders)
   if(key==='current')return currentData();

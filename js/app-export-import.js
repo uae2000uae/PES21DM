@@ -408,7 +408,12 @@ function mergeIncoming(data){
 
 /* ================= Import downloaded files (spreadsheets, logo/kit packs, ZIPs, folders) ================= */
 const IMP_STOP=new Set(['association','associazione','sportiva','sportivo','sports','gmbh','kgaa','ev','spa','sa','ltd','plc','fc','cf','sc','ac','afc','club','clube','football','futbol','futebol','calcio','de','da','do','del','the','sk','fk','sv','cd','sd','ud','rc','rcd','ss','ssc','us','as','ca','kv','krc','vv','bk','if','ff','jk','sad','tsg','vfl','vfb','tsv','fsv','fv','bv','tv','spvgg','ec','cr','se','nk','il','logo','emblem','badge','crest','png','svg','team','official','kit','kits','home','away','third','gk','goalkeeper','strip','shirt','jersey','uniform','1st','2nd','3rd','first','second','manager','coach','photo']);
-function coreTokens(s){return norm(clubShort(String(s||'')).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/(^|[^A-Za-z])((?:[A-Za-z]\.){2,})/g,(m,a,b)=>a+b.replace(/\./g,'')+' ')).split(' ').filter(w=>w&&!IMP_STOP.has(w)&&!/^\d{2,}$/.test(w))}
+// A name's words are worked out once and kept (2026-11-29, the page was slow on every click): each costs some 45 rules
+// (clubShort), and the health check and Game codes compare every team's name with many others on every redraw. The words of a
+// name never change, so the list is kept by the name itself (at most 20,000 names; then it starts again). A copy is handed out.
+const _CORE=new Map();
+function coreTokens(s){const k=String(s||'');let v=_CORE.get(k);if(!v){v=coreTokensMake(k);if(_CORE.size>20000)_CORE.clear();_CORE.set(k,v)}return v.slice()}
+function coreTokensMake(s){return norm(clubShort(String(s||'')).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/(^|[^A-Za-z])((?:[A-Za-z]\.){2,})/g,(m,a,b)=>a+b.replace(/\./g,'')+' ')).split(' ').filter(w=>w&&!IMP_STOP.has(w)&&!/^\d{2,}$/.test(w))}
 function nameScore(a,b){const A=coreTokens(a),B=coreTokens(b);if(!A.length||!B.length)return 0;if(A.join(' ')===B.join(' '))return 1;
   const sb=new Set(B);let hit=0;new Set(A).forEach(w=>{if(sb.has(w))hit++});const j=hit/new Set([...A,...B]).size;
   // one name fully inside the other ("Roma" in "AS Roma Associazione Sportiva") counts as a good match when it has a distinctive word
@@ -661,7 +666,7 @@ CH.impImgKind=el=>{const it=impState().images.find(x=>x.id===el.dataset.id);it.k
   it.target=t&&S.teams[t]&&el.value&&el.value!=='comp'?(el.value==='kit'?'kit:'+t+':1st':el.value==='sponsor'?'sponsor:'+t+':0':el.value+':'+t):'';rerender()};
 CH.impImgTarget=el=>{const it=impState().images.find(x=>x.id===el.dataset.id);it.target=el.value;it.userSet=true;it.on=true;rerender()};
 ACT.impImgAll=el=>{impState().images.forEach(i=>i.on=el.dataset.v==='1');rerender()};
-ACT.impRematch=()=>{IMP_TCACHE=new Map();impState().images.forEach(impGuessImage);impRefreshStats();rerender()};
+ACT.impRematch=()=>{IMP_TCACHE=new Map();Store.bg++;impState().images.forEach(impGuessImage);impRefreshStats();rerender()};
 ACT.impClear=()=>{const st=impState();st.images.forEach(i=>URL.revokeObjectURL(i.url));S.ui.imp=null;S.ui.impTab='import';rerender()};
 
 /* ----- build the review batch ----- */
