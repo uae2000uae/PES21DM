@@ -10,7 +10,6 @@
      namesok   players marked "Different players" in a squad      Health check → Duplicates                team.namesOk
      orphan    option-file images ignored or left out             Health check → Images left out          settings.ofOrphan
      orkind    option-file images given a kind by hand            Health check → Images left out          settings.ofOrKind
-     sqfix     team files marked "repaired"                       Cases of "---" in squad list             settings.sqFix
      sqlook    IDs already looked up in eFootball for a squad     Cases of "---" in squad list             settings.sqLooked
      bldis     the new-baseline notice dismissed                  Overview                                 settings.blDismissed
      pf, dp, nl  answers of look-ups kept in this browser, by season (their team, his team, its league)    localStorage */
@@ -30,9 +29,6 @@ const HID_KINDS=[
   {k:'orkind',t:'Option-file images given a kind by hand',w:'The kind you told the studio an image is (crest, kit …), used when it is allocated.',
    list:()=>Object.entries(S.settings.ofOrKind||{}).map(([k,v])=>({key:k,label:k.replace(/^[^|]*\|/,'').split('/').pop()+': '+v})),
    rm:k=>{delete (S.settings.ofOrKind||{})[k];saveSettings()},clr:()=>{S.settings.ofOrKind={};saveSettings()}},
-  {k:'sqfix',t:'Team files marked "repaired"',w:'Cases of "---" in squad list leaves these out (except players with no name), and the export writes them again. Removing one is "Keep the file as it is".',
-   list:()=>Object.keys(S.settings.sqFix||{}).map(c=>({key:c,label:'Code '+c+((typeof sqTeam==='function'&&sqTeam(+c))?' · '+sqTeam(+c).name:'')})),
-   rm:k=>{delete (S.settings.sqFix||{})[k];saveSettings()},clr:()=>{S.settings.sqFix={};saveSettings()}},
   {k:'sqlook',t:'IDs already looked up in eFootball',w:'IDs no team file holds, looked up once for a broken squad: they are not looked up again.',
    list:()=>Object.entries(S.settings.sqLooked||{}).map(([k,v])=>({key:k,label:'ID '+k+(v===1?': found in eFootball':': not in eFootball')})),
    rm:k=>{delete (S.settings.sqLooked||{})[k];saveSettings()},clr:()=>{S.settings.sqLooked={};saveSettings()}},

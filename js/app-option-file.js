@@ -241,7 +241,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const file=code+'.ted';// by its code only (5b)
     const same=t.of&&t.of.hash===ofHash(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code&&!(names.drawn||[]).length&&!BAD.has(code)
       ||!!(t.ruleKeepSquad&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+S.teds[t.id].tedTeamId===code);// Players ✕: the option file's own file, as it is
-    if(BAD.has(code))notes.push(t.name+': its team file is written again, so the game can show its whole squad (repaired on the health check: a player listed once, the squad list rebuilt, a place no file has a record for left out)');
+    if(BAD.has(code))notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
     if(same){put(dir+file,{ref:S.teds[t.id].ref,size:14820,why:'team file',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     if(dry){put(dir+file,{data:EMPTY,size:14820,why:(t.players||[]).length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     const b64=await src.load();const m=(t.players||[]).length?await teamPlayersFor(t,src,b64):{players:[],baseRec:null};

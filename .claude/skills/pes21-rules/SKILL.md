@@ -168,7 +168,10 @@ Any new command that gives player IDs or frees them goes through the same check 
 - **Exports reproduce the option file's files, name for name, as one USB folder** (in the layout above). *First install*
   writes every team and competition by its code, with the images their files name. *Changes only* writes what differs from
   what the game has, code by code and image name by image name, with `CHANGES.txt` in `_Read me/`, which also lists the codes
-  no longer exported. A team or competition you didn't edit goes out byte for byte; deleted ones are left out. *Why:*
+  no longer exported. A team or competition you didn't edit goes out byte for byte; deleted ones are left out. **One
+  exception: a team file the option file has broken** (a squad place with no entry, a player listed twice, a place the
+  squad list leaves out) **is written again by every export**, from the project's players, edited or not (2026-11-29, the
+  user: "ACTUALLY repair the files"; `ofBadCodes`, marked `|rebuilt`, so a confirmed install doesn't write it again). *Why:*
   2026-11-18, the user: "this must be one export, either in full or only changes". *Where:* `ofPlan`, `ofChangesText`.
 - **Images no game file names are not read** (2026-11-23, replaces the "images named by no file" list and its *Allocate*
   fix): the option file is files and their links, so an image nothing names is not part of it.
@@ -631,8 +634,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     rest?"). A Broken team files row with a place Repair can only leave out (an ID no team file holds, an ID the option
     file's maker created, a player another club holds) or with players who have no name also has **Live Update**: the
     team's Live Update (`ACT.teamLive`, it asks with the estimate), which brings its real squad. Applying it gives the new
-    players the IDs of those who left (rule above) and marks the file to be written again by the export
-    (`settings.sqFix`), so the row reads repaired. One button and one name: it was *Find the real squad* and, for a day,
+    players the IDs of those who left (rule above); the squad is then the project's own, and its row goes. One button and one name: it was *Find the real squad* and, for a day,
     *Update the squad*. *Where:* `ofBadHTML` (`js/app-health.js`), `sqTakeAfter`.
   - **Allocate free codes (N)** in the group's header gives every player without an ID his suggested free code at
     once (a player who has an ID is left out: see "never offered another player's ID" below) (one confirmation, a snapshot first, one undo step). **When no free code is left**, the header says so and
@@ -1075,11 +1077,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     (Bellanova to Italy from Atalanta's file, Henrichs to Germany, Piątek to Poland); a second line for a player already in
     the squad is listed once; a player no team file holds is looked up in eFootball by his ID, waits in Process and Review,
     and only his place is left out; an ID the option file's maker created, or one only another club holds, is not filled.
-    It sets `settings.sqFix[code]`, and from then on every export (First install and Changes only) writes that file again
-    with `TED.build` instead of copying it (`ofBadCodes` in `ofPlan`, marked `|rebuilt` so a confirmed install doesn't write
-    it again). Not yet seen in the game: `docs/GAME_TESTS.md` 30. *Where:* `sqPlanNow`, `sqFill`, `sqLookUp`, `sqRepair`
-    (app-health.js). *Keep the file as it
-    is* undoes it. Players with no name get **Live Update** (the team job: free sources first, then Claude, results to
+    **Since 2026-11-29 it keeps no mark** (the user: "i want to remove the whole filter from the system and ACTUALLY repair
+    the files"): it changes the squad, and that is all. Every export writes every broken team file again with `TED.build`
+    on its own (`ofBadCodes` in `ofPlan`, marked `|rebuilt`), and the health check judges the file the next export writes,
+    not the option file's copy (`sqStill`). `settings.sqFix`, *Keep the file as it is* and *Team files you repaired* are
+    gone; a saved `sqFix` is dropped when the project loads. Not yet seen in the game: `docs/GAME_TESTS.md` 30. *Where:*
+    `sqPlanNow`, `sqFill`, `sqLookUp`, `sqRepair`, `sqStill` (app-health.js). Players with no name get **Live Update** (the team job: free sources first, then Claude, results to
     Process and Review). A nameless player counts only while the project's team still has him (same ID) without a name: once
     he is named there or gone from the squad (Live Update brings the real squad, with its own IDs), the export writes the
     team again from the project's players. The option file itself never changes, so it alone can't say (2026-11-25, the
@@ -1087,12 +1090,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **Squads that will show "---" is split by the kind of issue, each "Teams with players …", in a group of its own,
     *Cases of "---" in squad list* (moved out of Option files: "move all these into a new group"), every sub-heading and row
     tagged Suggestion ("give them all a suggestion tag")** (2026-11-29, the user: "split
-    Squads that will show --- by issue type. make it refer to teams with players..."). Option files has five sub-headings:
-    *Teams with players missing from their team file*, *Teams with players listed twice*, *Teams with players the squad list
-    leaves out*, *Teams with players with no name* and *Teams with players on IDs the option file created* (Information).
-    A team with several kinds is under each, with only that kind's details; Repair the squad and Live update are the same
-    commands, and a header's *Repair the squads* repairs that kind's teams. *Where:* `SQ_KINDS`, `sqParts`, `sqOfKind`,
-    `ofBadHTML(L, kind)`.
+    Squads that will show --- by issue type. make it refer to teams with players..."). Since the export repairs broken
+    files itself (rule above), it lists only what the next export still gets wrong: *Teams with players missing from their
+    team file* (players the option file put in the squad that the export leaves out, while the squad is still the option
+    file's: Repair the squad adds those the game has elsewhere and looks up the rest) and *Teams with players with no name*
+    (Live update); a double line or a left-out place has no row, the export puts it right. Then *Teams with players on IDs
+    the option file created* (Information). One function gives the count, the rows and the header (`sqStill`). *Where:*
+    `SQ_KINDS`, `sqStill`, `sqStillOf`, `sqHTML`.
     *Teams with players on IDs the option file created* is itself three sub-headings, by how the player got there (the
     user: "you did not split those"): *on created IDs from the option file* (the ID is in the team's own option-file team
     file), *the studio gave a created ID* (he had no ID: Allocate free IDs took a created entry) and *whose ID the studio
@@ -1653,7 +1657,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   the app holds for future filtration must be visible and editable by the user in Settings"). Settings → *Hidden and
   remembered* lists each kind with what it holds, Remove per entry (it comes back where it was hidden) and Remove all:
   pairs marked Different clubs, players marked Different players, option-file images ignored or left out, image kinds set
-  by hand, team files marked repaired, IDs already looked up in eFootball, a dismissed notice, and the look-up answers kept
+  by hand, IDs already looked up in eFootball, a dismissed notice, and the look-up answers kept
   in the browser (a player's team, a player's club, a team's league). A new mark of this kind goes in `HID_KINDS`
   (js/app-hidden.js), nowhere else.
 - **Similarly named teams: Copy from <newer> copies every data point but the IDs, then deletes the newer one; Delete <older>

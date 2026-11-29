@@ -348,7 +348,8 @@ const SQ_CHANGED=new Set();
   const r=_ab(b);ids.forEach(id=>{const t=S.teams[id];if(t&&was.get(id)!==null&&(t.players||[]).map(p=>p.id).join()!==was.get(id))SQ_CHANGED.add(id)});return r}}
 async function sqTakeAfter(){const ids=[...SQ_CHANGED];SQ_CHANGED.clear();if(!ids.length||!S.settings.ofPkg)return;
   // a broken team file whose squad was just changed is written again by the export: its broken places are gone with the old squad
-  try{const codes=new Set(ids.map(id=>S.teams[id]).filter(t=>t&&!t.sameAs&&!t.noCode).map(t=>+t.gameId).filter(Boolean));const o=S.settings.sqFix||(S.settings.sqFix={});let k=0;ofBadSquads().forEach(x=>{if(sqFixable(x)&&codes.has(x.code)&&!o[x.code]){o[x.code]=1;k++}});if(k){saveSettings();if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}}}catch(e){console.error(e)}let took=0,left=0,teams=0;
+  // a broken team file is written again by every export anyway (ofBadCodes): no mark is kept (the user, 2026-11-29)
+  if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}let took=0,left=0,teams=0;
   for(const id of ids){const t=S.teams[id];if(!t||t.sameAs||t.noCode||!+t.gameId)continue;const m=/; (\d+) of its players took over[^(]*(?:\((\d+) still)?/.exec(await pcTeamTake(t)||'');if(m){teams++;took+=+m[1];left+=+(m[2]||0)}}
   if(took||left)toast((took?took+' new player'+(took===1?'':'s')+' took the game IDs of players who left'+(teams>1?' ('+teams+' teams)':''):'No free game ID for the new players')+(left?'. '+left+' still '+(left===1?'has':'have')+' no game ID: Health check → Players with no game ID':''),left?'':'ok')}
 ['revApply','revApplyAll','impInstall'].forEach(k=>{const _f=ACT[k];ACT[k]=async el=>{SQ_CHANGED.clear();await _f(el);try{await sqTakeAfter()}catch(e){console.error(e)}rerender()}});
