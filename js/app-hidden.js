@@ -16,8 +16,9 @@
 const hidTeam=id=>(S.teams[id]||{}).name||'a team no longer in the project';
 const hidAns=(store,save,label)=>({list:()=>Object.entries(store()).map(([k,r])=>({key:k,label:label(k,r)})),rm:k=>{delete store()[k];save()},clr:()=>{const o=store();Object.keys(o).forEach(k=>delete o[k]);save()}});
 const HID_KINDS=[
-  {k:'simname',t:'Pairs marked "Different clubs"',w:'Health check → Similarly named teams leaves these pairs out.',
-   list:()=>Object.keys(S.settings.simNameOk||{}).map(k=>({key:k,label:k.split('|').map(hidTeam).join(' and ')})),
+  {k:'simname',t:'Pairs marked "Different clubs"',w:'Health check → Similarly named teams leaves these pairs out. Remove one to list it there again.',
+   list:()=>Object.keys(S.settings.simNameOk||{}).map(k=>{const nm=id=>{const t=S.teams[id];return t?t.name+(+t.gameId?' ('+t.gameId+')':''):hidTeam(id)};
+     return {key:k,label:k.split('|').map(nm).join(' and ')}}),
    rm:k=>{delete (S.settings.simNameOk||{})[k];saveSettings()},clr:()=>{S.settings.simNameOk={};saveSettings()}},
   {k:'namesok',t:'Players marked "Different players"',w:'Two players of one name in a squad, marked as two people: the duplicate check leaves them out.',
    list:()=>teamsArr().flatMap(t=>(t.namesOk||[]).map(n=>({key:t.id+'|'+n,label:t.name+': '+n}))),

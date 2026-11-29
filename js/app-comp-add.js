@@ -253,7 +253,7 @@ function simNamePairs(){const ok=S.settings.simNameOk||{};const T=teamsArr().fil
   return out.sort((x,y)=>(y.same-x.same)||x.a.name.localeCompare(y.a.name))}
 function simNameHTML(L){if(!L.length)return '<p class="why">No two teams have similar names, apart from pairs you marked as different clubs or pairs from two different countries.</p>';
   const det=t=>`${esc(t.country||(clubCountry(t)?clubCountry(t).replace(/\b[a-z]/g,m=>m.toUpperCase()):'country not known'))} · ${esc(compName(t.compId)||'no competition')}${+t.gameId?' · code '+t.gameId:''} · ${(t.players||[]).length} players`;
-  return `<p class="why">Names that are the same once "Al", "FC", "SC", "Club" and country words are left out: one club twice, or two clubs of different countries (the UAE and Saudi Arabia share several names). Give each its country on its page (Team info → Country) and a pair from two countries settles itself; mark a pair "Different clubs" to hide it. One club twice: <b>Copy from …</b> writes everything but the IDs of the newer club onto the other and then deletes the newer one; <b>Delete …</b> deletes the older one instead. Pairs you mark are listed in Settings → Hidden and remembered.</p>
+  return `<p class="why">Names that are the same once "Al", "FC", "SC", "Club" and country words are left out: one club twice, or two clubs of different countries (the UAE and Saudi Arabia share several names). Give each its country on its page (Team info → Country) and a pair from two countries settles itself; mark a pair "Different clubs" to hide it. One club twice: <b>Copy from …</b> writes everything but the IDs of the newer club onto the other, its country included, and both are kept; once the two hold the same information but their IDs, the row says <b>Identical info</b> in place of the buttons. <b>Delete …</b> deletes the older one instead. Pairs you mark as different clubs are listed in Settings → Hidden and remembered.</p>
    <div class="hc-rows">${L.map(x=>hcRow('info',`<button type="button" class="hc-link" data-act="openTeam" data-id="${x.a.id}" title="Open ${esc(x.a.name)}">${esc(x.a.name)}</button> <span class="small muted">and</span> <button type="button" class="hc-link" data-act="openTeam" data-id="${x.b.id}" title="Open ${esc(x.b.name)}">${esc(x.b.name)}</button> ${x.same?'<span class="tag t-mov">same country</span>':'<span class="tag t-upd">country not known</span>'}`,`${esc(x.a.name)}: ${det(x.a)}<br>${esc(x.b.name)}: ${det(x.b)}`,
      `<span style="display:grid;gap:4px;justify-items:end"><span><button class="sm ghost" data-act="simDiff" data-k="${simKey(x.a,x.b)}">Different clubs</button></span>${simCopyBtns(x.a,x.b)}</span>`)).join('')}</div>`}// "Copy onto the other" (the user, 2026-11-22): one club written on top of the other under the other's own IDs, the newer onto the
 // older recommended. Not for a pair that holds the same code (one file), nor onto a cup copy.
@@ -261,24 +261,39 @@ const simNewer=(a,b)=>(+b.updatedAt||0)>(+a.updatedAt||0)?b:a;
 // one command (the user, 2026-11-22): "Use latest for both", the more recently changed club copied onto the other
 /* (the user, 2026-11-29: "in addition to the Copy from newer it has to offer to delete the old one. also, copy from the new one
    must also apply every other data point except the IDs.") Two commands: Copy from <newer> (every data point of the newer club
-   onto the other, its IDs kept; then, ticked by default, the newer club is deleted, since it is the same club twice), and
-   Delete <older> (the older club is deleted and the newer kept as it is; a game ID it holds is kept as a free code). */
-function simCopyBtns(a,b){if(+a.gameId&&+a.gameId===+b.gameId)return '';const nw=simNewer(a,b),old=nw===a?b:a;const d=t=>t.updatedAt?' (changed '+fmtDate(t.updatedAt)+')':'';
-  return `<span><button class="sm primary" data-act="simCopy" data-from="${nw.id}" data-to="${old.id}" title="${esc(nw.name+d(nw)+' is the latest: everything but the IDs is written onto '+old.name+d(old)+', which keeps its own IDs. Then '+nw.name+' can be deleted.')}">Copy from ${esc(nw.name)}</button></span>
+   onto the other, its IDs kept) and Delete <older> (the older club is deleted and the newer kept as it is; a game ID it holds
+   is kept as a free code).
+   Then (the user, 2026-11-29, AL HILAL of the Roshn Saudi League copied onto AL HILAL of the AFC Champions League: "when
+   copying a file, I shouldn't be offered to delete the other team ... the delete button appeared when it's not supposed to ...
+   the system doesn't recognize the country of that team, which means that the file was not copied in full"): Copy never
+   deletes and asks nothing about it; it writes the club's country even when the club has none of its own and it comes from
+   its league (clubCountry: the league stays, so the country went missing). The pair stays listed (the user: "this group must
+   show all similarly named teams"); when the two clubs hold the same information but their IDs (simSame), the row has the
+   tag Identical info in place of Copy and Delete ("change the button after copying with a note 'identical info' when the
+   files are identical except for the ID"). */
+// the same information but the IDs: every field outside SIM_KEEP (the country as the studio knows it, its league's included),
+// and the players by everything but their IDs. An empty value and a missing one are the same.
+const SIM_PKEEP=new Set(['id','ted','gameId','codeSet','codeWas','codeOff','updatedAt','createdAt']);
+const simVal=v=>v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length)?'':JSON.stringify(v);
+const simRec=(o,keep)=>{const r={};Object.keys(o||{}).forEach(k=>{if(!keep.has(k)&&simVal(o[k])!=='')r[k]=simVal(o[k])});return r};
+function simSame(a,b){const ka=simRec(a,SIM_KEEP),kb=simRec(b,SIM_KEEP);delete ka.country;delete kb.country;
+  if(clubCountry(a)!==clubCountry(b))return false;
+  const ks=new Set([...Object.keys(ka),...Object.keys(kb)]);for(const k of ks)if(ka[k]!==kb[k])return false;
+  const pa=(a.players||[]).map(p=>JSON.stringify(simRec(p,SIM_PKEEP))),pb=(b.players||[]).map(p=>JSON.stringify(simRec(p,SIM_PKEEP)));
+  if(pa.length!==pb.length)return false;const m=new Map();pa.forEach(x=>m.set(x,(m.get(x)||0)+1));
+  for(const x of pb){const n=m.get(x);if(!n)return false;m.set(x,n-1)}return true}
+function simCopyBtns(a,b){if(+a.gameId&&+a.gameId===+b.gameId)return '';if(simSame(a,b))return `<span class="tag t-add" title="${esc(a.name+' and '+b.name+' hold the same information; only their IDs differ.')}">Identical info</span>`;const nw=simNewer(a,b),old=nw===a?b:a;const d=t=>t.updatedAt?' (changed '+fmtDate(t.updatedAt)+')':'';
+  return `<span><button class="sm primary" data-act="simCopy" data-from="${nw.id}" data-to="${old.id}" title="${esc(nw.name+d(nw)+' is the latest: everything but the IDs is written onto '+old.name+d(old)+', which keeps its own IDs. Both clubs are kept.')}">Copy from ${esc(nw.name)}</button></span>
    <span>${typeof teamDelBtn==='function'?teamDelBtn(old,'simDel','sm danger','Delete '+old.name):`<button class="sm danger" data-act="simDel" data-id="${old.id}">Delete ${esc(old.name)}</button>`}</span>`}
 // every data point of a club but its IDs: its game ID and place, its team file, the source links and the record's own ID stay
 const SIM_KEEP=new Set(['id','gameId','gameSlot','codeSet','noCode','parked','sameAs','sameAsId','of','fileTeamId','efId','tmId','wpTitle','compId','players','updatedAt','createdAt']);
 async function simDrop(t,label){if(!t||!S.teams[t.id])return false;if(typeof teamFixed==='function'&&teamFixed(t)){toast(t.name+' can\'t be deleted: the game always has this team under its own name','err');return false}
   histLabel(label,'Health',()=>{if(+t.gameId&&!t.sameAs&&!t.noCode)codeRecord('team',t,true);teamsArr().filter(x=>x.sameAs&&typeof leagueCopy==='function'&&leagueCopy(x)===t).forEach(dropTeam);dropTeam(t)});return true}
-CH.simDelTick=el=>{S.ui.simDel=!!el.checked};
 ACT.simDel=async el=>{const t=S.teams[el.dataset.id];if(!t)return;await fixedReady();
   if(!await ask('Delete '+t.name+'?',`<b>${esc(t.name)}</b> and its ${hcPl((t.players||[]).length,'player')} are deleted; the other club of the pair is kept as it is. ${+t.gameId&&!t.noCode?'Its game ID, <b>'+esc(t.gameId)+'</b>, is kept as a free code (Game codes → Free codes), for another team to take. ':''}A snapshot is taken first so you can restore it.`,'Delete',true))return;
   await takeSnapshot('Before deleting '+t.name,true);if(await simDrop(t,t.name+' deleted (similarly named teams)'))toast(t.name+' deleted'+(+t.gameId?'; its game ID '+t.gameId+' is a free code':''),'ok');rerender()};ACT.simCopy=async el=>{const from=S.teams[el.dataset.from],to=S.teams[el.dataset.to];if(!from||!to)return;
   const imgs=t=>[t.emblem,t.managerPhoto,t.stadiumImg,...(t.sponsorImgs||[]),...(t.kits||[]).map(k=>k.img)].filter(Boolean);
-  S.ui.simDel=true;// the tick is kept as you change it, so it is known whenever the dialog closes
-  if(!await ask('Copy '+from.name+' onto '+to.name+'?',`<b>${esc(to.name)}</b> keeps its IDs (game ID${+to.gameId?' '+to.gameId:''}, its team file and competition) and takes everything else from <b>${esc(from.name)}</b>: its name, short name, country, ${(from.players||[]).length} players with all their details, manager, stadium, formation, playstyle, colours, kits, crest and other images, and notes.
-    <label class="c" style="margin:10px 0"><input type="checkbox" id="sim-del" data-ch="simDelTick" checked> <span>Then delete <b>${esc(from.name)}</b>, the club copied from: it would be the same club twice</span></label>The players get <b>${esc(to.name)}'s own game IDs</b> (the records its code has), never ${esc(from.name)}'s, so the two clubs share no player in the game; any left without one are listed for an available ID. ${esc(to.name)}'s old images are <b>deleted</b> (unless something else uses them): at export the new images go in under its code's own image names. A snapshot is taken first; images uploaded to the studio don't come back with an undo.`,'Copy',true))return;
-  const delFrom=S.ui.simDel!==false;
+  if(!await ask('Copy '+from.name+' onto '+to.name+'?',`<b>${esc(to.name)}</b> keeps its IDs (game ID${+to.gameId?' '+to.gameId:''}, its team file and competition) and takes everything else from <b>${esc(from.name)}</b>: its name, short name, country${!from.country&&clubCountry(from)?' ('+esc(clubCountry(from).replace(/\b[a-z]/g,m=>m.toUpperCase()))+', from its league)':''}, ${(from.players||[]).length} players with all their details, manager, stadium, formation, playstyle, colours, kits, crest and other images, and notes. Both clubs are kept, and their row then says Identical info. The players get <b>${esc(to.name)}'s own game IDs</b> (the records its code has), never ${esc(from.name)}'s, so the two clubs share no player in the game; any left without one are listed for an available ID. ${esc(to.name)}'s old images are <b>deleted</b> (unless something else uses them): at export the new images go in under its code's own image names. A snapshot is taken first; images uploaded to the studio don't come back with an undo.`,'Copy',true))return;
   await fixedReady();if(!pcReady())await pcLoadAll();
   const sn=await takeSnapshot('Before copying '+from.name+' onto '+to.name,true);sn.auto=false;Store.put('snaps',sn);const old=imgs(to);
   histLabel(from.name+' copied onto '+to.name+' (its own IDs)','Health',()=>{
@@ -288,10 +303,13 @@ ACT.simDel=async el=>{const t=S.teams[el.dataset.id];if(!t)return;await fixedRea
     to.players=(from.players||[]).map(p=>{const q=clone(p);const o=oldBy.get(norm(p.name));delete q.codeSet;delete q.codeWas;delete q.codeOff;
       if(o){oldBy.delete(norm(p.name));q.id=o.id;q.ted=o.ted?clone(o.ted):null;q.gameId=o.gameId||'';['codeSet','codeWas'].forEach(k=>{if(o[k]!==undefined)q[k]=clone(o[k])})}else{q.id=uid();q.ted=null;q.gameId=''}return q});
     // every other data point of the newer club, its IDs aside (SIM_KEEP)
-    Object.keys(from).forEach(k=>{if(!SIM_KEEP.has(k))to[k]=clone(from[k])});saveTeam(to)});
+    Object.keys(from).forEach(k=>{if(!SIM_KEEP.has(k))to[k]=clone(from[k])});
+    // and what the newer club doesn't have goes (AL HILAL kept its own sponsor images): the two then hold the same information
+    Object.keys(to).forEach(k=>{if(!SIM_KEEP.has(k)&&!(k in from))delete to[k]});
+    // its country, also when it has none of its own and it comes from its league (which stays): the copy is complete
+    if(!from.country){const c=clubCountry(from);if(c)to.country=c.replace(/\b[a-z]/g,m=>m.toUpperCase())}saveTeam(to)});
   PCV++;const pn=await pcTeamTake(to);const now=new Set(imgs(to));impDropImages(old.filter(id=>!now.has(id)));
-  const gone=delFrom&&await simDrop(from,from.name+' deleted after it was copied onto '+to.name);
-  toast(from.name+' is copied onto '+to.name+pn+(gone?'; '+from.name+' is deleted':''),'ok');rerender()};
+  toast(from.name+' is copied onto '+to.name+pn,'ok');rerender()};
 ACT.simDiff=el=>{(S.settings.simNameOk||(S.settings.simNameOk={}))[el.dataset.k]=true;saveSettings();toast('Marked as different clubs','ok');rerender()};
 /* ================= An imported option file is kept, so every rebuild reads it again (DATABASE_RULES 5a, 5) =================
    The user, 2026-11-23: rebuilds take in the option files imported since. Team and competition files installed through Import

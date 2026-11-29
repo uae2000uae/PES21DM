@@ -1690,13 +1690,22 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   by hand, IDs already looked up in eFootball, a dismissed notice, and the look-up answers kept
   in the browser (a player's team, a player's club, a team's league). A new mark of this kind goes in `HID_KINDS`
   (js/app-hidden.js), nowhere else.
-- **Similarly named teams: Copy from <newer> copies every data point but the IDs, then deletes the newer one; Delete <older>
-  is offered too** (2026-11-29, the user: "in addition to the Copy from newer it has to offer to delete the old one. also,
+- **Similarly named teams: Copy from <newer> copies every data point but the IDs and deletes nothing; Delete <older> is
+  offered too** (2026-11-29, the user: "in addition to the Copy from newer it has to offer to delete the old one. also,
   copy from the new one must also apply every other data point except the IDs"). The older club keeps its game ID, team
   file, competition and source links and takes everything else, the name included; its players take its own IDs as before.
-  The question has *Then delete <newer>* ticked. *Delete <older>* deletes the older club and keeps the newer as it is; a
-  game ID it holds stays a free code. A club the game keeps under its own name is never deleted. *Where:* `SIM_KEEP`,
-  `ACT.simCopy`, `ACT.simDel`, `simDrop`.
+  **The country comes across too, also when the club has none of its own and the studio knows it from its league**
+  (`clubCountry`; the league stays, so it was lost: AL HILAL of the Roshn Saudi League copied onto AL HILAL of the AFC
+  Champions League still read "country not known"), and what the newer club doesn't have is cleared on the other (AL
+  HILAL kept its own sponsor images). **Copy never deletes and asks nothing about deleting** (the user, 2026-11-29: "when
+  copying a file, I shouldn't be offered to delete the other team ... the delete button appeared when it's not supposed
+  to ... the file was not copied in full"). **The pair stays listed** (the user: "this group must show all similarly named
+  teams"): when the two hold the same information but their IDs (`simSame`: every field outside `SIM_KEEP`, the country as
+  the studio knows it, and the players by everything but their IDs), the row has the tag **Identical info** in place of
+  Copy and Delete ("change the button after copying with a note 'identical info' when the files are identical except for
+  the ID"); *Different clubs* stays. *Delete
+  <older>* deletes the older club and keeps the newer as it is; a game ID it holds stays a free code. A club the game keeps
+  under its own name is never deleted. *Where:* `SIM_KEEP`, `ACT.simCopy`, `ACT.simDel`, `simDrop`.
 - **Every popup: after the answer, the button waits and Cancel is off** (2026-11-28, the user: "make apply button in every
   popup window show the waiting icon when applying, and disable the cancel button"). A confirmation stays open while the
   command that asked is still working: its button shows the waiting circle (and the progress, where the command reports
