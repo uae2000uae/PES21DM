@@ -542,8 +542,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   imported. Either the team to import data to does not exist, or editing the team is prohibited" (PS5 test 6, team 9101 with
   18 existing players and no gaps). A new club or league
   therefore always takes the code of one the game has (Game codes → Allocate a slot), and that team or competition is replaced.
-  Both exports say so for every team whose code isn't a game team's (`codePlaced`), and leave out every competition file whose
-  code isn't a game competition's. *Why:* 2026-11-19, the user's PS5 test: 8 teams with codes 9101–9108 and their players
+  Both exports leave out every team whose code isn't a game team's (`codePlaced`) while *Leave out files not in the game*
+  is ticked (the default), and name it; unticked, they write it and say so. They always leave out every competition file
+  whose code isn't a game competition's. *Why:* 2026-11-19, the user's PS5 test: 8 teams with codes 9101–9108 and their players
   never appeared, and the competition with code 188 landed on the Premier League.
 - **A competition file's slot index goes with its code.** The game finds a competition by the 2-byte slot index at 104, not by
   the code at 80; each code has its own slot (Premier League 17 → 9, World Cup 34 → 27, Bundesliga 50 → 39; slots 1–141, all
