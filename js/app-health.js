@@ -42,7 +42,18 @@ function healthIssues(){const issues=[];const add=(sev,cat,msg,act)=>issues.push
       // The game has him in another team's file (the user, 2026-11-21). The team listing him is known, so the row offers at once:
       // Move to this team (the transfer: he leaves the original team and keeps his record), Keep in the original team (he leaves
       // this one), Find his current team (the look-up; its answer only decides which of the two comes first, or adds a third team).
-      if(hasId&&!pcMay(p,s)){const r=pfStore()[p.id],g=ready?pfSug(t,p,r):null,own=pcOwnRec(p);const orig=g&&g.h?g.h.t.name:own&&own.files[0]?own.files[0].club:'his original team';
+      if(hasId&&!pcMay(p,s)){const r=pfStore()[p.id],g=ready?pfSug(t,p,r):null,own=pcOwnRec(p);
+        // WHERE THE GAME HAS HIM, SAID RIGHT (the user, 2026-11-29, Jonas Wind of SPORTING BRAGA: "the game has him under ID 122035,
+        // in DENMARK's file ... Keep in VFL WOLFSBURG. international players can be in their league and international squad. what
+        // does VFL Wolfsburg have to do with anything?"). His entry 122035 is in DENMARK's file AND in VFL WOLFSBURG's, and the
+        // studio's VFL WOLFSBURG squad still lists him: that club is the conflict, his country never is. The row named the first
+        // file, a national team's. Now it names the club that still lists him in the studio (else the club file that holds him),
+        // and says his national team's squad is fine: club and country share one ID.
+        const natIds=typeof natGameIds==='function'?natGameIds():new Set(),files=own?own.files:[],clubF=files.filter(f=>!natIds.has(f.team)),natF=files.filter(f=>natIds.has(f.team));
+        const holdT=g&&g.h&&g.h.t&&!isNationalTeam(g.h.t)===!isNationalTeam(t)?g.h.t:null;
+        const orig=holdT?holdT.name:clubF[0]?clubF[0].club:'his original team';
+        const natNote=natF.length&&!isNationalTeam(t)?' He is in '+natF.map(f=>f.club).join(' and ')+'\'s squad too, which is fine: club and country share one ID.':'';
+        const where=own?`${t.name}: ${esc0(p.name)}${p.pos?' ('+p.pos+')':''}: the game has him under ID ${own.pid} at ${holdT?holdT.name:clubF[0]?clubF[0].club:files[0]?files[0].club:'another team'}${holdT?', and '+holdT.name+' still lists him in the studio':clubF.length?' in its option-file squad':''}. A player is in one club's squad at a time, so ${np?'the game refuses the team file that lists him here':'the export leaves him out of this team'} until one of the two lets him go.${natNote}`:head;
         // A DIFFERENT player is on his record (the user, 2026-11-28, Anthony Lopes of Angers SCO and Marcos Lavín of Académico de
         // Viseu on 40990): that is two different players on one game ID, and the row says so. The game's player under that ID is
         // this one (pcOwnRec: his name is on the record), so the ID is his: "Keep it with <him>" gives it back and the other
@@ -50,14 +61,14 @@ function healthIssues(){const issues=[];const add=(sev,cat,msg,act)=>issues.push
         const two=!!(g&&g.kind==='held'&&!samePerson(g.h.p.name,p.name));
         // listed once: when the two are already a row under Different players on one game ID (both linked to the record), not here too
         if(two&&SH.get(g.g.pid)&&SH.get(g.g.pid).some(x=>x.p.id===p.id))return;
-        const note=(r?'. '+esc0(r.note||''):'')+(g&&g.kind==='none'?'. '+esc0(g.why):'');
+        const note=(r?' '+esc0(r.note||'')+'.':'')+(g&&g.kind==='none'?' '+esc0(g.why)+'.':'');
         const head2=two?`${t.name}: ${esc0(p.name)}${p.pos?' ('+p.pos+')':''} and ${esc0(g.h.p.name)} (${g.h.t.name}) are two different players on one game ID, ${g.g.pid}. The game's player under that ID is ${esc0(p.name)}${own&&own.files[0]&&own.files[0].club?', in '+own.files[0].club+'\'s file':''}, so the ID is his, but ${esc0(g.h.p.name)} uses it in the studio. Until he has it back, ${np?'the game refuses the team file that lists him':'the export leaves him out'}`:'';
         const T=r&&r.club&&!r.err?pfTeam(t,r):null,third=T&&T.id!==t.id&&!(g&&g.h&&g.h.t.id===T.id)&&norm(T.name)!==norm(orig)?[{a:'pfMove',id,label:'Move to '+T.name}]:[];
         // his record is in his country's file (or his club's, for a national team's row): club and country share one ID in the game
         // (1,264 IDs of the 2026-27 file are in both a national team's file and a club's), so he is kept in both on that ID
         const natRec=(h=>!!h&&isNationalTeam(h.t)!==isNationalTeam(t))(own&&pcHeld().get(own.pid));
         const move=!g||g.kind==='none'?null:g.kind==='link'?{a:'pfLink',id,label:natRec?'Keep in both teams':'Move to this team'}:{a:'pfReplace',id,label:two?'Keep it with '+p.name:'Move to this team'};
-        const keep={a:'pfRemove',id,label:natRec||two?'Remove from this team':'Keep in '+orig},// a national team is not "the original team" of a club player
+        const keep={a:'pfRemove',id,label:natRec||two?'Remove from this team':'Keep at '+orig+' (remove from here)'},// a national team is not "the original team" of a club player
 find={a:'pfFind',id,label:r?'Look up again':'Find his current team'};
         const there=third.length||(g&&g.plays==='there')||(T&&norm(T.name)===norm(orig));// the look-up says he does not play here
         // a team added to the project (the option file has no team file of its own for it): its squad is the new one, so the player
@@ -68,7 +79,7 @@ find={a:'pfFind',id,label:r?'Look up again':'Find his current team'};
         // Keep in <original team> when a look-up says he plays there. Not in the group run: two different players on one ID
         // (Keep it with …), Move to <a third team> (a team is picked in a dialog), and a row with nothing to go by.
         {const first=third.length||two?null:move?(there?keep:move):null;if(first)first.bulk=true}
-        issues.push({sev:np?'err':'warn',cat:'Not in the game',msg:(two?head2:head)+note,acts:[...third,...(move?(there&&!two?[keep,move]:[move,keep]):[keep]),find]});return}
+        issues.push({sev:np?'err':'warn',cat:'Not in the game',msg:(two?head2:where)+note,acts:[...third,...(move?(there&&!two?[keep,move]:[move,keep]):[keep]),find]});return}
       issues.push({sev:np?'err':'warn',cat:'Not in the game',msg:`${head}${s?'. Suggested: '+esc0(pcWhyNote(s,t)):ready?'. No free player code is left for him: delete a team or competition you don\'t want to make room (Make room)':''}`,
         acts:[...(s?[{a:'pcGive',id,label:pcWhy(s)}]:ready?[{a:'pcRoomOpen',id,label:'Make room'}]:[]),{a:'pcOpen',id,label:'Game codes'}]})})})}}catch(e){}
   // players holding game IDs in a team that has no game ID (orphIds): Should fix, with Take their IDs off (N): frees K
@@ -231,6 +242,39 @@ async function tidApply(L){let n=0;const bad=[];
   for(const {t,code,key} of L){if(!S.teams[t.id]||+t.gameId||!leagueFreeCodes(key).some(x=>x.id===code)||codeFixedWhy('team',code,null)){bad.push(t.name);continue}
     histLabel(t.name+' takes ID '+code+' of '+csLeagueName(key),'Health',()=>codeAssign('team',t,code));try{await pcTeamTake(t)}catch(e){console.error(e)}n++;await actProg(n+bad.length,L.length)}
   return{n,bad}}
+/* ----- A team with no ID whose league is full: replace a team of the league (the user, 2026-11-29: "for teams with no place left
+   in their league, Pick an ID must offer to replace this team with one that already has an ID in the same league. This issue
+   should be tagged as information") -----
+   The teams that can give their place up: holding an ID of that league, not a cup copy, not kept out of the game, and not on an
+   ID the game fixes (its own team under its own name: codeFixedWhy). Those filed under another competition come first: they
+   are in the league in the game only by their ID. The one picked is kept in the studio with its players, out of the game
+   (noCode, parked: as Take ID off does), its ID goes to the code book, and the team with no ID takes it and the players at it. */
+function tidSwapCands(t){const key=teamLeagueKey(t);if(!key)return[];
+  return teamsArr().filter(x=>x!==t&&!x.sameAs&&!x.noCode&&!x.parked&&+x.gameId&&slotLeagueOf(+x.gameId)===key&&!teamFixed(x)&&!codeFixedWhy('team',+x.gameId,x))
+    .sort((a,b)=>(a.compId===t.compId)-(b.compId===t.compId)||String(a.name).localeCompare(String(b.name)))}
+ACT.tidSwap=async el=>{const t=healthTeam(el);if(!t)return hcGone();await fixedReady();const L=tidSwapCands(t),c=S.comps[t.compId];
+  if(!L.length){modal(`<div class="mhead"><h2>No place for ${esc(t.name)} in ${esc(compName(t.compId))}</h2></div><p>Every place of ${esc(compName(t.compId))} in the game is held by a team the game keeps under its own name, so none can be replaced. ${esc(t.name)} stays in the studio with no place in the game.</p><div class="row end"><button data-act="close">Close</button><button data-act="hcCodes" data-id="${t.id}">Open Game codes</button></div>`);return}
+  const pick=await new Promise(res=>{S.ui.askRes=res;modal(`<div class="mhead"><h2>A place for ${esc(t.name)} in ${esc(compName(t.compId))}</h2></div>
+    <p class="small">Every place of ${esc(compName(t.compId))} in the game is held. Pick the team ${esc(t.name)} replaces: that team is kept in the studio with its players, out of the game and of every export, and ${esc(t.name)} takes its ID and the players at it. Teams the game keeps under their own names are not listed. A snapshot is taken first.</p>
+    <select id="tid-pick" size="${Math.min(12,L.length+1)}" style="width:100%" aria-label="The team to replace">${L.map((x,i)=>`<option value="${x.id}"${i===0?' selected':''}>ID ${x.gameId} · ${esc(x.name)} · ${(x.players||[]).length} players${x.compId===t.compId?'':' · filed under '+esc(compName(x.compId)||'no competition')}</option>`).join('')}</select>
+    <div class="row end" style="margin-top:12px"><button data-act="askNo">Cancel</button><button class="primary" data-act="tidSwapOk">Replace it</button></div>`)});
+  const x=pick&&S.teams[pick];if(!x)return;const code=+x.gameId;
+  if(!tidSwapCands(t).includes(x)){toast('That place was taken meanwhile: nothing changed','err');rerender();return}
+  await takeSnapshot('Before '+t.name+' replaces '+x.name,true);
+  histLabel(t.name+' replaces '+x.name+' on ID '+code,'Health',()=>{codeRecord('team',x);x.gameId='';x.noCode=true;x.codeSet=true;x.parked=true;saveTeam(x);codeAssign('team',t,code)});
+  let pn='';try{pn=await pcTeamTake(t)}catch(e){console.error(e)}
+  toast(t.name+' now has ID '+code+' of '+compName(t.compId)+'; '+x.name+' is kept in the studio, out of the game'+(pn||''),'ok');rerender()};
+/* ----- Teams with no ID in no league of the game: delete them (the user, 2026-11-29) -----
+   The same delete as on a team's page: asked first, a snapshot, the team with its players, its cup copies and its links. They
+   hold no ID, so no code is freed. */
+const nogList=()=>{const TID=tidPlan();if(!TID.ready)return[];return teamsArr().filter(t=>!t.sameAs&&!t.noCode&&!t.parked&&!+t.gameId&&!teamFileInfo(t)&&!teamLeagueKey(t)&&!TID.get(t.id)&&!clubNoLeague(t))};
+async function nogDrop(L,label){const pl=L.reduce((n,t)=>n+(t.players||[]).length,0);
+  if(!await ask(label,`<ul class="small">${L.slice(0,15).map(t=>`<li><b>${esc(t.name)}</b> · ${esc(compName(t.compId)||'no competition')} · ${hcPl((t.players||[]).length,'player')}</li>`).join('')}${L.length>15?`<li>… and ${L.length-15} more</li>`:''}</ul>${L.length===1?'It is':'They are'} deleted with ${hcPl(pl,'player')} and any cup copies. ${L.length===1?'It holds':'They hold'} no game ID, so no code is freed. A snapshot is taken first so you can restore ${L.length===1?'it':'them'}.`,'Delete '+(L.length===1?'':L.length),true))return;
+  await takeSnapshot('Before deleting '+hcPl(L.length,'team')+' in no league of the game',true);histLabel('Health check: '+hcPl(L.length,'team')+' in no league of the game deleted','Health',()=>nlDrop(L));
+  toast(hcPl(L.length,'team')+' deleted','ok');rerender()}
+ACT.nogDel=async el=>{const t=healthTeam(el);if(!t)return hcGone();await nogDrop([t],'Delete '+t.name+'?')};
+ACT.nogDelAll=async()=>{await fixedReady();const L=nogList();if(!L.length){toast('No team here to delete','ok');return}await nogDrop(L,'Delete '+hcPl(L.length,'team')+' in no league of the game?')};
+ACT.tidSwapOk=el=>{const v=($('#tid-pick')||{}).value;if(!v){toast('Pick a team first','err');return}askAnswer(el,v)};
 ACT.tidUse=async el=>{const t=healthTeam(el);if(!t)return hcGone();await fixedReady();const u=tidPlan().get(t.id);if(!u){toast(compName(t.compId)+' has no free ID for '+t.name+' now: pick one on Game codes','err');rerender();return}
   await takeSnapshot('Before giving ID '+u.code+' to '+t.name,true);const r=await tidApply([{t,code:u.code,key:u.key}]);
   toast(r.n?t.name+' now has ID '+u.code+' of '+compName(t.compId)+', and takes over the players at that ID':'That ID was taken meanwhile: nothing changed',r.n?'ok':'err');rerender()};
@@ -288,6 +332,7 @@ const HC_PROBLEMS=[// [key, level (null: not shown), test]
   ['shareteam','err',HC_IS('Game IDs',/share in-game team ID/)],['wrongleague','warn',HC_IS('Game IDs',/is a code of /)],
   ['',null,HC_IS('Game IDs',/its team file is for game team/)],// the team ID is set on Game codes only, so it can't differ
   ['orphid','warn',HC_IS('Game IDs',/but the team has no game ID of its own/)],
+  ['noplace','note',HC_IS('Game IDs',/every place of .* in the game is held/)],['nolgid','info',HC_IS('Game IDs',/is not filed under a league the game has/)],
   ['noteamid','err',HC_IS('Game IDs',/no in-game team ID/)],['',null,HC_IS('Game IDs',/has no code: it went/)],
   ['mislink','warn',HC_IS('Game IDs',/game ID different than in (his|their) team-file/)],['replaces','note',HC_IS('Game IDs',/replaces the in-game team/)],
   ['noplid','err',HC_IS('Game IDs',/no game ID; team files/)],
@@ -299,7 +344,9 @@ const HC_PROBLEMS=[// [key, level (null: not shown), test]
 // [group, why it matters, [[sub-group, [problem keys and x: sections]]]]
 const HC_LAYOUT=[
   ['Team size','The game allows up to 40 players in a team. A playable team needs 15 or more, and at least one goalkeeper.',[['Too many players',['big']],['Too few players',['none','few']],['Goalkeeper',['gk']]]],
-  ['Game IDs','Every team and player needs an ID the game knows, so its file replaces the right one.',[['Teams',['shareteam','noteamid','wrongleague','replaces']],['Players with no game ID',['noplid']],["Players' ID different than in their team-file",['mislink']],['Players the game has in another team\'s file',['notingame','leftout']],['Different players on one game ID',['sharedid']],['Players with an ID in a team that has none',['orphid']],['Same name',['sameteam','samename']]]],
+  ['Game IDs','Every team and player needs an ID the game knows, so its file replaces the right one.',[// Team IDs, split by the kind of issue (the user, 2026-11-29: "split Team IDs group into multiple groups by the type of issue")
+    ['Teams sharing one ID',['shareteam']],['Teams with no ID',['noteamid']],['Teams with no place left in their league',['noplace']],
+    ['Teams not in any league of the game',['nolgid']],["Teams on another league's ID",['wrongleague']],['Teams replacing a game team',['replaces']],['Players with no game ID',['noplid']],["Players' ID different than in their team-file",['mislink']],['Players the game has in another team\'s file',['notingame','leftout']],['Different players on one game ID',['sharedid']],['Players with an ID in a team that has none',['orphid']],['Same name',['sameteam','samename']]]],
   ['Player details','Problems in the players\' own details.',[['Missing ratings',['unrated']],['Missing details',['gaps']],['Names',['longname']],['Shirt numbers',['numdup']],['Duplicates',['dupent','x:dp']]]],
   ['Team details','Problems in the teams\' own details.',[['Short name',['short']],['Name in the game',['fixedname']],['Competition',['nocomp']],['League',['x:nolg']],['Copies of league teams',['x:cups','x:pool']],['Similarly named teams',['x:simname']]]],
   ['Crests and flags','A team without a crest shows a blank badge in the menus.',[['Crests',['nocrest']],['Flags',['flag']]]],
@@ -316,6 +363,8 @@ const HC_WHY={gk:'One goalkeeper is enough for the game. The fix looks the team 
   numdup:'Each number can be worn by one player per team.',
   dupent:'A team can list each player only once.',
   samename:'Two players of one team with the same name and different game IDs: one player twice, or two different players.',
+  nolgid:'A suggestion: these teams have no ID and are not filed under a league the game has (a cup, a pool, no competition, or a league that is not one of the game\'s), so there is no league they could take an ID from. If you don\'t want them, delete them; otherwise file them under a league of the game on the team page.',
+  noplace:'Information: these teams have no ID, and every place of their league in the game is held. A league has a fixed set of team IDs, so a team joins it only by taking one. "Pick an ID" lists the teams of the league that can give theirs up: the one you pick is kept in the studio with its players, out of the game, and this team takes its ID and the players at it. In a league the game fixes, none can be replaced.',
   noteamid:'A team that never had an ID: no team file can be written for it. Pick one of the available IDs on Game codes. When the team\'s competition is known and has a free ID, "Use available competition ID" gives it one here; the header button does it for every such team.',
   replaces:'A team PES 2021 doesn\'t have was given another team\'s place automatically.',
   wrongleague:'The league a team plays in is its team code and nothing else: every code of the game belongs to one league for good (tested in the game on 22 November 2026, in every league). These teams are filed under one league in the studio but sit on a code of another, so the game lists them in the other league. Give each a free code of its own league on Game codes, where only that league\'s codes are offered; if none is free, a team of that league has to give its code up first. Or file the team under the league its code belongs to.',
@@ -569,11 +618,12 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
     const rfT=new Set(a.filter(i=>i.k==='gaps').map(i=>i.s.id).filter(id=>S.teams[id])).size;// Random fill for every team in the sub-group: the last resort
     const pcN=a.filter(i=>hcActs(i).some(x=>x.a==='pcGive')).length;const pcNone=!pcN&&a.some(i=>(i.k==='notingame'||i.k==='leftout'||i.k==='noplid')&&hcActs(i).some(x=>x.a==='pcRoomOpen'));const pcNoN=pcNone?a.filter(i=>hcActs(i).some(x=>x.a==='pcRoomOpen')).length:0;const shN=a.filter(i=>i.k==='sharedid').length;const pfN=a.filter(i=>hcActs(i).some(x=>x.a==='pfFind'&&x.label!=='Look up again')).length,pfA=pfN?0:a.filter(i=>hcActs(i).some(x=>x.a==='pfFind')).length;
     // the shared-ID fix gives each other player a free ID the game has: with fewer free IDs than players, it says so and offers Make room
-    const tidN=a.some(i=>i.k==='noteamid')?tidPlan().size:0;
+    const tidN=a.some(i=>i.k==='noteamid')?tidPlan().size:0,nogN=a.filter(i=>i.k==='nolgid').length;
     const orL=a.some(i=>i.k==='orphid')?orphIds():[],orN=orL.reduce((n,x)=>n+x.ps.length,0),orF=orN-orL.reduce((n,x)=>n+x.used,0);
     const shNeed=shN?sharedNeed():0,shFree=shN?pcFreeCount():null;
     const msN=a.some(i=>i.k==='mislink')&&pcReady()?mislinkNone(mislinkAll()).length:0,msFree=msN?pcFreeCount():null;// only the players neither is his
     const hb=(shN?idBtn('sharedAll','Allocate free IDs',shNeed,shFree,'Each game ID stays with the player the game has there; every other player takes a free ID the game has.'):'')
+      +(nogN?`<button class="sm danger" data-act="nogDelAll" title="Deletes every team listed here, with its players. Asks first and takes a snapshot.">Delete them all (${nogN})</button>`:'')
       +(tidN?`<button class="sm primary" data-act="tidUseAll" title="Every team here whose competition is known takes one of that competition's free IDs, and takes over the players at that ID. Asks first and takes a snapshot.">Use available competition IDs (${tidN})</button>`:'')
       +(orN?`<button class="sm${orF?' primary':''}" data-act="orphFreeAll" title="Takes the game ID off every player listed here; each keeps his place and details. Only an ID no player of a team in the game uses becomes free: ${orF} of ${orN} here. Asks first and takes a snapshot.">Take the IDs off all (${orN}): frees ${orF||'none'}</button>`:'')
       +(msN?idBtn('mislinkNewAll','Allocate free IDs',msN,msFree,'Every player whose game ID is different than in his team-file lets go of both and takes a free ID the game has. Asks first and takes a snapshot.','sm'):'')

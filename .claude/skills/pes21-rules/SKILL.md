@@ -702,6 +702,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     third team>*, and a row with nothing to go by. When every player has an answer, the header offers **Find their teams
     again (N)** (`ACT.pfFindAgain`) in place of *Find their teams*. The confirmation of *Apply all suggested actions*
     stays open while it runs, its Apply button showing the progress (`ask(…, hold)`, `askDone`).
+  - **The row names the club that is the conflict, never his national team** (2026-11-29, the user, Jonas Wind of
+    SPORTING BRAGA: "international players can be in their league and international squad. what does VFL Wolfsburg
+    have to do with anything?"). His entry was in DENMARK's file and VFL WOLFSBURG's, and the studio's VFL WOLFSBURG
+    squad still listed him; the row named the first file (DENMARK) while its button named Wolfsburg. It now says: the
+    game has him under the ID at <the club that still lists him in the studio, else the club file that holds him>, a
+    player is in one club's squad at a time, and his national team's squad is fine (club and country share one ID).
+    The keep button reads *Keep at <club> (remove from here)*.
   - **For a team added to the project, Move to this team is the suggested action and Apply all runs it** (2026-11-28, the
     user: "when a new team addition created Players the game has in another team's file, make move to this team the
     suggested action included in the apply for all automatically"). A team the option file has no team file of its own
@@ -897,7 +904,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     if it was deleted (`slotComp`). Offered only for a team that can leave its code (not licensed, national or a cup copy)
     and only to leagues with a free code that isn't a licensed team's (`leagueFreeCodes`). Taking a team out of a league is
     not offered either (it stays there in the game); *Move…* is. A team filed elsewhere before this rule is still listed
-    by the health check (*Game IDs → Teams*, Should fix). Details: `docs/DATABASE_RULES.md` §3 "A team code belongs to one league".
+    by the health check (*Game IDs → Team IDs*, Should fix). Details: `docs/DATABASE_RULES.md` §3 "A team code belongs to one league".
   - **The game's team list is PES Master's minus three leagues**: the console game has no J1 League, J2 League or Other
     Teams (Africa); Import Team refused a file on a code of each (tests 62 to 64; the user: "i don't have those
     competitions in the game"). `pes21Teams` drops them (`PES21_NOT_IN_GAME`), so their codes are never shown or
@@ -1179,9 +1186,26 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   gave up; *Where do the new clubs go in the game?* selects for each club the league it came with (filed under), else
   the one competition this apply added, else the league of the code its file or source says, and that code when it is
   free there. *Where:* `codeCame`, `codeSuggest`, `compAddAsk`, `teamPlaceAsk`, `tpPick`.
+- **Team IDs is six sub-headings, one per kind of issue** (2026-11-29, the user: "split Team IDs group into multiple groups
+  by the type of issue", the titles agreed first): *Teams sharing one ID* (Must fix), *Teams with no ID* (Must fix; with
+  *Use available competition ID* when the league has a free one), *Teams with no place left in their league*
+  (Information; *Pick an ID* replaces a team of the league), **Teams not in any league of the game** (Suggestion: no ID
+  and not filed under a league the game has, so no league to take one from; **Delete** per team and **Delete them all**,
+  asked first with a snapshot; a team listed under *Teams without a league* is left to that section), *Teams on another
+  league's ID* (Should fix) and *Teams replacing a game team* (Information). *Where:* `HC_LAYOUT`, `HC_PROBLEMS`,
+  `nogList`, `ACT.nogDel`, `ACT.nogDelAll`.
+- **A team with no ID whose league is full is Information, and Pick an ID replaces a team of that league** (2026-11-29, the
+  user: "teams group: rename it to Team IDs. for teams with no place left in their league, Pick an ID must offer to
+  replace this team with one that already has an ID in the same league. This issue should be tagged as information").
+  Game IDs → **Team IDs** (was *Teams*). The row says every place of the league is held and how many of its teams can be
+  replaced; **Pick an ID** lists them (holding an ID of that league, not a cup copy, not kept out of the game, not a team
+  the game keeps under its own name; those filed under another competition first). The one picked is kept in the studio
+  with its players, out of the game (`noCode`, `parked`, its ID in the code book), and this team takes its ID and the
+  players at it, after a snapshot. In a league PES fixes nothing can be replaced and the row and popup say so. *Where:*
+  `tidSwapCands`, `ACT.tidSwap`, `ACT.tidSwapOk`, the `noplace` row.
 - **A team with no ID in a known competition can use one of the competition's free IDs from the health check** (2026-11-28,
   the user: "add use available competition IDs for all and for each ... for the teams that competition of is known").
-  Health check → Game IDs → Teams: a team with no ID that is filed under a league the game has gets **Use available
+  Health check → Game IDs → Team IDs: a team with no ID that is filed under a league the game has gets **Use available
   competition ID (N)** as its first fix, and the header **Use available competition IDs (N)** does every such team (asked
   first). Each team gets its own ID, the suggested one first (`codeSuggest`); a league with fewer free IDs than teams
   serves them in name order and the others' rows say none is left. It is the Game codes allocation: a snapshot, the code

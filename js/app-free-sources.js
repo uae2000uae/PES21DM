@@ -211,7 +211,15 @@ function playerGaps(p){const g=[];if(!p.age)g.push('age');if(!p.height)g.push('h
     const tpl=S.teds[t.id];
     // a team whose competition is known is offered one of that competition's free IDs straight away (tidPlan)
     if(!+t.gameId&&!teamFileInfo(t)){const u=TID.get(t.id),lk=typeof teamLeagueKey==='function'?teamLeagueKey(t):'';
-      add('warn','Game IDs',`${t.name} has no in-game team ID, so no team file can be written${u?'. '+compName(t.compId)+' has a free ID for it: '+u.code:lk&&TID.ready?'. '+compName(t.compId)+' has no free ID left':''}`,
+      // every place of its league is held (the user, 2026-11-29): Information, and Pick an ID offers to replace a team of the league
+      if(!u&&lk&&TID.ready){const n=tidSwapCands(t).length;
+        add('note','Game IDs',`${t.name} has no in-game team ID: every place of ${compName(t.compId)} in the game is held${n?'. Pick an ID to replace one of its '+n+' team'+(n===1?'':'s')+' that can be replaced':', and the game keeps every team of it under its own name, so none can be replaced'}`,
+          [{a:'tidSwap',id:t.id,label:'Pick an ID'},{a:'openImport',id:t.id,label:'Import its .ted'}])}
+      // not filed under any league the game has (the user, 2026-11-29: "can have another group as suggestion, and offer to delete
+      // them"): a Suggestion, with Delete. A team listed under Teams without a league is left to that section (Put in league first).
+      else if(!u&&!lk&&TID.ready){if(!(typeof clubNoLeague==='function'&&clubNoLeague(t)))add('info','Game IDs',`${t.name} has no in-game team ID and is not filed under a league the game has (${compName(t.compId)||'no competition'}), so it has no league to take one from`,
+          [{a:'nogDel',id:t.id,label:'Delete'},{a:'openTeam',id:t.id,label:'Open'}])}
+      else add('warn','Game IDs',`${t.name} has no in-game team ID, so no team file can be written${u?'. '+compName(t.compId)+' has a free ID for it: '+u.code:''}`,
         [u&&{a:'tidUse',id:t.id,label:'Use available competition ID ('+u.code+')'},{a:'hcCodes',id:t.id,label:'Pick an ID'},{a:'openImport',id:t.id,label:'Import its .ted'}])}
     if(+t.gameId)(byGid.get(+t.gameId)||byGid.set(+t.gameId,[]).get(+t.gameId)).push(t);
     if(tpl&&tpl.generated&&tpl.replaces)add('info','Game IDs',`${t.name} replaces the in-game team ${tpl.replaces} (ID ${tpl.tedTeamId}), assigned automatically because PES 2021 doesn't have it`,[{a:'hcCodes',id:t.id,label:'Game codes'}]);
