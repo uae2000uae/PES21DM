@@ -54,16 +54,18 @@ batch by batch". **Not run yet.**
   Batch 3: Import Images, Team Emblems. Batches 7 to 9: Import Competition. Batches 11 and 12 put back every team and
   competition touched (`b11_zzz_` files are clubs whose players a test file lists; they are read last).
 - Question 32 is on LaLiga Hypermotion (80) and the Roshn Saudi League slot (52) only, one field per batch.
-- Question 15 is the user's design of 24 November (tests 88 to 115, 366 files), rebuilt on what the game holds now so that
-  importing them changes no squad.
+- Question 15 is the user's design of 24 November (tests 88 to 115), rebuilt on what the game holds now: 361 files. Five
+  teams are left out because their own files list players other clubs hold now and would take them (AREMA FC 200, PERSITA
+  TANGERANG 2401, GARUDAYAKSA FC 2406, PSIM YOGYAKARTA 2408, MALUT UNITED FC 2697).
+- The three `q25a` files (Man City, Villarreal, Feyenoord as the game has them) are in batch 6, away from the national
+  teams of batch 1, which list the same players.
+- Question 13c also has the KONAMI League (code 99, slot 86, from the game's own export), standing for the game's own
+  leagues: none of those has a file to start from. Question 28 also has another club's squad on THE LEGENDS' code (batch 4).
 
 | Batch | File | Question | What the file is |
 |---|---|---|---|
-| 1 | `b01_q25a_173_man_city.ted` | 25 | MANCHESTER CITY as the game was given it on 29 November, unchanged: 27 players, every place has a record and is in the squad list |
-| 1 | `b01_q25a_267_villarreal.ted` | 25 | VILLARREAL CF as the game was given it on 29 November, unchanged: 23 players, every place has a record and is in the squad list |
-| 1 | `b01_q25a_117_feyenoord.ted` | 25 | FEYENOORD as the game was given it on 29 November, unchanged: 26 players, every place has a record and is in the squad list |
-| 1 | `b01_q25b_351_two_new.ted` | 25 | SPARTA ROTTERDAM + 2 players on IDs no file has ever used: T25B BIT31 (2147537060) and T25B BIT30 (1073932148) |
-| 1 | `b01_q25b_250_ranges.ted` | 25 | TWENTE + 4 new players, one per ID range: T25C BIT30 (1073932149), T25C BIT31 (2147537061), T25C RANGE01 (16971777), T25C PLAIN (1058986) |
+| 1 | `b01_q25b_351_two_new.ted` | 25 | SPARTA ROTTERDAM + 2 players on IDs no file has ever used: T25B BIT31 (2147545253) and T25B BIT30 (1073940351) |
+| 1 | `b01_q25b_250_ranges.ted` | 25 | TWENTE + 4 new players, one per ID range: T25C BIT30 (1073940352), T25C BIT31 (2147545254), T25C RANGE01 (16971776), T25C PLAIN (1067986) |
 | 1 | `b01_q25b_349_ten_new.ted` | 25 | HERACLES + 10 new players at once (T25D NEW 01 to 10) |
 | 1 | `b01_q25e_4038_taken_id.ted` | 25 | PEÑAROL + a different man, T25E TAKEN ID, written on the ID of E. BENÍTEZ (58152) of GUARANÍ |
 | 1 | `b01_q02_4044_two_clubs.ted` | 2 | LDU QUITO + J. VARGAS (55739), a player DELFIN's file also lists, with his own record unchanged |
@@ -88,12 +90,17 @@ batch by batch". **Not run yet.**
 | 3 | `b03 image/T07 NEW CREST.png` | 7 | A green crest reading T07, for BOTAFOGO SP |
 | 4 | `b04_q30_9_carrasco.ted` | 30 | BELGIUM as in batch 1, plus Y. CARRASCO on his own ID 57213, which no team file of the option file holds (record from the Roshn package) |
 | 4 | `b04_q30_19_frankowski.ted` | 30 | POLAND as in batch 1, plus P. FRANKOWSKI on his own ID 123147, which no team file of the option file holds |
+| 4 | `b04_q28_2703_other_squad.ted` | 28 | THE LEGENDS' code (2703) carrying another club's squad: NACIONAL's players, numbers, squad list and tactics, under the name T28 NACIONAL SQUAD; crest and kits stay THE LEGENDS' |
 | 5 | `b05_q08_4034_info_OFF.ted` | 8 | CARACAS as a team-info file: renamed T08 CARACAS, no players in the file. Import with Apply player and squad data OFF |
 | 6 | `b06_q08_4034_info_ON.ted` | 8 | CARACAS as a team-info file: renamed T08 CARACAS, no players in the file. Import with Apply player and squad data ON |
+| 6 | `b06_q25a_173_man_city.ted` | 25 | MANCHESTER CITY as the game was given it on 29 November, unchanged: 27 players, every place has a record and is in the squad list |
+| 6 | `b06_q25a_267_villarreal.ted` | 25 | VILLARREAL CF as the game was given it on 29 November, unchanged: 23 players, every place has a record and is in the squad list |
+| 6 | `b06_q25a_117_feyenoord.ted` | 25 | FEYENOORD as the game was given it on 29 November, unchanged: 26 players, every place has a record and is in the squad list |
 | 7 | `b07_q13_a_own_pair.ced` | 13 | Sky Bet Championship (code 79, slot 66) titled T13A ONE |
 | 7 | `b07_q13_c_konami_cup.ced` | 13 | The game's own KONAMI Cup (code 47, slot 37; no file in the option file), from the game's own export: title T13C KONAMI CUP and the Emirates FA Cup logo |
 | 7 | `b07_q13_d_cup_slot.ced` | 13 | The cup Coupe de France (code 26, slot 18) given the league title "T13D Bundesliga" |
 | 7 | `b07_q13_d_league_slot.ced` | 13 | The league Bundesliga (code 50, slot 39) given the cup title "T13D Coupe de France" |
+| 7 | `b07_q13_c_konami_league.ced` | 13 | The game's own KONAMI League (code 99, slot 86), from the game's own export: title T13C KONAMI LEAGUE and the Premier League logo. It stands for the game's own leagues (Eredivisie and the others have no file to start from) |
 | 7 | `b07_q32a_b108.ced` | 32 | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 108-109 from 22 to 952 |
 | 7 | `b07_q32d_b840.ced` | 32 | Roshn Saudi League (code 52): tag in front of the title, and byte 840 from 7 to 1 |
 | 8 | `b08_q13_a_other_code.ced` | 13 | The same slot 66 (Sky Bet Championship), the same file, with only the code changed to ANOTHER one, 83 (Sky Bet Playoffs's), titled T13A TWO |
@@ -128,7 +135,7 @@ batch by batch". **Not run yet.**
 | 10 | `b10_t112_… (19 files)` | 15 | Ladbrokes Premiership (12 teams in the game): the own files of 19 other existing teams, unchanged, each on its own code: AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI, SHARJAH … |
 | 10 | `b10_t113_… (21 files)` | 15 | Raiffeisen Super League (10 teams in the game): the own files of 21 other existing teams, unchanged, each on its own code: AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI, SHARJAH … |
 | 10 | `b10_t114_… (29 files)` | 15 | Other Asian teams (2 teams in the game): the own files of 29 other existing teams, unchanged, each on its own code: AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI, SHARJAH … |
-| 10 | `b10_t115_… (17 files)` | 15 | ADNOC Pro League (14 teams in the game): the own files of 17 other existing teams, unchanged, each on its own code: ADHYAKSA F.C. BANTEN, AREMA FC, BALI UNITED, BHAYANGKARA LAMPUNG FC … |
+| 10 | `b10_t115_… (12 files)` | 15 | ADNOC Pro League (14 teams in the game): the own files of 12 other existing teams, unchanged, each on its own code: ADHYAKSA F.C. BANTEN, BALI UNITED, BHAYANGKARA LAMPUNG FC, BORNEO FC … |
 
 ---
 
@@ -452,6 +459,8 @@ For reference, so they are not tested again. All from the user's PS5 tests with 
 
 ## 25. Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID?
 
+*Files for this question: the test run of 30 November 2026 above. Folders named further down in this section were built on the coded package's image names and are not to be used.*
+
 **Why it matters.** The user's photos of 24 November show "---" rows, and players missing, in teams whose team files are
 complete: every place has a player record and every place is in the squad list. Man City's file has 27 players, and the game
 shows 24 rows with three "---": missing are E. Anderson (140816), Nico González (2147483759), A. Khusanov (2147483758),
@@ -594,6 +603,8 @@ comparison only; nothing in the studio rests on them.
 
 ## 30. Does a national team show a player added from his club's record, and a player whose record no file had?
 
+*Files for this question: the test run of 30 November 2026 above. Folders named further down in this section were built on the coded package's image names and are not to be used.*
+
 **Why it matters.** The option file's ITALY, GERMANY, POLAND, BELGIUM and PSIM YOGYAKARTA files list squad places whose
 player has no record in the file: the game shows them as empty "---" rows. The user (25 November 2026): "the empty places
 are actually players in the game but do not show on the team list. removing the line was a last resort." Health check →
@@ -627,6 +638,8 @@ no game file has* is on, and it is not known whether the game then shows him.
 ---
 
 ## 32. What do the other fields of a competition file do (bytes 106 to 113 and 840)?
+
+*Files for this question: the test run of 30 November 2026 above. Folders named further down in this section were built on the coded package's image names and are not to be used.*
 
 **Why it matters.** The rule book says a competition file differs from the game's own file for its slot only in the name
 (114) and the logo (804), and the studio writes nothing else. A downloaded league that works in the game (2026-11-26,
