@@ -53,6 +53,7 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 29 | Which image does a team's crest show: the crest number in the file, or the image name? | Open (it came from the withdrawn results of tests 81, 83, 84: check it when those are run again) |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Open (the files are ready: `D:\PES21-local-test\final-exports\WEPES_coded_changes_2026-11-25_1458`) |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
+| 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Open (files ready: `D:\PES21-local-test\final-exports\game-test-34`) |
 
 ---
 
@@ -1292,5 +1293,49 @@ colour, the shorts colour and the collar.
 | One byte changes with the collar, three with each colour | The header's layout is known: the studio writes the codes with the kit. |
 | Bytes change outside the kit header | The settings are kept elsewhere in the file: find them before writing anything. |
 | Nothing changes in the file | The game keeps them outside the team file: the codes stay values to set by hand. |
+
+**Result:**
+
+---
+
+## 34. Why were 40 team files refused with "the team to import data to does not exist"? Is it the crest number 0?
+
+**Why it matters.** The first install of 29 November 2026 (export `WEPES_full` of 21:18, from the online project) had 40
+of 632 team files refused with "This data cannot be imported. Either the team to import data to does not exist, or
+editing the team is prohibited", on codes the game has: FC St. Pauli on 199, A.C. Cesena on 187, the 10 UAE clubs on
+the MLS codes, 16 Saudi clubs on the PAS codes, CD Tenerife, QPR, Cúcuta Deportivo and others. Read from the files
+(not the game), all 40 and none of the 584 accepted files have:
+- crest number 0 (team block +8, bytes 88-89);
+- where the option file's own file for that code has a real crest number (199: 54, 187: 135);
+- and the code's own crest image name (199 names `RBSLOGPesuni.png`, Salzburg's crest).
+
+Accepted files with crest number 0 either had 0 in the option file too (379, 1944) or name a crest image the game did
+not have (Fortaleza CEIF on 2652 names `E0027.png`). The crest number 0 is written on purpose by the "PES default
+images" wrapper around `TED.build` (`js/app-boot.js`): when a slot the template left to the game (0xFFFF) gets an
+image, the number becomes 0, "the game sets its own on import". So the belief is: the game sets its own number for a
+new image name, but refuses a file that points a name it already has under another number at 0. Ruled out from the
+files: code not in the game, team code differing between bytes 80 and 756, squad gaps and the order table, a manager
+another team holds, a missing manager photo, the import order.
+*Depends on it:* the "PES default images" wrapper (`js/app-boot.js`), `ofPlan`'s image names for a club that takes over
+a code (`codeImgName`, the rule book's "A new or updated image goes in only under a file name the game already has"),
+question 29.
+
+**Test** (files in `D:\PES21-local-test\final-exports\game-test-34`, made from the export the game refused, one field
+changed per file; *Apply player and squad data* on)
+1. `t34a_199_as_exported.ted`: FC St. Pauli on 199 exactly as refused on 29 November (crest number 0, crest
+   `RBSLOGPesuni.png`). Import it alone.
+2. `t34b_199_crest54.ted`: the same file with only the crest number set to 54, the option file's number for 199.
+   Import it alone.
+3. `t34c_187_newname.ted` with `E9034.png` beside it: A.C. Cesena on 187 as refused, with only the crest image name
+   changed to the new name `E9034.png` (the same picture); crest number still 0. Import it alone.
+4. After each: accepted or refused (the exact message), and the team's name and crest in Edit.
+5. Restore: `zz_restore_199.ted` and `zz_restore_187.ted` are the option file's own files for those codes.
+
+| The game shows | What it means for the app |
+|---|---|
+| a refused, b accepted | The crest number is the cause. A team that uses a code's own crest name keeps that code's crest number from the option file's file (and the stadium number likewise); 0 only for a new image name. The export check flags crest number 0 with a name the baseline has under another number as Must fix. |
+| a refused, b refused, c accepted | The number alone is not enough: the name the game already has is the problem. A team taking over a code gets new image names for the slots it changes, against the rule book's "write its images under the names the game has for that code". |
+| a, b and c refused | Neither: something else in the template files. Next test: the same squad on the option file's own file for 199 instead of the Sharjah template. |
+| a accepted | The refusal on 29 November depended on what was in the game at the time (order or state), not on the file: test the whole set again. |
 
 **Result:**
