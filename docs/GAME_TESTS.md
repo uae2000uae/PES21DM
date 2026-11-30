@@ -53,7 +53,9 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 29 | Which image does a team's crest show: the crest number in the file, or the image name? | Open (it came from the withdrawn results of tests 81, 83, 84: check it when those are run again) |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Open (the files are ready: `D:\PES21-local-test\final-exports\WEPES_coded_changes_2026-11-25_1458`) |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
-| 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Open (files ready: `D:\PES21-local-test\final-exports\game-test-34`) |
+| 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-11-30`) |
+| 35 | Are the option file's created players (bit-31 IDs) other people on this console? (Messi at Galatasaray, Shakhtar and Young Boys refused) | Open (looked up in Edit, no import) |
+| 36 | Which of the Roshn package's player IDs does the game refuse? (6 Saudi files refused on 29 November) | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-11-30`) |
 
 ---
 
@@ -1320,7 +1322,7 @@ another team holds, a missing manager photo, the import order.
 a code (`codeImgName`, the rule book's "A new or updated image goes in only under a file name the game already has"),
 question 29.
 
-**Test** (files in `D:\PES21-local-test\final-exports\game-test-34`, made from the export the game refused, one field
+**Test** (files in `D:\PES21-local-test\final-exports\game-tests-2026-11-30`, made from the export the game refused, one field
 changed per file; *Apply player and squad data* on)
 1. `t34a_199_as_exported.ted`: FC St. Pauli on 199 exactly as refused on 29 November (crest number 0, crest
    `RBSLOGPesuni.png`). Import it alone.
@@ -1337,5 +1339,68 @@ changed per file; *Apply player and squad data* on)
 | a refused, b refused, c accepted | The number alone is not enough: the name the game already has is the problem. A team taking over a code gets new image names for the slots it changes, against the rule book's "write its images under the names the game has for that code". |
 | a, b and c refused | Neither: something else in the template files. Next test: the same squad on the option file's own file for 199 instead of the Sharjah template. |
 | a accepted | The refusal on 29 November depended on what was in the game at the time (order or state), not on the file: test the whole set again. |
+
+**Result:**
+
+---
+
+## 35. Are the option file's created players (bit-31 IDs) other people on this console?
+
+**Why it matters.** The option file's maker created players in his own game; their IDs are 2147483648 + a running
+number (bit 31): Shakhtar's are #65 to #77, Young Boys' #50 to #58, Galatasaray's #58 to #63, PSV's #25 and #26, The
+Icons' Messi #4 and Xabi Alonso #42. After the first install of 29 November 2026 the photos show players who are in no
+such file at those teams: L. Messi and Xabi Alonso at Galatasaray, Xabi Alonso at PSV, Ferran Jutglà, O. Höjlund and
+A. Dithmer at Antwerp (Höjlund and Dithmer at Olympique Marseille too), and "---" rows where created players should be
+(Man City's Khusanov and Nico González). Shakhtar (13 of 22 created) and Young Boys (9 of 19) were refused with "the
+number of players is less than the minimum required". The belief: a bit-31 ID is the n-th player created on the
+console that imports the file, so the option file's created players are whoever this console created n-th, or nobody.
+Bit-30 IDs (Vissel Kobe's 21, imported fine) are another range. Separately, four back-up goalkeepers and E. Anderson,
+whose entries are normal (their own ID, only in their own team's file, listed in the order table), don't show at their
+team: J. Trafford, M. Bettinelli (Man City), Á. Pécsi (Liverpool), T. McGill (Brighton).
+*Depends on it:* `isEditId`, question 25, the export's handling of created IDs, the health check's "Players on IDs the
+option file created".
+
+**Test** (in Edit → Players, nothing imported): search each name and write down every team it is in, or "not found".
+1. L. Messi, Xabi Alonso, O. Höjlund, A. Dithmer, Ferran Jutglà (shown at clubs whose files don't list them).
+2. D. Sikan and Pedrinho (Shakhtar's created players), N. Schiks (PSV), E. Jelert (Galatasaray), A. Khusanov (Man City).
+3. J. Trafford, M. Bettinelli, Á. Pécsi, T. McGill.
+4. If Edit lists created players anywhere, how many there are.
+
+| The game shows | What it means for the app |
+|---|---|
+| Messi and the others are this console's own created players, in no team or in another; Sikan, Schiks, Jelert, Khusanov not found | Bit-31 IDs are per console: the studio treats them as IDs the game doesn't have (left out of exports like any unknown ID, listed by the health check), and the option file's own files that rest on them (Shakhtar, Young Boys) need their players on real IDs |
+| Sikan, Schiks and the others found at their teams | Created players did come across: the "---" rows have another cause |
+| The goalkeepers are at another team | Something moved them after this file; find which file lists them |
+| The goalkeepers are not found | The game dropped them on import: a squad limit or a field in their entries to compare |
+
+**Result:**
+
+---
+
+## 36. Which of the Roshn package's player IDs does the game refuse?
+
+**Why it matters.** On 29 November six Saudi files were refused with "This Data includes players who cannot be
+imported": AL AHLI SAUDI 66885, AL HILAL 67025, AL NASSR 68113, AL ETTIFAQ 2409, AL FAYHA 2691, AL ITTIHAD 2407. Every
+player ID in them that the option file doesn't have comes from the Roshn Saudi League package (imported into the game
+on top of WEPES before). The two Saudi files that went through (AL FATEH 2402, AL TAAWOUN 68116) have at most one
+8-digit ID (10,000,000 or more, the size of eFootball's IDs); the six refused have 2 to 7 each. The belief: the game
+has no player under those 8-digit IDs. AL FATEH's one 8-digit player (Ali Al-Hassan, 50476971) went through, so it is
+only a belief.
+*Depends on it:* reading a source package's team files as game files (`ofSources`, `pcFileList`), the lock on new IDs.
+
+**Test** (files in `D:\PES21-local-test\final-exports\game-tests-2026-11-30`, *Apply player and squad data* on, one
+file at a time; the same AL ETTIFAQ file, only players taken out)
+1. `t36a_2409_as_exported.ted`: as refused on 29 November (34 players).
+2. `t36b_2409_no_8digit_ids.ted`: without its 5 players on 8-digit IDs (29 players).
+3. `t36c_2409_no_unknown_ids.ted`: without all 12 players on IDs the option file doesn't have (22 players).
+4. Restore: `zz_restore_2409.ted` (the Roshn package's own AL ETTIFAQ, which the game had) and `zz_restore_5174.ted`
+   (the option file's AL ETTIFAQ of Other Teams (Asia), which b and c take 7 players from).
+
+| The game shows | What it means for the app |
+|---|---|
+| a refused, b accepted | 8-digit IDs are the cause: they are not the game's. The studio never writes a player under an ID of 10,000,000 or more, and a source package's players on such IDs count as players no game file has |
+| a and b refused, c accepted | Other Roshn IDs are refused too: a source package's IDs count as the game's only once a file of it was accepted in the game |
+| all refused | Not the IDs: compare the files again |
+| a accepted | The refusal depended on the game's state at the time: test the six files again |
 
 **Result:**

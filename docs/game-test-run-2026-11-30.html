@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game tests 34 to 36</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a test sheet, plain and exact, filled in beside the console.
+   IDEA: a printed results card from a lab: one row per file or look-up, a box to fill.
+   PICTURE: the sheet itself, in the order the console run goes: look up, import, restore.
+   COLOUR and TYPE: white, emerald band and section marks, pale pink for rows still empty; Schibsted Grotesk.
+   LAYOUT: one column, the question at the head of each part, rows that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--mut:light-dark(#4d5a54,#9fb5aa);--line:light-dark(#d9e2dd,#1d3a2d);--em:#00a86b;--emd:light-dark(#007a4e,#3fd39a);--pink:light-dark(#ffd6e0,#4a2430);--card:light-dark(#f6faf8,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.wrap{max-width:1000px;margin:0 auto}.band+.band{border-top:1px solid var(--line)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:800}
+.lead{max-width:72ch;margin:0}.top{background:var(--em);color:#fff}.top .lead{color:#eafff5}
+.status{display:inline-block;margin-top:14px;font-size:14px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px}
+.q{border-left:6px solid var(--em);background:var(--card);padding:12px 16px;margin:0 0 14px;font-weight:600}
+ul.set{margin:0 0 14px;padding-left:22px;max-width:75ch}
+.prog{font-size:14px;color:var(--emd);font-weight:600;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 6px;border-bottom:2px solid var(--line)}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.sub{display:block;font-size:13px;color:var(--mut)}code{font-size:13px;overflow-wrap:anywhere}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{font:inherit;font-size:14px;min-height:40px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--emd);border-color:var(--emd);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:40px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+tr.empty td:first-child{box-shadow:inset 4px 0 var(--pink)}
+.note{font-size:14px;color:var(--mut);margin-top:10px;max-width:75ch}
+.copy{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--emd);color:#fff;cursor:pointer}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band top"><div class="wrap">
+<h1>Game test run: why files of the 29 November install were refused</h1>
+<p class="lead">Three questions from the first install of 29 November. Do the parts in order: the look-ups first, because the imports in parts 2 and 3 move players. Answers are saved as you go and I read them from here.</p>
+<span class="status" id="st">Connecting…</span>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Before you start</h2>
+<ul class="set">
+<li>Copy the folder <code>D:\PES21-local-test\final-exports\game-tests-2026-11-30</code> to the USB drive.</li>
+<li>Import: Edit → Data Management → Import/Export → Import Team, <b>Apply player and squad data on</b>. Tick <b>one file at a time</b>.</li>
+<li>Don't press <i>PES imported it: make it the baseline</i> in the studio for any of this.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Part 1 · Question 35: are the option file's created players other people on this console?</h2>
+<p class="q">Nothing to import. In Edit → Players, search each name and write every team he is in, or press Not found.</p>
+<p class="prog" id="p35"></p>
+<table class="stack"><thead><tr><th>Player</th><th>Why we look</th><th>Team(s) in Edit</th></tr></thead><tbody id="t35"></tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Part 2 · Question 34: is the crest number 0 the cause of "the team does not exist"?</h2>
+<p class="q">Import each file alone, in this order. Write down accepted or refused, the message, and what Edit shows for the team.</p>
+<p class="prog" id="p34"></p>
+<table class="stack"><thead><tr><th>File</th><th>What changed</th><th>I expect</th><th>Result</th></tr></thead><tbody id="t34"></tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Part 3 · Question 36: which Roshn player IDs does the game refuse?</h2>
+<p class="q">The same AL ETTIFAQ file (code 2409) three times, with players taken out. Import each alone, in this order.</p>
+<p class="prog" id="p36"></p>
+<table class="stack"><thead><tr><th>File</th><th>What changed</th><th>I expect</th><th>Result</th></tr></thead><tbody id="t36"></tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Part 4 · Put the game back</h2>
+<p class="q">Import these last, one at a time: the files the game had before the tests.</p>
+<table class="stack"><thead><tr><th>File</th><th>Puts back</th><th>Done</th></tr></thead><tbody id="tz"></tbody></table>
+<p class="note">Anything else you noticed (a photo you took, a second message, a team that changed elsewhere):</p>
+<input type="text" id="free" aria-label="Anything else you noticed">
+<p style="margin-top:18px"><button class="copy" id="cp" type="button">Copy all results as text</button> <span class="sub" id="cpm" style="display:inline"></span></p>
+</div></section>
+
+<script>
+{
+const P35=[
+['messi','L. Messi','Shown at Galatasaray; in no Galatasaray file. Option file: The Icons, created #4'],
+['xabi','Xabi Alonso','Shown at Galatasaray and PSV. Option file: The Icons, created #42'],
+['hojlund','O. Höjlund','Shown at Antwerp and Olympique Marseille'],
+['dithmer','A. Dithmer','Shown at Antwerp and Olympique Marseille'],
+['jutgla','Ferran Jutglà','Shown at Antwerp; in no Antwerp file'],
+['sikan','D. Sikan','Shakhtar Donetsk, created #65 (file refused: fewer than the minimum)'],
+['pedrinho','Pedrinho','Shakhtar Donetsk, created #67'],
+['schiks','N. Schiks','PSV, created #25'],
+['jelert','E. Jelert','Galatasaray, created #58'],
+['khusanov','A. Khusanov','Manchester City, created #110 (a "---" row there)'],
+['trafford','J. Trafford','Manchester City goalkeeper, normal ID; not shown at Man City'],
+['bettinelli','M. Bettinelli','Manchester City goalkeeper, normal ID; not shown'],
+['pecsi','Á. Pécsi','Liverpool goalkeeper, normal ID; not shown'],
+['mcgill','T. McGill','Brighton goalkeeper, normal ID; not shown'],
+['created','Created players in all','If Edit shows a list or count of created players: how many']];
+const P34=[
+['t34a','t34a_199_as_exported.ted','FC St. Pauli on code 199, exactly as refused on 29 November','Refused, "the team to import data to does not exist". RB SALZBURG stays'],
+['t34b','t34b_199_crest54.ted','Same file, only the crest number: 0 → 54 (the option file\'s number for 199)','Accepted: FC St. Pauli with its players'],
+['t34c','t34c_187_newname.ted (with E9034.png beside it)','A.C. Cesena on 187; only the crest picture\'s name changed to a new one; crest number still 0','Accepted: A.C. Cesena with its crest']];
+const P36=[
+['t36a','t36a_2409_as_exported.ted','AL ETTIFAQ as refused on 29 November, 34 players','Refused, "includes players who cannot be imported"'],
+['t36b','t36b_2409_no_8digit_ids.ted','Without its 5 players on 8-digit IDs: 29 players','Accepted'],
+['t36c','t36c_2409_no_unknown_ids.ted','Without all 12 players on IDs the option file doesn\'t have: 22 players','Accepted']];
+const PZ=[
+['z199','zz_restore_199.ted','RB SALZBURG on 199'],['z187','zz_restore_187.ted','COMO 1907 on 187'],
+['z2409','zz_restore_2409.ted','The Roshn package\'s AL ETTIFAQ on 2409'],['z5174','zz_restore_5174.ted','AL ETTIFAQ of Other Teams (Asia), 5174']];
+const MSG=['does not exist / editing prohibited','players who cannot be imported','fewer than the minimum'];
+const S={};let db=null;const st=document.getElementById('st');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const seg=(id,k,opts)=>`<div class="seg">${opts.map(o=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
+const inp=(id,k,label)=>`<input type="text" data-id="${id}" data-k="${k}" aria-label="${esc(label)}" placeholder="${esc(label)}">`;
+document.getElementById('t35').innerHTML=P35.map(([id,n,w])=>`<tr id="r-${id}"><td><b>${esc(n)}</b></td><td>${esc(w)}</td><td>${id==='created'?'':seg(id,'nf',['Not found'])}${inp(id,'team',id==='created'?'How many, or "no list"':'Team(s), e.g. Galatasaray, free agent')}</td></tr>`).join('');
+const imp=(a)=>a.map(([id,f,c,e])=>`<tr id="r-${id}"><td><code>${esc(f)}</code></td><td>${esc(c)}</td><td>${esc(e)}</td><td>${seg(id,'res',['Accepted','Refused'])}${seg(id,'msg',MSG)}${inp(id,'note','Other message, and what Edit shows (name, crest, players)')}</td></tr>`).join('');
+document.getElementById('t34').innerHTML=imp(P34);document.getElementById('t36').innerHTML=imp(P36);
+document.getElementById('tz').innerHTML=PZ.map(([id,f,w])=>`<tr id="r-${id}"><td><code>${esc(f)}</code></td><td>${esc(w)}</td><td>${seg(id,'res',['Done','Refused'])}</td></tr>`).join('');
+const filled=id=>{const x=S[id]||{};return !!(x.nf||x.team||x.res)};
+function paint(){
+  document.querySelectorAll('.seg button').forEach(b=>{const x=S[b.dataset.id]||{};b.setAttribute('aria-pressed',String(x[b.dataset.k]===b.dataset.v))});
+  document.querySelectorAll('input[data-id]').forEach(i=>{if(document.activeElement!==i)i.value=(S[i.dataset.id]||{})[i.dataset.k]||''});
+  const fr=document.getElementById('free');if(document.activeElement!==fr)fr.value=(S.free||{}).note||'';
+  [['p35',P35],['p34',P34],['p36',P36]].forEach(([p,a])=>{const n=a.filter(r=>filled(r[0])).length;document.getElementById(p).textContent=n+' of '+a.length+' filled in'});
+  [...P35,...P34,...P36,...PZ].forEach(r=>{const tr=document.getElementById('r-'+r[0]);if(tr)tr.classList.toggle('empty',!filled(r[0]))})}
+const timers={};
+function save(id){if(!db)return;clearTimeout(timers[id]);timers[id]=setTimeout(()=>{db.collection('results').doc(id).set(Object.assign({},S[id],{at:Date.now()})).catch(e=>{st.textContent='Not saved: '+(e&&e.message||e)})},500)}
+function put(id,k,v){S[id]=Object.assign({},S[id],{[k]:v});paint();save(id)}
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const x=S[b.dataset.id]||{};put(b.dataset.id,b.dataset.k,x[b.dataset.k]===b.dataset.v?'':b.dataset.v)});
+document.addEventListener('input',e=>{const i=e.target;if(i.id==='free')return put('free','note',i.value);if(i.dataset.id)put(i.dataset.id,i.dataset.k,i.value)});
+function asText(){const L=['Game tests 34 to 36, results'];
+  L.push('','Question 35 (look-ups):');P35.forEach(([id,n])=>{const x=S[id]||{};L.push(`- ${n}: ${x.nf?'not found':''}${x.nf&&x.team?'; ':''}${x.team||''}`)});
+  [['Question 34',P34],['Question 36',P36]].forEach(([h,a])=>{L.push('',h+':');a.forEach(([id,f])=>{const x=S[id]||{};L.push(`- ${f}: ${x.res||'?'}${x.msg?'; '+x.msg:''}${x.note?'; '+x.note:''}`)})});
+  L.push('','Restore:');PZ.forEach(([id,f])=>L.push(`- ${f}: ${(S[id]||{}).res||'?'}`));
+  if((S.free||{}).note)L.push('','Also: '+S.free.note);return L.join('\n')}
+document.getElementById('cp').addEventListener('click',async()=>{const m=document.getElementById('cpm');try{await navigator.clipboard.writeText(asText());m.textContent='Copied'}catch(e){m.textContent='Copy was refused by the browser'}});
+paint();
+(async()=>{const timer=setTimeout(()=>{st.textContent='Saving is not reachable yet; answers stay on this screen only'},10000);
+  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);st.textContent='Saving is not available here; answers stay on this screen only';return}
+  db.collection('results').onSnapshot(s=>{clearTimeout(timer);s.docs.forEach(d=>{const x=d.data()||{};const o={};['nf','team','res','msg','note'].forEach(k=>{if(typeof x[k]==='string')o[k]=x[k]});S[d.id]=Object.assign({},S[d.id],o)});st.textContent='Saved as you go';paint()},e=>{clearTimeout(timer);st.textContent='Saving failed: '+(e&&e.message||e)})})();
+}
+</script>
+</body></html>
