@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game test run: is it the manager? (question 37)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a test sheet, plain and exact, filled in beside the console.
+   IDEA: a printed results card from a lab: one row per file or look-up, a box to fill.
+   PICTURE: the sheet itself, in the order the console run goes: look up, import, restore.
+   COLOUR and TYPE: white, emerald band and section marks, pale pink for rows still empty; Schibsted Grotesk.
+   LAYOUT: one column, the question at the head of each part, rows that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--mut:light-dark(#4d5a54,#9fb5aa);--line:light-dark(#d9e2dd,#1d3a2d);--em:#00a86b;--emd:light-dark(#007a4e,#3fd39a);--pink:light-dark(#ffd6e0,#4a2430);--card:light-dark(#f6faf8,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.wrap{max-width:1000px;margin:0 auto}.band+.band{border-top:1px solid var(--line)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:800}
+.lead{max-width:72ch;margin:0}.top{background:var(--em);color:#fff}.top .lead{color:#eafff5}
+.status{display:inline-block;margin-top:14px;font-size:14px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px}
+.q{border-left:6px solid var(--em);background:var(--card);padding:12px 16px;margin:0 0 14px;font-weight:600}
+ul.set{margin:0 0 14px;padding-left:22px;max-width:75ch}
+.prog{font-size:14px;color:var(--emd);font-weight:600;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 6px;border-bottom:2px solid var(--line)}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.sub{display:block;font-size:13px;color:var(--mut)}code{font-size:13px;overflow-wrap:anywhere}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{font:inherit;font-size:14px;min-height:40px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--emd);border-color:var(--emd);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:40px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+tr.empty td:first-child{box-shadow:inset 4px 0 var(--pink)}
+.note{font-size:14px;color:var(--mut);margin-top:10px;max-width:75ch}
+.copy{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--emd);color:#fff;cursor:pointer}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band top"><div class="wrap">
+<h1>Game test run: is it the manager? (question 37)</h1>
+<p class="lead">Test 34 showed the crest isn't why the 40 files were refused. Of those 40, 37 name the template's manager (102246, A. AL YASSI) instead of their code's own manager. This run checks the manager first, then which half of the file it is. Your answers save as you go, and I read them from this page.</p>
+<span class="status" id="st">Connecting…</span>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Before you start</h2>
+<ul class="set">
+<li>Copy the folder <code>D:\PES21-local-test\final-exports\game-tests-2026-12-01</code> to the USB drive.</li>
+<li>Import: Edit → Data Management → Import/Export → Import Team, <b>Apply player and squad data on</b>. Tick <b>one file at a time</b>.</li>
+<li>All four test files are for code 199 (RB SALZBURG in your game). After each one, look at what Edit shows on that slot.</li>
+<li>Don't press <i>PES imported it: make it the baseline</i> in the studio for any of this.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Part 1 · Question 37: the manager, then the halves of the file</h2>
+<p class="q">Import each file alone, in this order. For each, note accepted or refused, the message, and the name Edit shows for the team.</p>
+<p class="prog" id="p37"></p>
+<table class="stack"><thead><tr><th>File</th><th>What changed</th><th>I expect if it's the manager</th><th>Result</th></tr></thead><tbody id="t37"></tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Part 2 · Put the game back</h2>
+<p class="q">Import these last, one at a time.</p>
+<table class="stack"><thead><tr><th>File</th><th>Puts back</th><th>Done</th></tr></thead><tbody id="tz"></tbody></table>
+<p class="note">Anything else you noticed (a second message, a team that changed elsewhere):</p>
+<input type="text" id="free" aria-label="Anything else you noticed">
+<p style="margin-top:18px"><button class="copy" id="cp" type="button">Copy all results as text</button> <span class="sub" id="cpm" style="display:inline"></span></p>
+</div></section>
+
+<script>
+{
+const P37=[
+['t37a','t37a_199_exported_own_manager.ted','The refused FC St. Pauli, with only the manager put back to the code\'s own (Struber)','Accepted: FC St. Pauli'],
+['t37b','t37b_199_restore_template_manager.ted','RB SALZBURG (accepted last time), with only the manager changed to the template\'s A. AL YASSI','Refused, "the team to import data to does not exist"'],
+['t37c','t37c_199_exported_team_restore_squad.ted','St. Pauli\'s team part (name, manager, kits) with Salzburg\'s squad and players','Refused'],
+['t37d','t37d_199_restore_team_exported_squad.ted','Salzburg\'s team part with St. Pauli\'s squad and players','Accepted']];
+const PZ=[
+['z199','zz_restore_199.ted','RB SALZBURG on 199'],
+['z2409','zz_restore_2409_malaysia.ted','MALAYSIA on 2409 (now the AL ETTIFAQ from test 36)']];
+const MSG=['does not exist / editing prohibited','players who cannot be imported','fewer than the minimum'];
+const S={};let db=null;const st=document.getElementById('st');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const seg=(id,k,opts)=>`<div class="seg">${opts.map(o=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
+const inp=(id,k,label)=>`<input type="text" data-id="${id}" data-k="${k}" aria-label="${esc(label)}" placeholder="${esc(label)}">`;
+document.getElementById('t37').innerHTML=P37.map(([id,f,c,e])=>`<tr id="r-${id}"><td><code>${esc(f)}</code></td><td>${esc(c)}</td><td>${esc(e)}</td><td>${seg(id,'res',['Accepted','Refused'])}${seg(id,'msg',MSG)}${inp(id,'note','Other message, and the name Edit shows')}</td></tr>`).join('');
+document.getElementById('tz').innerHTML=PZ.map(([id,f,w])=>`<tr id="r-${id}"><td><code>${esc(f)}</code></td><td>${esc(w)}</td><td>${seg(id,'res',['Done','Refused'])}</td></tr>`).join('');
+const filled=id=>{const x=S[id]||{};return !!x.res};
+function paint(){
+  document.querySelectorAll('.seg button').forEach(b=>{const x=S[b.dataset.id]||{};b.setAttribute('aria-pressed',String(x[b.dataset.k]===b.dataset.v))});
+  document.querySelectorAll('input[data-id]').forEach(i=>{if(document.activeElement!==i)i.value=(S[i.dataset.id]||{})[i.dataset.k]||''});
+  const fr=document.getElementById('free');if(document.activeElement!==fr)fr.value=(S.free||{}).note||'';
+  document.getElementById('p37').textContent=P37.filter(r=>filled(r[0])).length+' of '+P37.length+' filled in';
+  [...P37,...PZ].forEach(r=>{const tr=document.getElementById('r-'+r[0]);if(tr)tr.classList.toggle('empty',!filled(r[0]))})}
+const timers={};
+function save(id){if(!db)return;clearTimeout(timers[id]);timers[id]=setTimeout(()=>{db.collection('results').doc(id).set(Object.assign({},S[id],{at:Date.now()})).catch(e=>{st.textContent='Not saved: '+(e&&e.message||e)})},500)}
+function put(id,k,v){S[id]=Object.assign({},S[id],{[k]:v});paint();save(id)}
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const x=S[b.dataset.id]||{};put(b.dataset.id,b.dataset.k,x[b.dataset.k]===b.dataset.v?'':b.dataset.v)});
+document.addEventListener('input',e=>{const i=e.target;if(i.id==='free')return put('free','note',i.value);if(i.dataset.id)put(i.dataset.id,i.dataset.k,i.value)});
+function asText(){const L=['Game test 37, results','','Question 37:'];
+  P37.forEach(([id,f])=>{const x=S[id]||{};L.push(`- ${f}: ${x.res||'?'}${x.msg?'; '+x.msg:''}${x.note?'; '+x.note:''}`)});
+  L.push('','Restore:');PZ.forEach(([id,f])=>L.push(`- ${f}: ${(S[id]||{}).res||'?'}`));
+  if((S.free||{}).note)L.push('','Also: '+S.free.note);return L.join('\n')}
+document.getElementById('cp').addEventListener('click',async()=>{const m=document.getElementById('cpm');try{await navigator.clipboard.writeText(asText());m.textContent='Copied'}catch(e){m.textContent='Copy was refused by the browser'}});
+paint();
+(async()=>{const timer=setTimeout(()=>{st.textContent='Saving is not reachable yet; answers stay on this screen only'},10000);
+  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);st.textContent='Saving is not available here; answers stay on this screen only';return}
+  db.collection('results').onSnapshot(s=>{clearTimeout(timer);s.docs.forEach(d=>{const x=d.data()||{};const o={};['res','msg','note'].forEach(k=>{if(typeof x[k]==='string')o[k]=x[k]});S[d.id]=Object.assign({},S[d.id],o)});st.textContent='Saved as you go';paint()},e=>{clearTimeout(timer);st.textContent='Saving failed: '+(e&&e.message||e)})})();
+}
+</script>
+</body></html>
+

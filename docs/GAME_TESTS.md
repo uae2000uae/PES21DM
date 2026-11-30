@@ -53,9 +53,10 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 29 | Which image does a team's crest show: the crest number in the file, or the image name? | Open (it came from the withdrawn results of tests 81, 83, 84: check it when those are run again) |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Open (the files are ready: `D:\PES21-local-test\final-exports\WEPES_coded_changes_2026-11-25_1458`) |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
-| 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-11-30`) |
-| 35 | Are the option file's created players (bit-31 IDs) other people on this console? (Messi at Galatasaray, Shakhtar and Young Boys refused) | Open (looked up in Edit, no import) |
-| 36 | Which of the Roshn package's player IDs does the game refuse? (6 Saudi files refused on 29 November) | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-11-30`) |
+| 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Answered 30 November: not the crest number or the crest name; carried on in 37 |
+| 35 | Are the option file's created players (bit-31 IDs) other people on this console? (Messi at Galatasaray, Shakhtar and Young Boys refused) | Open: Edit has no player search, so the steps must change |
+| 36 | Which of the Roshn package's player IDs does the game refuse? (6 Saudi files refused on 29 November) | Partly answered 30 November: the 8-digit IDs |
+| 37 | Is it the manager? 37 of the 40 files refused on 29 November name the template's manager 102246 instead of their code's own | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-01`) |
 
 ---
 
@@ -1340,7 +1341,16 @@ changed per file; *Apply player and squad data* on)
 | a, b and c refused | Neither: something else in the template files. Next test: the same squad on the option file's own file for 199 instead of the Sharjah template. |
 | a accepted | The refusal on 29 November depended on what was in the game at the time (order or state), not on the file: test the whole set again. |
 
-**Result:**
+**Result:** 30 November 2026, the user's console, one file at a time: `t34a` refused, `t34b` (crest number 54)
+refused, `t34c` (new crest name `E9034.png`) refused; `zz_restore_199` and `zz_restore_187` (the option file's own files)
+accepted. Neither the crest number nor the crest image name is the cause. The "PES default images" wrapper stays as it
+is for now.
+
+Read from the files afterwards (not the game): 37 of the 40 name the Sharjah template's manager, 102246 "A. AL YASSI",
+instead of their code's own manager, and the other 3 name a manager another file holds (AL HILAL Fenerbahçe's 2, AL AHLI
+SAUDI Ajax's 264604 under another name, AL KHOLOOD 362209). The "ruled out" above was too quick: 12 accepted files also
+changed manager, but each took a real manager with his own record. Only 3 accepted files carry 102246 (108, 2652, 2655).
+Question 37 tests the manager.
 
 ---
 
@@ -1373,7 +1383,8 @@ option file created".
 | The goalkeepers are at another team | Something moved them after this file; find which file lists them |
 | The goalkeepers are not found | The game dropped them on import: a squad limit or a field in their entries to compare |
 
-**Result:**
+**Result:** 30 November 2026: not done. The user: "cant search for players". PES 2021's Edit has no player search, so
+these steps can't be followed. Open until the steps are rewritten around what Edit does offer (a team's squad list).
 
 ---
 
@@ -1402,5 +1413,50 @@ file at a time; the same AL ETTIFAQ file, only players taken out)
 | a and b refused, c accepted | Other Roshn IDs are refused too: a source package's IDs count as the game's only once a file of it was accepted in the game |
 | all refused | Not the IDs: compare the files again |
 | a accepted | The refusal depended on the game's state at the time: test the six files again |
+
+**Result:** 30 November 2026, the user's console, one file at a time: `t36a` (as exported, 34 players) refused; `t36b`
+(without its 5 players on 8-digit IDs) accepted; `t36c` (without all 12 unknown IDs) accepted. The 8-digit IDs are the
+cause; the 7 other Roshn IDs went through. Restores: `zz_restore_5174` accepted; `zz_restore_2409` (the Roshn package's
+own AL ETTIFAQ) refused, so the game never had that file: the Roshn package's import was refused for it too.
+
+Partly answered: AL FATEH's one 8-digit player (50476971) went through on 29 November, so an 8-digit ID is not refused
+by its size alone. The rule the app can follow now: a player on an ID of 10,000,000 or more that came from a source
+package is not one the game has, unless a file holding him was accepted in the game.
+
+Code 2409 is MALAYSIA in the option file (National Teams, Asia). `t36b` and `t36c` were imported onto it, so the game's
+Malaysia slot now holds an AL ETTIFAQ with 22 players (the user: "no idea what team this is").
+`zz_restore_2409_malaysia.ted` in `D:\PES21-local-test\final-exports\game-tests-2026-12-01` puts Malaysia back. The Roshn package and the project put AL ETTIFAQ on a
+national team's code: a separate problem for the project's Saudi league.
+
+---
+
+## 37. Is it the manager? Why were the 40 template team files refused (after 34)?
+
+**Why it matters.** Test 34 ruled out the crest. Of the 40 files refused on 29 November with "the team to import data
+to does not exist, or editing the team is prohibited", 37 name the Sharjah template's manager 102246 "A. AL YASSI" (and
+his photo `M_<code>.png`, which is not in the export) instead of the manager the option file has for that code; the
+other 3 name a manager another team holds. Only 3 accepted files name 102246 (Deportivo A Coruña on 108, Fortaleza CEIF
+on 2652, Villavicencio on 2655); those codes' own managers were Konami's (102184, 102377), while the refused codes' own
+managers are ones the option file made (36xxxx, 26xxxx). The belief: the game refuses a team file that gives the team
+this other manager. If the manager is not it, the halves of the file say which part is.
+*Depends on it:* `genTeamFile` and `TED.build` (the manager a club taking over a code gets), the manager rules in
+docs/DATABASE_RULES.md.
+
+**Test** (files in `D:\PES21-local-test\final-exports\game-tests-2026-12-01`, *Apply player and squad data* on, one file at a time on code 199; after each, accepted
+or refused, and the name shown for 199 in Edit)
+1. `t37a_199_exported_own_manager.ted`: the refused FC St. Pauli with only the manager put back to the option file's
+   (362169 Struber; bytes 84-87 and the manager block 668-755).
+2. `t37b_199_restore_template_manager.ted`: the option file's RB SALZBURG (accepted in 34) with only the manager
+   changed to the template's 102246 A. AL YASSI.
+3. `t37c_199_exported_team_restore_squad.ted`: St. Pauli's team block (bytes 80-755) with Salzburg's squad and players.
+4. `t37d_199_restore_team_exported_squad.ted`: Salzburg's team block with St. Pauli's squad and players.
+5. Restore: `zz_restore_199.ted`, and `zz_restore_2409_malaysia.ted` (puts MALAYSIA back on 2409 after test 36).
+
+| The game shows | What it means for the app |
+|---|---|
+| a accepted, b refused | The manager is the cause. A club that takes over a code keeps that code's manager (renamed if need be), never the template's 102246; the export check flags a team file naming the template's manager or another file's |
+| a and b as before (a refused, b accepted); c refused, d accepted | Something else in the team block: compare St. Pauli's and Salzburg's team blocks field by field in a next test |
+| c accepted, d refused | The squad or the players are the cause, not the team block |
+| all four accepted | The refusal needs two things together, or depended on the game's state on 29 November |
 
 **Result:**
