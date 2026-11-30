@@ -316,7 +316,25 @@ def check(pkg, base, codes, slots):
         pkg_idx = index_game(pkg)
         diff = compare(base_idx, pkg_idx)
         taken_players(R, base_idx[0], pkg_idx[0], codes)
+        eight_digit_ids(R, base_idx[0], pkg_idx[0])
     return R, info, diff
+
+
+def eight_digit_ids(R, base_teams, exp_teams):
+    """Game test 36 (2026-11-30): a team file listing players on 8-digit IDs (10,000,000 up to bit 30, the size of
+    eFootball's IDs) that the game doesn't have is refused with "This Data includes players who cannot be imported".
+    Such an ID is the game's only when the baseline holds it."""
+    held = set()
+    for v in base_teams.values():
+        held.update(v[3])
+    for c, v in sorted(exp_teams.items()):
+        bad = [(pid, nm) for pid, nm in v[3].items() if 10000000 <= pid < 0x40000000 and pid not in held]
+        if bad:
+            R.add("must", "Player on an 8-digit ID the game doesn't have",
+                  "The game refuses the whole file: \"This Data includes players who cannot be imported\" (game test 36). "
+                  "These come from an option file imported on top of the base one; the studio gives such players a free "
+                  "ID the game has (Health check, Allocate free IDs).",
+                  "%d %s: %d, e.g. %s (%d)" % (c, v[0], len(bad), bad[0][1], bad[0][0]))
 
 
 def check_team(R, p, d, teams, named, codes, info, base_codes):

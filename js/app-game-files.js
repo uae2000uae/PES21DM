@@ -196,6 +196,17 @@ function cedProblem(b64,compId){try{const d=GF.decrypt(TED.unb64(b64));if(compId
 const fnv=s=>{let h=0x811c9dc5;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h>>>0};
 // edit players (created in a file, not from the game's own list) carry IDs with bit 30 set, as the game gives them
 const isEditId=v=>+v>=0x40000000&&+v<=0xFFFFFFFF;
+/* RULE (game test 36, 2026-11-30; the user: "make the app fix them when imported into the system"). An option file imported
+   on top of the base one (a source package: the Roshn Saudi League) can list players on 8-digit IDs (10,000,000 up to bit 30,
+   the size of eFootball's IDs). The game refused AL ETTIFAQ with them ("This Data includes players who cannot be imported")
+   and took the same file without them. So such an ID is a game ID only when the base option file's own files hold it; any
+   other is read as no game ID: the player is not "a player the game has" (pcGame), his record there is never written
+   (teamPlayersFor), he takes a free ID the game has by himself (autoFreeIds), and a file still listing one is written again,
+   never copied (ofPlan). */
+let _BPID={r:null,pk:'',s:null};
+function basePidSet(){const R=typeof OF_RD!=='undefined'&&OF_RD.r,pk=(S.settings.ofPkg||{}).id||'';if(_BPID.r===R&&_BPID.pk===pk&&_BPID.s)return _BPID.s;const s=new Set();
+  if(R&&pk)R.T.forEach(L=>L.forEach(x=>{if(x.src===pk)(x.P.players||[]).forEach(tp=>{if(+tp.pid)s.add(+tp.pid)})}));_BPID={r:R,pk,s};return s}
+const notGamePid=v=>+v>=10000000&&+v<0x40000000&&!basePidSet().has(+v);
 /* THE LOCK ON NEW IDs (the user, 2026-11-25: "make sure the app never offers or creates new IDs till we test this thoroughly").
    A team file the studio writes lists only players a game file already holds (his own record, or a free one he was given:
    Allocate free IDs). It never writes a player under an ID no game file holds: not an ID a source gave him, not an edit ID,
@@ -335,11 +346,12 @@ function natOnlyRec(p,id){if(!id)return null;const g=pcGame().get(id);if(!g||!g.
 async function natShareRec(t,p){const id=typeof pcRealId==='function'&&pcRealId(p.gameId)?+p.gameId:0;if(!id||p.codeOff||isNationalTeam(t))return null;
   try{if(!pcReady())await pcLoadAll();const g=natOnlyRec(p,id);if(!g)return null;const f=g.files[0];const r=recsOf(f.ref,await tedTemplateBytes({ref:f.ref})).byPid.get(id);return r?{r,team:f.team}:null}catch(e){return null}}
 // each studio player gets the game record he will be written from: his own, one matched by name in this team's file, or none (created)
-async function teamPlayersFor(t,src,b64){const real=recsOf(src.key,b64);
+async function teamPlayersFor(t,src,b64){const real0=recsOf(src.key,b64);// a record on an ID the game refuses (notGamePid) is no one's record
+  const real={byPid:new Map([...real0.byPid].filter(([k])=>!notGamePid(k))),list:real0.list.filter(x=>!notGamePid(x.pid))};
   // a generated file is only a shell to write into: its player records are not players the game has, so none is "his record"
   const own=src.generated?{byPid:new Map(),list:[]}:real;const used=new Set();const st={kept:0,moved:0,named:0,none:0};const players=[];
   for(const p of t.players||[]){const q=clone(p);q.ted=null;if(p.codeOff&&!(p.ted&&+p.ted.pid)){st.none++;players.push(q);continue}
-    if(p.ted&&p.ted.pid&&!used.has(p.ted.pid)){let home=src.kind!=='generic'&&p.ted.team===src.teamId;let r=home?own.byPid.get(p.ted.pid):await recFromAnyFile(p.ted.pid,p.ted.team);
+    if(p.ted&&p.ted.pid&&!used.has(p.ted.pid)&&!notGamePid(p.ted.pid)){let home=src.kind!=='generic'&&p.ted.team===src.teamId;let r=home?own.byPid.get(p.ted.pid):await recFromAnyFile(p.ted.pid,p.ted.team);
       // his record isn't in the file being written: this is the team slot's second file (the option file has two files for 29
       // slots, 9 with different squads), or his code was given from it (Game codes → Players). Both files get the team's
       // squad, so the record comes from the team's other file.
@@ -368,7 +380,7 @@ const nfKey=t=>{const r=S.teds[t.id]||{};return (t.players||[]).map(p=>(p.id||''
 const teamHasGameId=t=>!!t&&!t.noCode&&(+t.gameId>0||(!t.sameAs&&!!teamFileInfo(t)));
 const nfTeams=()=>teamsArr().filter(t=>!t.sameAs&&teamHasGameId(t)&&(t.players||[]).length);
 // a club exactly as its option-file file has it lists only that file's players: nothing to read
-const nfSame=t=>{try{return !!(t.of&&t.of.hash&&!t.codeSet&&ofHash(t)===t.of.hash&&(t.players||[]).every(p=>p.ted&&+p.ted.pid))}catch(e){return false}};
+const nfSame=t=>{try{return !!(t.of&&t.of.hash&&!t.codeSet&&ofHash(t)===t.of.hash&&(t.players||[]).every(p=>p.ted&&+p.ted.pid&&!notGamePid(p.ted.pid)))}catch(e){return false}};
 // null until the background check has done this team; then its players no game file has, as [{id,name}]
 function noFileOf(t){const c=NOFILE.get(t.id);return c&&c.k===nfKey(t)?c.list:null}
 // force: run to the end whatever page is open (a team taking a code needs the answer now)
@@ -487,7 +499,7 @@ function pcLoadAll(){if(PC.run)return PC.run;if(pcReady())return Promise.resolve
 let _PCG={v:-1,g:null};
 // kept by dataKey (not PCV alone): the list of team files also grows when the option file or the baseline is read
 function pcGame(){const k=dataKey();if(_PCG.v===k)return _PCG.g;const g=new Map();
-  pcFileList().forEach(f=>{const x=PC.files.get(f.ref);if(!x)return;x.recs.forEach(r=>{let e=g.get(r.pid);if(!e){e={pid:r.pid,name:r.name,pos:r.pos,files:[]};g.set(r.pid,e)}e.files.push(f)})});_PCG={v:k,g};return g}
+  pcFileList().forEach(f=>{const x=PC.files.get(f.ref);if(!x)return;x.recs.forEach(r=>{if(notGamePid(r.pid))return;let e=g.get(r.pid);if(!e){e={pid:r.pid,name:r.name,pos:r.pos,files:[]};g.set(r.pid,e)}e.files.push(f)})});_PCG={v:k,g};return g}
 // who holds each code in the studio now: pid -> {t,p}. A checked squad holds the codes the export writes it with; a squad not
 // checked yet holds every ID its players carry (never too few: a held code is never given away)
 // kept until the project, the player codes or a squad check moves (dataKey): it was kept 400 ms only, so a page that took longer

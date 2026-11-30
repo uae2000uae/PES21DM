@@ -674,7 +674,7 @@ ACT.pcGive=el=>{const x=pcFind(el.dataset.id);const s=x&&pcPlan().get(x.p.id);if
 let AF={run:false,t:0};
 function autoFreeIdsSoon(){clearTimeout(AF.t);AF.t=setTimeout(autoFreeIds,1500)}
 async function autoFreeIds(){if(AF.run||!S.settings.ofPkg||S.ui.ai.running)return;
-  if(!teamsArr().some(t=>!t.sameAs&&!t.noCode&&!t.parked&&(t.players||[]).some(p=>!(p.ted&&+p.ted.pid))))return;
+  if(!teamsArr().some(t=>!t.sameAs&&!t.noCode&&!t.parked&&(t.players||[]).some(p=>!(p.ted&&+p.ted.pid)||notGamePid(p.ted.pid))))return;// notGamePid: an ID only an imported package has (test 36)
   AF.run=true;try{if(!pcReady())await pcLoadAll();for(let i=0;i<5&&noFileFind().scan;i++)await noFileScan(true);
     const P=pcPlan();const need=pcNeedy().filter(x=>!pcHasId(x.p)&&P.has(x.p.id));if(!need.length)return;
     let k=0;histLabel(need.length+' new player'+(need.length===1?'':'s')+' given free IDs the game has','Edit',()=>{k=pcGiveMany(need.map(x=>x.t.id+'|'+x.p.id))});
@@ -683,7 +683,7 @@ async function autoFreeIds(){if(AF.run||!S.settings.ofPkg||S.ui.ai.running)retur
   catch(e){console.warn('free IDs',e)}finally{AF.run=false}}
 {const _eg=ensureGameFiles;ensureGameFiles=async(...a)=>{const r=await _eg(...a);autoFreeIdsSoon();return r}}
 // a player who arrives with only a source's number (eFootball's) has no game record either: his team's save sets it off too
-{const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&!t.sameAs&&!t.noCode&&(t.players||[]).some(p=>!(p.ted&&+p.ted.pid)))autoFreeIdsSoon()}}
+{const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&!t.sameAs&&!t.noCode&&(t.players||[]).some(p=>!(p.ted&&+p.ted.pid)||notGamePid(p.ted.pid)))autoFreeIdsSoon()}}
 ACT.pcAllocAll=async()=>{const P=pcPlan();const need=pcNeedy().filter(x=>!pcHasId(x.p)||pcMay(x.p,P.get(x.p.id)));// a player with an ID takes no other player's ID here
   const ids=need.filter(x=>P.has(x.p.id)).map(x=>x.t.id+'|'+x.p.id);const left=need.length-ids.length;
   if(!need.length){toast('Only players who already have an ID are left: find their teams on the health check, or pick an ID for each by hand','err');return}

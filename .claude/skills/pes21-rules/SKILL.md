@@ -66,6 +66,16 @@ number a source gives (eFootball's player ID) is not made up, but is not known t
 5a): it is written only with *Use their real game ID* ticked. *Where:* `assignIds`, `genTeamFile`, `genCompFile`,
 `needsCompFile` (app-images.js), `TED.build` (app-game-files.js); `newPid` and `randomFree` are gone.
 
+**An 8-digit player ID is the game's only when the base option file holds it** (game test 36, 2026-11-30; the user: "make
+the app fix them when imported into the system"). An option file imported on top of the base one (a source package: the
+Roshn Saudi League) can list players on IDs of 10,000,000 up to bit 30, the size of eFootball's IDs. The game refused AL
+ETTIFAQ with them ("This Data includes players who cannot be imported") and took the same file without them. So such an
+ID that only a source package holds is read as no game ID, wherever it came from (an import, a rebuild): the player takes
+a free ID the game has by himself, as any new player does (or, at export, his own record in the option file when one has
+his name), and a team file still listing one is written again, never copied, without him if he has none. Nothing to press.
+The export check flags such a player as Must fix. *Where:* `basePidSet`, `notGamePid`, `pcGame`, `teamPlayersFor`, `nfSame`
+(app-game-files.js), `autoFreeIds` (app-boot.js), `ofPlan` (app-option-file.js), `eight_digit_ids` (check_export.py).
+
 ### Player IDs and Make room need an option file, at both ends
 
 **Giving a player an ID, and making room for players, work only with an option file, and the app says so whenever it

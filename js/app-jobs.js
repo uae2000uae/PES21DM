@@ -460,6 +460,7 @@ ACT.xferExport=async()=>{if(typeof JSZip==='undefined'){toast('ZIP library not l
     const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl)throw new Error('downloads aren\'t available here; open the studio from start.bat or the website');
     await dl.save({filename:XFER_FILE,data:blob});toast(`Project packed: ${docs.teams.length} teams, ${docs.images.length} images${miss?`, ${miss} files missing`:''} (${kb(blob.size)})`,'ok')}
   catch(e){toast('Could not pack the project: '+e.message,'err')}finally{endAI()}};
+const xferMainSettings=L=>(L||[]).find(d=>d&&d.id==='main')||(L||[]).find(d=>d&&!/^(pbook-\d+|ask)$/.test(d.id||''))||null;
 async function xferImport(blob,{confirm=true}={}){const z=await JSZip.loadAsync(blob);const pj=z.file('project.json');if(!pj)throw new Error('This ZIP is not a project transfer');
   const P=JSON.parse(await pj.async('string'));if(P.kind!=='full-transfer')throw new Error('This ZIP is not a project transfer');const C=P.collections||{};
   const have=teamsArr().length;
@@ -477,7 +478,13 @@ async function xferImport(blob,{confirm=true}={}){const z=await JSZip.loadAsync(
     (C.teams||[]).forEach(d=>{S.teams[d.id]=d;Store.put('teams',d)});(C.comps||[]).forEach(d=>{S.comps[d.id]=d;Store.put('comps',d)});
     (C.pending||[]).forEach(d=>{S.pending[d.id]=d;Store.put('pending',d)});(C.jobs||[]).forEach(d=>{if(d.status==='running')d.status='queued';S.jobs[d.id]=d;Store.put('jobs',d)});
     (C.history||[]).forEach(d=>{S.history[d.id]=d;Store.put('history',d)});
-    const st=(C.settings||[])[0];if(st){const keepBase=S.settings.baseline&&S.snaps[S.settings.baseline]?S.settings.baseline:null;S.settings=Object.assign(clone(DEFAULT_SETTINGS),st,{sizes:Object.assign(clone(DEFAULT_SETTINGS.sizes),st.sizes||{}),baseline:keepBase});saveSettings()}
+    // the project's settings are the 'main' record. A transfer the studio writes holds only that one; a copy of the cloud's
+    // collection holds them all in id order ('ask', 'main', the code book's 'pbook-0'…'pbook-23'), and taking the first lost
+    // the option file and its sources (2026-11-30)
+    const SL=(C.settings||[]).filter(Boolean),st=xferMainSettings(SL);
+    if(st){const keepBase=S.settings.baseline&&S.snaps[S.settings.baseline]?S.settings.baseline:null;S.settings=Object.assign(clone(DEFAULT_SETTINGS),st,{sizes:Object.assign(clone(DEFAULT_SETTINGS.sizes),st.sizes||{}),baseline:keepBase});
+      const pb=SL.filter(d=>/^pbook-\d+$/.test(d.id||''));if(pb.length)pbookLoad(pb);
+      SL.forEach(d=>{if(d!==st&&d.id&&!/^pbook-\d+$/.test(d.id))Store.put('settings',d)});saveSettings()}
     S._saved={};Object.values(S.teams).forEach(t=>S._saved[t.id]=clone(t));
     // wait for every record to be stored (up to 15 minutes), showing how many are left
     for(let k=0;k<9000&&Store.pending()>0;k++){const left=Store.pending();busyCount(ents.length+Math.max(0,recs-left),total,(Store.mode==='cloud'?'Saving to the cloud… ':'Saving… ')+left+' left');await sleep(100)}});
@@ -572,7 +579,7 @@ async function localBackup(quiet){if(!LOCAL_SAVE||BK.busy||typeof JSZip==='undef
 setInterval(()=>{if(!LOCAL_SAVE||BK.busy||S.ui.ai.running||S.ui.ai.busy||!teamsArr().length)return;if(!BK.sig){BK.sig=LOCAL_SAVE.backup?'':'none'}if(bkSig()===BK.sig)return;if(Date.now()-BK.at<180000)return;localBackup(true)},60000);
 // loading it back: the project, then the baseline snapshot it was compared with
 async function localRestore(blob,opts){const z=await JSZip.loadAsync(blob);const P=JSON.parse(await z.file('project.json').async('string'));const ok=await xferImport(blob,opts);if(!ok)return false;
-  const sn=((P.collections||{}).snaps||[])[0];const bid=((P.collections.settings||[])[0]||{}).baseline;
+  const sn=((P.collections||{}).snaps||[])[0];const bid=(xferMainSettings(P.collections.settings)||{}).baseline;
   if(sn&&bid){try{const f=(P.files||{})[sn.ref];const zf=f&&z.file(f.file);if(zf){const json=await zf.async('string');sn.ref=await Store.putBlob(new Blob([json],{type:'text/plain'}),'text/plain');delete sn.uploading;delete sn.failed;S.snaps[sn.id]=sn;S.snapData[sn.id]=JSON.parse(json);Store.put('snaps',sn);S.settings.baseline=bid;saveSettings()}}catch(e){console.warn('baseline snapshot not restored',e)}}
   BK.sig=bkSig();BK.at=Date.now();rerender();return true}
 ACT.backupLocal=()=>localBackup(false);

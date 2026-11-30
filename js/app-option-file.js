@@ -243,13 +243,16 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
       else if(!own('kit',i)){names.kits[i]=nameFor('kit',i,()=>ofNewCode('K','drawn:'+t.id+':'+k.slot));names.drawn=(names.drawn||[]).concat(i)}}
     // the team file: written when its state differs from what the game has for this code
     // a broken file is marked apart, so it goes out once (Changes only too) and not again once that install is confirmed
-    const sig0=ofSig(t,names),sig=BAD.has(code)?sig0+'|rebuilt':sig0;marks.teams[code]=sig;marks.names['t'+code]=t.name;
+    // a file listing a player on an ID the game refuses (notGamePid, test 36) is written again too, never copied
+    const ng=(t.players||[]).filter(p=>p.ted&&notGamePid(p.ted.pid)).length,bad=BAD.has(code)||ng>0;
+    const sig0=ofSig(t,names),sig=bad?sig0+'|rebuilt':sig0;marks.teams[code]=sig;marks.names['t'+code]=t.name;
     const was=inst?(inst.teams||{})[code]:(t.of&&t.of.hash===ofHash(t)&&!codeMoved(t)&&+t.of.code===code?sig0:'');
     if(!full&&was===sig)continue;changed.push(t);const tst=full?(!t.of?'added':was===sig?'':'edited'):((inst?(inst.teams||{})[code]:t.of)?'edited':'added');
     for(const i of names.drawn||[]){const k=(t.kits||[]).find(z=>z.slot===OF_KIT_SLOT[i]);put(idir('kit')+names.kits[i],{data:dry?EMPTY:await kitTextureBlob(t,k,kitPx||2048),why:'kit drawn from its colours',kind:'kit',owner:t.name,team:t.id,st:tst||'edited'})}
     const file=code+'.ted';// by its code only (5b)
-    const same=t.of&&t.of.hash===ofHash(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code&&!(names.drawn||[]).length&&!BAD.has(code)
+    const same=t.of&&t.of.hash===ofHash(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code&&!(names.drawn||[]).length&&!bad
       ||!!(t.ruleKeepSquad&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+S.teds[t.id].tedTeamId===code);// Players ✕: the option file's own file, as it is
+    if(ng)notes.push(t.name+': '+ng+' player'+(ng===1?' was':'s were')+' on an ID only an imported option file has (8 digits), which the game refuses (game test 36): the file is written again, each of them under the game\'s own entry for him (his record in the option file, or a free ID he was given), and left out if there is none (Health check → Allocate free IDs)');
     if(BAD.has(code))notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
     if(same){put(dir+file,{ref:S.teds[t.id].ref,size:14820,why:'team file',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     if(dry){put(dir+file,{data:EMPTY,size:14820,why:(t.players||[]).length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
