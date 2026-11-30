@@ -56,7 +56,8 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Answered 30 November: not the crest number or the crest name; carried on in 37 |
 | 35 | Are the option file's created players (bit-31 IDs) other people on this console? (Messi at Galatasaray, Shakhtar and Young Boys refused) | Open: Edit has no player search, so the steps must change |
 | 36 | Which of the Roshn package's player IDs does the game refuse? (6 Saudi files refused on 29 November) | Partly answered 30 November: the 8-digit IDs |
-| 37 | Is it the manager? 37 of the 40 files refused on 29 November name the template's manager 102246 instead of their code's own | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-01`) |
+| 37 | Is it the manager? 37 of the 40 files refused on 29 November name the template's manager 102246 instead of their code's own | Answered 30 November: no. The cause is in bytes 756 on (squad, kits area, player records); carried on in 38 |
+| 38 | Which part of bytes 756 on makes the game refuse the template team files: the kits area, the squad list, the tactics or the player records? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-02`) |
 
 ---
 
@@ -1348,9 +1349,7 @@ is for now.
 
 Read from the files afterwards (not the game): 37 of the 40 name the Sharjah template's manager, 102246 "A. AL YASSI",
 instead of their code's own manager, and the other 3 name a manager another file holds (AL HILAL Fenerbahçe's 2, AL AHLI
-SAUDI Ajax's 264604 under another name, AL KHOLOOD 362209). The "ruled out" above was too quick: 12 accepted files also
-changed manager, but each took a real manager with his own record. Only 3 accepted files carry 102246 (108, 2652, 2655).
-Question 37 tests the manager.
+SAUDI Ajax's 264604 under another name, AL KHOLOOD 362209). Question 37 tested the manager: it is not the cause (Salzburg with manager 102246 was accepted).
 
 ---
 
@@ -1464,5 +1463,43 @@ than somewhere between 34 and 37 characters. Test files keep names of 30 charact
 | a and b as before (a refused, b accepted); c refused, d accepted | Something else in the team block: compare St. Pauli's and Salzburg's team blocks field by field in a next test |
 | c accepted, d refused | The squad or the players are the cause, not the team block |
 | all four accepted | The refusal needs two things together, or depended on the game's state on 29 November |
+
+**Result:** 30 November 2026, the user's console, one file at a time (the renamed files): `t37a` (St. Pauli with
+its code's own manager) refused; `t37b` (Salzburg with the template's manager 102246) accepted; `t37c` (St. Pauli's bytes
+80-755 with Salzburg's 756 on) accepted; `t37d` (Salzburg's bytes 80-755 with St. Pauli's 756 on) refused. Both restores
+done. The manager is not the cause, nor anything else in bytes 80-755 (name, crest, stadium, manager, the image names).
+The cause is in bytes 756 to the end, which hold three things: the squad block (756-1563: IDs, shirt numbers, tactics,
+order table), the area at 1564-2327 (kits) and the player records (2328 on). Question 38 splits them.
+
+---
+
+## 38. Which part of bytes 756 on makes the game refuse the template team files?
+
+**Why it matters.** Test 37 put the refusal of the 40 template team files ("the team to import data to does not exist,
+or editing the team is prohibited") in bytes 756 to the end of FC St. Pauli's file. Read from the files (not the game):
+- 1564-2327 is the same in St. Pauli and in the three template files the game accepted (108, 2652, 2655) except the
+  kit image names, and differs a lot from Salzburg's (Salzburg's kit data is filled, the template's mostly zeros).
+- The tactics part (1000-1523) differs from Salzburg's throughout.
+- Every player record holds a different player than the option file's record on that ID: St. Pauli's 28 players sit on
+  19 of Salzburg's IDs and 9 other teams' IDs.
+- Checks that split nothing: player IDs no game file has (St. Pauli has none), an order table listing empty places
+  (the same in hundreds of accepted files), unusual byte values in the records.
+*Depends on it:* `TED.build` and `genTeamFile` (what a club built on the template gets), `pcPlanMake` (whose IDs a
+club's players take).
+
+**Test** (files in `D:\PES21-local-test\final-exports\game-tests-2026-12-02`, each the option file's RB SALZBURG with one part of St. Pauli's file, *Apply player
+and squad data* on, one file at a time on code 199; after each, accepted or refused, and the name and players Edit shows)
+1. `t38a_199_kits.ted`: St. Pauli's 1564-2327 only (the template's kits area).
+2. `t38b_199_squad_all.ted`: St. Pauli's squad block and player records, Salzburg's kits area.
+3. `t38c_199_players.ted`: St. Pauli's IDs, shirt numbers, order table and records, Salzburg's tactics and kits.
+4. `t38d_199_tactics.ted`: St. Pauli's tactics (1000-1523) only.
+5. Restore: `zz_restore_199.ted`.
+
+| The game shows | What it means for the app |
+|---|---|
+| a refused | The template's kits area is the cause: a club built on the template keeps its code's kits area from the option file's file (or the template is fixed), and the export check compares it |
+| b refused, c refused, d accepted | The players are the cause: next, the same file without the 9 players on other teams' IDs, then a record at a time |
+| b refused, c accepted, d refused | The tactics are the cause: `TED.build` rebuilds the tactics for the squad it writes |
+| b and d accepted | Not one part alone: two parts together, next test pairs them |
 
 **Result:**
