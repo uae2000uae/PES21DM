@@ -57,7 +57,8 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 35 | Are the option file's created players (bit-31 IDs) other people on this console? (Messi at Galatasaray, Shakhtar and Young Boys refused) | Open: Edit has no player search, so the steps must change |
 | 36 | Which of the Roshn package's player IDs does the game refuse? (6 Saudi files refused on 29 November) | Partly answered 30 November: the 8-digit IDs |
 | 37 | Is it the manager? 37 of the 40 files refused on 29 November name the template's manager 102246 instead of their code's own | Answered 30 November: no. The cause is in bytes 756 on (squad, kits area, player records); carried on in 38 |
-| 38 | Which part of bytes 756 on makes the game refuse the template team files: the kits area, the squad list, the tactics or the player records? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-02`) |
+| 38 | Which part of bytes 756 on makes the game refuse the template team files: the kits area, the squad list, the tactics or the player records? | Answered 30 November: the players (IDs, numbers, records); carried on in 39 |
+| 39 | Which of St. Pauli's players make the game refuse the file: the 19 written over Salzburg's IDs, the 9 over Heidenheim's, or any player written over another's ID? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-03`) |
 
 ---
 
@@ -1501,5 +1502,41 @@ and squad data* on, one file at a time on code 199; after each, accepted or refu
 | b refused, c refused, d accepted | The players are the cause: next, the same file without the 9 players on other teams' IDs, then a record at a time |
 | b refused, c accepted, d refused | The tactics are the cause: `TED.build` rebuilds the tactics for the squad it writes |
 | b and d accepted | Not one part alone: two parts together, next test pairs them |
+
+**Result:** 30 November 2026, the user's console, one file at a time: `t38a` (the template's kits area) accepted;
+`t38b` (St. Pauli's squad block and records) refused; `t38c` (St. Pauli's IDs, shirt numbers, order table and records,
+Salzburg's tactics and kits) refused; `t38d` (St. Pauli's tactics only) accepted. Restore done. The players are the cause:
+not the kits area, not the tactics.
+
+Read from the files afterwards (not the game): every one of St. Pauli's 28 players is written over another player's ID.
+19 sit on Salzburg's players' IDs (Ben Voll over N. MANTL, and so on) and 9 on Heidenheim's (code 2298, whose own file
+was refused too, so the game still has those 9 at Heidenheim). Take-overs alone don't explain it: accepted files did the
+same (Fortaleza CEIF on 2652 wrote all 37 of its players over other IDs). Mixed-case names don't either (43 accepted
+files have them).
+
+---
+
+## 39. Which of St. Pauli's players make the game refuse the file?
+
+**Why it matters.** Test 38 put the refusal of the template team files in the players. All 40 refused files write
+players over other players' IDs (`pcPlanMake`: a club's code's own players first, then its league's, then any free
+player), but so do 65 accepted ones. Splitting St. Pauli's players says whether it is the IDs taken from a team whose
+file the game still has (Heidenheim's 9) or any take-over.
+*Depends on it:* `pcPlanMake` (which free IDs a player is given), `TED.build`.
+
+**Test** (files in `D:\PES21-local-test\final-exports\game-tests-2026-12-03`, each built on the option file's RB SALZBURG, *Apply player and squad data* on, one file
+at a time on code 199; after each, accepted or refused, the exact message, and the name and number of players Edit shows)
+1. `t39a_199_19_takeovers.ted`: only St. Pauli's 19 players on Salzburg's IDs (19 players).
+2. `t39b_199_heidenheim_9.ted`: Salzburg's own 23 players, plus St. Pauli's 9 on Heidenheim's IDs (32 players).
+3. `t39c_199_one_takeover.ted`: Salzburg exactly, with one record changed: N. MANTL's ID now holds St. Pauli's Ben Voll.
+4. Restore: `zz_restore_199.ted`.
+
+| The game shows | What it means for the app |
+|---|---|
+| a accepted, b refused | IDs taken from a team whose own file the game still has are the cause: `pcPlanMake` gives a club only IDs no team file the game keeps still lists (a team whose file was refused, or isn't exported, keeps its players) |
+| a refused, c refused | Writing another player over an ID the game has is refused for this team: next, test what the accepted take-overs (Fortaleza CEIF) do differently |
+| a refused, c accepted | One take-over is fine, many are not, or a particular player: next, split the 19 |
+| a refused with "fewer than the minimum" | 19 players is below the game's minimum: the answer for a comes from b and c, and the minimum is noted |
+| all accepted | It needs both groups together: next, the 28 in halves |
 
 **Result:**
