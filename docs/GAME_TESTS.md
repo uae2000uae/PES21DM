@@ -1446,11 +1446,17 @@ docs/DATABASE_RULES.md.
 or refused, and the name shown for 199 in Edit)
 1. `t37a_199_exported_own_manager.ted`: the refused FC St. Pauli with only the manager put back to the option file's
    (362169 Struber; bytes 84-87 and the manager block 668-755).
-2. `t37b_199_restore_template_manager.ted`: the option file's RB SALZBURG (accepted in 34) with only the manager
+2. `t37b_199_template_mgr.ted`: the option file's RB SALZBURG (accepted in 34) with only the manager
    changed to the template's 102246 A. AL YASSI.
-3. `t37c_199_exported_team_restore_squad.ted`: St. Pauli's team block (bytes 80-755) with Salzburg's squad and players.
-4. `t37d_199_restore_team_exported_squad.ted`: Salzburg's team block with St. Pauli's squad and players.
+3. `t37c_199_team_half.ted`: St. Pauli's team block (bytes 80-755) with Salzburg's squad and players.
+4. `t37d_199_squad_half.ted`: Salzburg's team block with St. Pauli's squad and players.
 5. Restore: `zz_restore_199.ted`, and `zz_restore_2409_malaysia.ted` (puts MALAYSIA back on 2409 after test 36).
+
+*30 November 2026, first try:* the game's import list showed only 3 of the 6 files (the user: "only 3 files appeared
+to import"). The 3 missing ones were valid (right header and checksum) and had the longest names, 37 to 40 characters;
+every file listed had 33 or fewer. They were renamed (`t37b_199_template_mgr.ted`, `t37c_199_team_half.ted`,
+`t37d_199_squad_half.ted`) for the next try. Belief, not yet tested: the game doesn't list a file whose name is longer
+than somewhere between 34 and 37 characters. Test files keep names of 30 characters or fewer.
 
 | The game shows | What it means for the app |
 |---|---|
