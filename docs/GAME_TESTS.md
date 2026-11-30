@@ -17,7 +17,7 @@ Before every test:
 - Do **not** press *PES imported it: make it the baseline* for a test export. Afterwards, restore the snapshot in the
   studio and import the option file's own files for the teams you touched, so the game is back to the installed state.
 
-Last brought up to date on 24 November 2026. **The results recorded on 24 November (tests 81 on, and 13c) are withdrawn and to be tested again** (the user,
+Last brought up to date on 30 November 2026 (the full import run below; the questions' own sections are as of 24 November). **The results recorded on 24 November (tests 81 on, and 13c) are withdrawn and to be tested again** (the user,
 24 November 2026). Tests 61 to 64 (22 November) stand: the user, "keep those and apply their results". Examples are from the 2026-27 option file.
 
 | # | Question | Status |
@@ -51,7 +51,7 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 27 | Where do the game's own cups show, and which teams play them? | Open |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Open (the results of tests 86 and 87 are withdrawn) |
 | 29 | Which image does a team's crest show: the crest number in the file, or the image name? | Open (it came from the withdrawn results of tests 81, 83, 84: check it when those are run again) |
-| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Open (the files are ready: `D:\PES21-local-test\final-exports\WEPES_coded_changes_2026-11-25_1458`) |
+| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Open (files in the full import run: batch 1 `q30`, and batch 4 `q30d` for step 4) |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
 | 34 | Why were 40 team files refused with "the team to import data to does not exist" (first install of 29 November)? Is it the crest number 0? | Answered 30 November: not the crest number or the crest name; carried on in 37 |
 | 35 | Are the option file's created players (bit-31 IDs) other people on this console? (Messi at Galatasaray, Shakhtar and Young Boys refused) | Open: Edit has no player search, so the steps must change |
@@ -59,7 +59,100 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 37 | Is it the manager? 37 of the 40 files refused on 29 November name the template's manager 102246 instead of their code's own | Answered 30 November: no. The cause is in bytes 756 on (squad, kits area, player records); carried on in 38 |
 | 38 | Which part of bytes 756 on makes the game refuse the template team files: the kits area, the squad list, the tactics or the player records? | Answered 30 November: the players (IDs, numbers, records); carried on in 39 |
 | 39 | Which of St. Pauli's players make the game refuse the file: the 19 written over Salzburg's IDs, the 9 over Heidenheim's, or any player written over another's ID? | Answered 30 November: none of them alone; carried on in 40 |
-| 40 | Is it St. Pauli's 28 players, or the way the squad is laid out (their places and the 40-entry squad list)? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-04`) |
+| 40 | Is it St. Pauli's 28 players, or the way the squad is laid out (their places and the 40-entry squad list)? | Open (files in the full import run, batches 1, 2 and 4: `q40a`, `q40b`, `q40c`) |
+
+---
+
+## The full import run of 30 November 2026: every open file test in one folder
+
+Asked for by the user ("create all test files needed to test imports to the game … let me import them batch by batch").
+Folder: `D:\PES21-local-test\final-exports\game-tests-all\WEPES` (107 files). Built by
+`D:\PES21-local-test\baseline-compare\all_tests\build_all.py`; results page `docs/game-test-run-all.html`, published as
+"Game tests: every import test, batch by batch". **Not run yet.**
+
+How the set is made:
+- **A batch is a set of files ticked together in one import**: one import screen, one setting, at most one file per team
+  code or competition slot, no player ID in two club files (checked by the build script). The batch is the file-name
+  prefix (`b01_` … `b11_`), since the game lists every file under `WEPES` whatever its folder (question 21). Names are 30
+  characters or fewer, except the five `b04_len…` files, which test the length itself (question 37's belief).
+- **Every file is built on what the game holds now**: the file of the first install of 29 November where the game accepted
+  it (`D:\PES21-local-test\export results\WEPES`), else the option file's own file. So the image names are the game's.
+  The files of 26 November (25, 32) and 25 November (30) were built on the coded package, whose image names (`E0021.png`,
+  `K0012.png`) the game does not have; they are rebuilt here and those older folders are not to be used.
+- Batches 1, 2, 4, 6: Import Team with *Apply player and squad data* on. Batch 5: the same with it **off** (question 8).
+  Batch 3: Import Images, Team Emblems. Batches 7 to 9: Import Competition. Batches 10 and 11 put back every team and
+  competition touched, and four clubs whose players a test file lists (KØBENHAVN, UNION BERLIN, ANTWERP: created IDs they share with the Classic Teams; B. MÖNCHENGLADBACH on 2298: St. Pauli's players), named `b10_zzz_` so they are read last (the same base files; KONAMI Cup from the game's own export of 24 November).
+- Question 32 is on LaLiga Hypermotion (80) and the Roshn Saudi League slot (52) only, one field per batch, never on the Premier League or LaLiga (the option file's values for code 52 were already replaced by
+  the Roshn package's in the install of 29 November, so 52 can no longer show 108-109 or 110-111 changing).
+
+| Batch | File | Question | What the file is |
+|---|---|---|---|
+| 1 | `b01_q40a_199_relaid.ted` | 40a | FC St. Pauli's 28 players (the squad refused on 29 November) laid out from place 1, squad list naming only the 28 |
+| 1 | `b01_q25b_351_two_new.ted` | 25b | SPARTA ROTTERDAM + 2 players on IDs no file has ever used: T25B BIT31 (2147528867) and T25B BIT30 (1073923943) |
+| 1 | `b01_q25c_250_ranges.ted` | 25c | TWENTE + 4 new players, one per ID range: T25C BIT30 (1073923944), T25C BIT31 (2147528868), T25C RANGE01 (16971776), T25C PLAIN (1049986) |
+| 1 | `b01_q25d_349_ten_new.ted` | 25d | HERACLES + 10 new players at once (T25D NEW 01 to 10) |
+| 1 | `b01_q25e_4038_taken_id.ted` | 25e | PEÑAROL + a different man, T25E TAKEN ID, written on the ID of E. BENÍTEZ (58152) of GUARANÍ |
+| 1 | `b01_q25f_244_look.ted` | 25f | GRONINGEN + 2 copies of E. HAALAND's record on new IDs: LOOK KEPT keeps his appearance entry, LOOK OWN has it pointed at the new ID |
+| 1 | `b01_q03_4042_takeover.ted` | 03 | NACIONAL: one player's record written over with a new man on the same ID (T03 NEW MAN, age 17, 201 cm, nationality Japan); the appearance entry is left (was L. FERNÁNDEZ, ID 102611, age 29, 178 cm) |
+| 1 | `b01_q04c_1218_main_only.ted` | 04c | ZENIT (a team with two files in the option file): its main file only, first player renamed T04 MAIN FILE |
+| 1 | `b01_q12_1804_players.ted` | 12 | VITÓRIA GUIMARÃES (test 37 of 22 November: the players were not seen to change): first three players renamed T12 PLAYER 1 to 3 |
+| 1 | `b01_q31_255_look_edit.ted` | 31 | WILLEM II: one player renamed T31 LOOK EDIT with his appearance entry edited by hand: chest and waist at the maximum (+7), sleeves value changed (0 -> 2; he was E. BERGSTRÖM) |
+| 1 | `b01_q20a_310_league.ted` | 20a | GUANGZHOU EVERGRANDE, the league entry (CFA Super League, 310): first player renamed T20 LEAGUE |
+| 1 | `b01_q20a_65846_afc.ted` | 20a | GUANGZHOU EVERGRANDE, the AFC Champions League entry (65846): first player renamed T20 AFC |
+| 1 | `b01_q30_12_italy.ted` | 30 | The squad as Health check > Repair the squad wrote it on 25 November (a place whose player had no record filled from his club's record, or the squad list rebuilt) |
+| 1 | `b01_q30_14_germany.ted` | 30 | The squad as Health check > Repair the squad wrote it on 25 November (a place whose player had no record filled from his club's record, or the squad list rebuilt) |
+| 1 | `b01_q30_19_poland.ted` | 30 | The squad as Health check > Repair the squad wrote it on 25 November (a place whose player had no record filled from his club's record, or the squad list rebuilt) |
+| 1 | `b01_q30_9_belgium.ted` | 30 | The squad as Health check > Repair the squad wrote it on 25 November (a place whose player had no record filled from his club's record, or the squad list rebuilt) |
+| 2 | `b02_q40b_199_order_only.ted` | 40b | The refused St. Pauli file with only its squad list changed to name the 28 filled places |
+| 2 | `b02_q17a_1818_licensed.ted` | 17a | AAB (licensed, 3F Superliga): short name T17, stadium T17 TEST STADIUM, manager T17 MANAGER, crest and 1st kit set to CSKA SOFIA's (images the game has); team name and squad untouched |
+| 2 | `b02_q17b_121_may_be_fixed.ted` | 17b | AC MILAN (a "name may be fixed" team): renamed T17B AC MILAN, nothing else |
+| 2 | `b02_q24b_2473_country.ted` | 24b | CHICAGO FIRE (option file's own file): country byte from 145 (Bolivia) to 135 (USA); first player renamed T24 USA to show the file landed |
+| 2 | `b02_t81_177_pl.ted` | test 81 | EVERTON FC: crest set to LIVERPOOL FC's (number 121, image "Liverpool Logo Jackliee.png"), team renamed with the test number in front |
+| 2 | `b02_t82_242_eredivisie.ted` | test 82 | AZ: crest set to CHELSEA FC's (number 113, image "Chelsea Logo Jackliee.png"), team renamed with the test number in front |
+| 2 | `b02_t83_2382_pool.ted` | test 83 | CSKA SOFIA: crest set to TOTTENHAM HOTSPUR's (number 125, image "Tottenham Logo Jackliee.png"), team renamed with the test number in front |
+| 2 | `b02_t84_2478_mls.ted` | test 84 | ATLANTA UNITED: crest set to INTER MILAN's (number 140, image "Inter Logo Jackliee.png"), team renamed with the test number in front |
+| 2 | `b02_t85_52_national.ted` | test 85 | JAPAN: crest set to MANCHESTER CITY's (number 122, image "Man City Logo Jackliee.png"), team renamed with the test number in front |
+| 2 | `b02_t86_2703_legends.ted` | test 86 | THE LEGENDS: crest set to NEWCASTLE UNITED's (number 127, image "Newcastle Logo Jackliee.png"), team renamed with the test number in front; every player renamed T86 ... (shirt name T86) |
+| 2 | `b02_t87_2704_icons_fewer.ted` | test 87 | THE ICONS: renamed T87 THE ICONS, squad cut from 40 players to 33 (out: I. ZAMORANO, D. FORLÁN, D. LAW, F. INZAGHI, L. MESSI, DENÍLSON, XABI ALONSO) |
+| 2 | `b02_q29a_4043_number_only.ted` | 29a | DELFIN: only the crest NUMBER changed, to LIVERPOOL FC's (121); the image name stays its own |
+| 2 | `b02_q29b_4044_name_only.ted` | 29b | LDU QUITO: only the crest IMAGE NAME changed, to TOTTENHAM HOTSPUR's ("Tottenham Logo Jackliee.png"); the number stays its own |
+| 2 | `b02_q07a_4045_to_default.ted` | 07a | BARCELONA SC: crest and 1st kit handed back to the game, as "Remove reference" writes it (crest number 0xFFFF and no crest name; an all-zero kit header and no kit name; sponsor board 1 name blanked) (board was "") |
+| 2 | `b02_q07b_2676_from_default.ted` | 07b | SPORT BOYS (crest and kits left to the game): crest number 0 with PEÑAROL's crest image name, and PEÑAROL's 1st kit header and image name, as the studio writes a default slot that gets an image |
+| 2 | `b02_q07c_5139_new_image.ted` | 07c | BOTAFOGO SP (crest left to the game): crest number 0 with a NEW image name, "T07 NEW CREST.png" (the image is in batch 3) |
+| 2 | `b02_q09_4036_same_a.ted` | 09 | ORLANDO CITY: crest image name set to "T09 SAME NAME.png" (crest number 0). Batch 3 has two different pictures with that one name |
+| 2 | `b02_q09_4037_same_b.ted` | 09 | NASHVILLE SC: crest image name set to "T09 SAME NAME.png" (crest number 0). Batch 3 has two different pictures with that one name |
+| 3 | `b03 image A/T09 SAME NAME.png` | 09 | A red crest with the letter A |
+| 3 | `b03 image B/T09 SAME NAME.png` | 09 | A blue crest with the letter B, under the same file name in another folder |
+| 3 | `b03 image A/T07 NEW CREST.png` | 07c | A green crest reading T07, for BOTAFOGO SP |
+| 4 | `b04_q40c_199_as_refused.ted` | 40c | The file refused on 30 November (t38c), exactly, again |
+| 4 | `b04_q30d_9_carrasco.ted` | 30d | BELGIUM as in batch 1, plus Y. CARRASCO on his own ID 57213, which no team file of the option file holds (record from the Roshn package) |
+| 4 | `b04_q30d_19_frankowski.ted` | 30d | POLAND as in batch 1, plus P. FRANKOWSKI on his own ID 123147, which no team file of the option file holds |
+| 4 | `b04_len31_xxxxxxxxxxxxxxxxx.ted` | listing | A file name of 31 characters (UNIVERSITARIO, unchanged) |
+| 4 | `b04_len33_xxxxxxxxxxxxxxxxxxx.ted` | listing | A file name of 33 characters (UNIVERSITARIO, unchanged) |
+| 4 | `b04_len35_xxxxxxxxxxxxxxxxxxxxx.ted` | listing | A file name of 35 characters (UNIVERSITARIO, unchanged) |
+| 4 | `b04_len37_xxxxxxxxxxxxxxxxxxxxxxx.ted` | listing | A file name of 37 characters (UNIVERSITARIO, unchanged) |
+| 4 | `b04_len40_xxxxxxxxxxxxxxxxxxxxxxxxxx.ted` | listing | A file name of 40 characters (UNIVERSITARIO, unchanged) |
+| 4 | `b04 dossier é/b04_folder_accent.ted` | 21b | A file inside a folder whose name has a space and "é" (UNIVERSITARIO, unchanged) |
+| 5 | `b05_q08_4034_info_OFF.ted` | 08 | CARACAS as a team-info file: renamed T08 CARACAS, no players in the file. Import with Apply player and squad data OFF |
+| 6 | `b06_q08_4034_info_ON.ted` | 08 | CARACAS as a team-info file: renamed T08 CARACAS, no players in the file. Import with Apply player and squad data ON |
+| 7 | `b07_q23b_world_cup.ced` | 23b | The World Cup's file (code 34, slot 27), title T23 WORLD CUP |
+| 7 | `b07_q13a_own_pair.ced` | 13a | Sky Bet Championship (code 79, slot 66) titled T13A ONE |
+| 7 | `b07_q13c_konami_cup.ced` | 13c | The game's own KONAMI Cup (code 47, slot 37; no file in the option file), from the game's own export: title T13C KONAMI CUP and the Emirates FA Cup logo |
+| 7 | `b07_q13d_cup_slot.ced` | 13d | The cup Coupe de France (code 26, slot 18) given the league title "T13D Bundesliga" |
+| 7 | `b07_q13d_league_slot.ced` | 13d | The league Bundesliga (code 50, slot 39) given the cup title "T13D Coupe de France" |
+| 7 | `b07_q32a_b108.ced` | 32a | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 108-109 from 22 to 952 |
+| 7 | `b07_q32d_b840.ced` | 32d | Roshn Saudi League (code 52): tag in front of the title, and byte 840 from 7 to 1 |
+| 8 | `b08_q13a_other_code.ced` | 13a | The same slot 66 (Sky Bet Championship), the same file, with only the code changed to ANOTHER one, 83 (Sky Bet Playoffs's), titled T13A TWO |
+| 8 | `b08_q32b_b110.ced` | 32b | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 110-111 from 4226 to 321 |
+| 8 | `b08_q32c_b106.ced` | 32c | Roshn Saudi League (code 52): tag in front of the title, and bytes 106-107 from 60 to 61 |
+| 9 | `b09_q32e_all_four.ced` | 32e | LaLiga Hypermotion (code 80): all four fields at once (bytes 108-109 from 22 to 952, bytes 110-111 from 4226 to 321, bytes 106-107 from 52 to 61, byte 840 from 7 to 1) |
+| 9 | `b09_q13b_other_slot.ced` | 13b | Code 79 (Sky Bet Championship) written on ANOTHER slot, 70 (Sky Bet Playoffs's), titled T13B SAME CODE |
+
+Left out, with the reason: 16, 5b and 33 need a file exported from the game first; 22c has no free Liga BetPlay code to
+use; the 366 files of tests 88 to 115 (question 15) stay in their own folder, since each is an unchanged option-file file
+and importing them would put 366 teams back to the option file's squads; 19, 15a and 22b have no file (the game offers no
+add or swap); 20b was not built (both Guangzhou entries already carry their own squads); 17b has AC MILAN only (SHAKHTAR's own file is refused); the repaired PSIM YOGYAKARTA of question 30 is left out (a refused Saudi code, and it would take two players from AL FATEH). The page also lists the look-only steps of 2a, 4a, 18a, 23a, 24a, 27 and 35 (35 rewritten around squad
+lists, since Edit has no player search).
 
 ---
 
