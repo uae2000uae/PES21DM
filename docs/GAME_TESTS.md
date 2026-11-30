@@ -1536,7 +1536,6 @@ at a time on code 199; after each, accepted or refused, the exact message, and t
 | a accepted, b refused | IDs taken from a team whose own file the game still has are the cause: `pcPlanMake` gives a club only IDs no team file the game keeps still lists (a team whose file was refused, or isn't exported, keeps its players) |
 | a refused, c refused | Writing another player over an ID the game has is refused for this team: next, test what the accepted take-overs (Fortaleza CEIF) do differently |
 | a refused, c accepted | One take-over is fine, many are not, or a particular player: next, split the 19 |
-| a refused with "fewer than the minimum" | 19 players is below the game's minimum: the answer for a comes from b and c, and the minimum is noted |
 | all accepted | It needs both groups together: next, the 28 in halves |
 
 **Result:**
