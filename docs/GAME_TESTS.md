@@ -58,7 +58,8 @@ Last brought up to date on 24 November 2026. **The results recorded on 24 Novemb
 | 36 | Which of the Roshn package's player IDs does the game refuse? (6 Saudi files refused on 29 November) | Partly answered 30 November: the 8-digit IDs |
 | 37 | Is it the manager? 37 of the 40 files refused on 29 November name the template's manager 102246 instead of their code's own | Answered 30 November: no. The cause is in bytes 756 on (squad, kits area, player records); carried on in 38 |
 | 38 | Which part of bytes 756 on makes the game refuse the template team files: the kits area, the squad list, the tactics or the player records? | Answered 30 November: the players (IDs, numbers, records); carried on in 39 |
-| 39 | Which of St. Pauli's players make the game refuse the file: the 19 written over Salzburg's IDs, the 9 over Heidenheim's, or any player written over another's ID? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-03`) |
+| 39 | Which of St. Pauli's players make the game refuse the file: the 19 written over Salzburg's IDs, the 9 over Heidenheim's, or any player written over another's ID? | Answered 30 November: none of them alone; carried on in 40 |
+| 40 | Is it St. Pauli's 28 players, or the way the squad is laid out (their places and the 40-entry squad list)? | Open (files ready: `D:\PES21-local-test\final-exports\game-tests-2026-12-04`) |
 
 ---
 
@@ -1537,5 +1538,36 @@ at a time on code 199; after each, accepted or refused, the exact message, and t
 | a refused, c refused | Writing another player over an ID the game has is refused for this team: next, test what the accepted take-overs (Fortaleza CEIF) do differently |
 | a refused, c accepted | One take-over is fine, many are not, or a particular player: next, split the 19 |
 | all accepted | It needs both groups together: next, the 28 in halves |
+
+**Result:** 30 November 2026, the user's console, one file at a time: `t39a` (the 19 on Salzburg's IDs) accepted;
+`t39b` (Salzburg's 23 plus the 9 on Heidenheim's IDs) accepted; `t39c` (one take-over) accepted. Restore done. Writing a
+player over another player's ID is not refused, nor are IDs taken from Heidenheim. Yet all 28 together (`t38c`) were
+refused. The test 39 files were built differently from `t38c`: players placed in squad-list order from place 1, with a
+squad list (order table) of only the filled places. `t38c` kept St. Pauli's layout: the template's squad list naming all
+40 places, 12 of them empty. Hundreds of accepted files also name empty places, so that is only a lead. Question 40.
+
+---
+
+## 40. Is it St. Pauli's 28 players, or the way its squad is laid out?
+
+**Why it matters.** Tests 38 and 39: the 28 players together are refused (`t38c`), the 19 and the 9 apart are accepted,
+but the files differed in layout as well as players. If the layout is the cause, `TED.build` (which keeps a template's
+40-entry squad list for a club built on it: "a file that listed all 40 places keeps listing 40") is what to change.
+*Depends on it:* `TED.build`'s order table, `genTeamFile`.
+
+**Test** (files in `D:\PES21-local-test\final-exports\game-tests-2026-12-04`, *Apply player and squad data* on, one file at a time on code 199; after each, accepted
+or refused and the exact message)
+1. `t40a_199_28_relaid.ted`: the same 28 players and records as `t38c`, placed in squad-list order from place 1, squad
+   list naming only the 28.
+2. `t40b_199_28_order_only.ted`: `t38c` with only its squad list changed to name the 28 filled places (places unchanged).
+3. `t40c_199_28_as_t38c.ted`: `t38c` exactly, again (refused on 30 November).
+4. Restore: `zz_restore_199.ted`.
+
+| The game shows | What it means for the app |
+|---|---|
+| a and b accepted, c refused | The squad list naming empty places is the cause (with this squad): `TED.build` writes a squad list of only the filled places, always |
+| a accepted, b and c refused | The places themselves matter (where each player sits, or what the tactics point at): `TED.build` lays the squad out from place 1 in squad-list order |
+| all refused | The 28 together are the cause: next, the 28 in halves |
+| c accepted | `t38c`'s refusal depended on what the game had then: test it again later |
 
 **Result:**
