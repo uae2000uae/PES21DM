@@ -343,8 +343,10 @@ Any new command that gives player IDs or frees them goes through the same check 
   - *Where:* `assets/pes21-teams.json` (groups by code), `slotComp`, `isCupComp`; docs/GAME_TESTS.md "Already answered".
 - **A team file holds the team's country: byte +14 of the team block** (team block at 80, so byte 94 of the decrypted
   file; 2 bytes, values below 256 so far). Found 2026-11-23 by comparing all 650 team files of the 2026-27 option file.
-  - **Changing it changed nothing the user could see in Edit** (game test 24, 1 December 2026: a team's number changed
-    from 145 to 135, country or flag "Unchanged"). One team tested.
+  - **The country decides which pool a team with no league lands in** (the user, 2 December 2026: "Polls will take left out
+    teams that are no longer linked to a league using the country code stored in that team"). How to use it on
+    purpose is `docs/GAME_TESTS.md` 42. Game test 24 (1 December 2026) changed a league team's number from 145 to 135
+    and the user saw nothing change in Edit.
   - The country numbers are the game's: each national team's file carries its own (ENGLAND 204, SPAIN 236, ITALY 215,
     FRANCE 208, NETHERLANDS 224, IRELAND 214). 102 national teams name 102 numbers. A few numbers have no national team in
     the option file: 32 (most PAS league clubs: probably Indonesia), 9, 10, 21 and 38.
@@ -934,7 +936,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   *Where:* `S.settings.ofNoSecond`, `ofPlan` (`noSecond`), `ACT.ofNoSecond`.
 - **Game results on codes, 2026-11-22** (the user, tests 17 to 24 of `docs/GAME_TEST_RUN_2026-11-22.md`):
   - **A team's league is its team code.** No file carries it: a competition file has no team list, a team file no
-    competition. A team code accepted another club's whole squad in the same group, in another league, on an MLS code
+    competition. (A team no longer linked to a league goes to a pool by its country: the user, 2 December 2026;
+    `docs/GAME_TESTS.md` 42.) A team code accepted another club's whole squad in the same group, in another league, on an MLS code
     and on a national team's code, and the team stayed listed where the code belongs. "Move a team to another league"
     can only mean taking a code of that league.
   - **A league's codes stay the league's, also after a team is deleted, and a team is only offered the codes of its own
@@ -1163,60 +1166,44 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     (`CR_GROUPS`, `codeRulesHTML`). When a game test answers a question, change the marks there and say which test.
     Each competition shows its **slot** left of its title, sorted by slot within its group; the code is in the tooltip
     (2026-11-24, the user).
-    - **A tick or a cross rests on a test up to test 64 only** (tests 61 to 64 of 22 November stand: the user, "keep those
-      and apply their results"; a team on a J1, J2 or Other Teams (Africa) code is left out of a row's marks and named
-      under its title) (the user, 2026-11-24: "I don't trust the tests I did … after
-      t60. So don't trust them … undo the test results generated today. I'll have to test them again"). Withdrawn and shown
-      as the hourglass: team emblems (tests 81 to 85), everything about Classic Teams (86, 87), the game's own leagues'
-      title and logo (13c), and what was never tested (number of teams; cups' teams). Never fill a mark from a result
-      recorded on 24 November until the user has run that test again.
-    - *Team names* is worked out per competition (`crTeamNames`): ✕ when at least half its teams are licensed
-      (`nameFixed` 2), ✓ otherwise, hourglass until the option file's team files are read. The game goes by team, so a
-      competition with both kinds says how many under its title (`crNote`).
     - A competition whose teams sit on other leagues' codes (one the studio made: ADNOC Pro League) says under its title
       where its teams play in the game (`crNote`, by `slotLeagueOf`).
     - A row's teams are the competition's members (`compMembers`), so the World Cup counts its national teams. A
       competition made from nothing but an option-file folder whose teams are all in the World Cup ("National Teams") gets
       no row (`crDouble`): it is the World Cup's teams over again.
-  - **Team names change for a whole competition or for none of it** (2026-11-24, the user: "if one team changes name in a
-    competition, every other team will"). There is no "depends on the team" inside one competition.
-  - **Which teams follows the team names, per competition** (2026-11-24, the user: "some of the leagues with names that
-    cannot change also refuse to change their teams"). Where names are fixed, a club put on a team's code only brings its
-    players: the team keeps the game's name and crest, so it is not replaced (Cobresal, test 18; AGF and Brøndby, 58 and
-    59; national teams, 20 and 49 to 52). Where names change, another club takes the place (tests 17, 19, 25 to 57).
-    *What can change* works both columns out together (`crTeamNames`, `crWhichTeams`).
-  - **The results recorded on 24 November (tests 81 to 87: crests, Classic Teams) are withdrawn** (the user, 2026-11-24).
-  - **Tests 81 to 87 were run again on 1 December 2026** (`docs/GAME_TESTS.md` 26 and 28, the user's answers).
-    - *Classic Teams*: Team names ✓ (both teams took the file's name), Players ✓ (another club's squad put on THE
-      LEGENDS' code showed), Number of players ✓ (THE ICONS went from 40 to 32). New names given to THE LEGENDS' own
-      players did not show. Which teams, number of teams and emblems stay on the hourglass.
-    - The crest tests of 1 December decide nothing (each pointed a team at another club's crest and no team showed it).
-      Never mark a column from them.
-  - **THE MARKS ARE THE USER'S OWN TABLE (2 December 2026)**: the user edited the table cell by cell and sent it ("Use
-    this table for the What can change page"). One fixed mark per kind and column (`CR_GROUPS`); nothing is worked out
-    per competition any more, and this table replaces every earlier statement about the marks, above and below.
+  - **THE MARKS ARE THE USER'S OWN TABLE** (2 December 2026: the user edited the table cell by cell, "Use this table for
+    the What can change page", then answered the waiting cells the same day). One fixed mark per kind and column
+    (`CR_GROUPS`); nothing is worked out per competition. Change a mark only when the user says so.
     Columns: logo, name, which teams, number of teams, team names, team emblems, players, number of players.
     - Leagues with a competition file, MLS: ✓ ✓ ✓ waiting ✓ ✓ ✓ ✓
-    - The game's own leagues: ✕ ✕ ✕ ✕ ✕ ✕ waiting waiting
+    - The game's own leagues: ✕ ✕ ✕ ✕ ✕ ✕ ✓ ✓
     - Pools: ✕ ✕ ✓ ✓ ✓ ✓ ✓ ✓
-    - World Cup: ✓ ✓ ✕ ✕ ✕ ✕ waiting waiting
+    - World Cup: ✓ ✓ ✕ ✕ ✕ ✕ ✓ ✓
     - AFC Champions League (a row of its own, `crKind` 'afc'): waiting waiting waiting waiting ✓ ✓ ✓ ✓
     - Classic Teams: ✕ ✕ ✕ ✕ ✓ ✓ ✓ ✓
-    - Other cups: ✓ ✓, the rest does not apply
+    - Other cups: ✓ ✓, the rest does not apply (a cup holds no teams of its own)
     A ✕ runs through the relay (`gameRule`, `ruleView`): editing is locked and the export leaves that part to the game.
-  - **The user, 1 December 2026, on what is already tested and needs no new test:**
-    - *Team emblems* were tested on 19 and 22 November ("we did that 19th and 22nd"): the column follows *Team names*
-      per competition (mark `te`; test 59: a licensed team given a crest of its own did not change). It is shown on the
-      page only: for a single team the relay still answers "not tested" (`gameRule`, `te`), so no crest is locked or
-      left out of an export by it. Four teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC
-      TORREENSE); locking is the user's call. National teams: ✕.
-    - *The game's own leagues*: their title and logo were tested many times ("we did that many times"); the answer is ✕,
-      from the user's table of 2 December (the note first written here said ✓: a misreading).
-    - *Cups* have no teams of their own, except the AFC Champions League group and the World Cup, both tested ("there
-      are no teams in cups except AFC and world cup, and both tested"): which teams and number of teams do not apply.
-    - *"---" rows* need no more tests ("you know everything about this, no more tests").
-    - Still open, the only two: can a league or pool take one more team (number of teams), and what else of Classic
-      Teams can change (which teams, number of teams, emblems).
+  - **The user's rules behind the table** (1 and 2 December 2026, in their words):
+    - **A league has one answer, the majority's**: "One team is not a rule. If the majority do not accept a change, make
+      that the rule for that league." A team that behaves unlike its league (MILAN took a file's name on 1 December;
+      Cúcuta Deportivo's place on 22 November) changes no mark and is never written as a rule of its own.
+    - **The game's own leagues**: title, logo, teams, team names and emblems do not change (title and logo: "we did that
+      many times"). Players and number of players do (tests 25 to 57 and 54, 22 November). Test 54 left two teams with 11
+      players: "This was an error in the uploads. It indeed proves that number of players can change. But we haven't
+      figured out why this problem happened" (`docs/GAME_TESTS.md` 41).
+    - **Pools**: "Polls will take left out teams that are no longer linked to a league using the country code stored in
+      that team … Teams that did not go into Saudi Pro League ended up in other teams Asia." How to put a team into a pool
+      on purpose is not known (`docs/GAME_TESTS.md` 42).
+    - **World Cup**: "This competition can change logo and title, but teams will always be all national teams." Players
+      and number of players change (test 20; 1 December). Not known: "if we can change the players in those teams or if we
+      can use a player who plays in another team using only his ID" (`docs/GAME_TESTS.md` 30).
+    - **AFC Champions League**: title and logo "Not sure yet"; its teams: "It was tested, but I don't remember the
+      results" (`docs/GAME_TESTS.md` 43).
+    - **Team emblems** were tested on 19 and 22 November ("we did that 19th and 22nd"). **Cups** have no teams of their
+      own except the AFC Champions League group and the World Cup. **"---" rows** need no more tests ("you know everything
+      about this, no more tests").
+    - **Never use**: the results recorded on 24 November (withdrawn by the user that day), and the crest tests of
+      1 December (each pointed a team at another club's crest and no team showed it).
   - **The same player in two clubs is Should fix, not Information** (2026-11-24, the user: "why didn't I see that in health
     check?"): the club whose file the game reads last takes him and the other loses him. The option file has 30 such pairs
     (N. Jackson at Chelsea and Bayern, K. Imeri at Young Boys and Servette …).
@@ -1228,11 +1215,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   with the reason. When only one can't change, Edit stays and the edit window disables that field (name and short name,
   or the logo buttons) with the reason. Can't change: the World Cup (only the international search changes it) and the
   game's own competitions with no competition file (`ofGameComp`, until they get a slot): the studio writes no file for
-  them (`docs/DATABASE_RULES.md` §5.7), so nothing reaches the game. Whether the game would take a file for one is not tested (`docs/GAME_TESTS.md` 13c: test 24 was refused, with a
-  guessed code and slot; the answer recorded on 24 November is withdrawn). The reason says so, and Game codes → *What can
-  change* marks their Logo and Name with the hourglass. **A team the game fixes keeps the
+  them (`docs/DATABASE_RULES.md` §5.7), so nothing reaches the game. The game does not take a title or logo for them (the user, 1 and 2 December 2026: tested many times; ✕ in
+  *What can change*). **A team the game fixes keeps the
   game's name** (tests 58 to 60), so its team page disables *Team name* with the reason; its squad stays editable
-  (tests 25 to 57 changed players in licensed leagues). Its short name, crest and kits stay editable: not tested. Only
+  (tests 25 to 57 changed players in licensed leagues). Its crest follows *Team emblems* of its league's row in *What can change* (✕ in the game's own leagues); its short name and kits stay editable: not tested. Only
   level 2 (`teamFixed`) is locked; "name may be fixed" (level 1) stays editable. *Where:* `compNameLock`,
   `compLogoLock`, `compEditLocked`, `compForm`, `ACT.editComp`, `infoTab`.
 - **Game results, 2026-11-21** (the user, export `WEPES_full_2026-11-21_1754`): a player the game has only in a national

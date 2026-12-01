@@ -521,11 +521,14 @@ const CR_ICON={y:['✓','var(--good,#30a46c)','Can change (tested)'],n:['✕','v
 // THE MARKS ARE THE USER'S OWN TABLE of 2 December 2026 (edited cell by cell and sent: "Use this table for the What can
 // change page"), one fixed mark per kind and column. Nothing is worked out per competition any more ('tn', 'tt', 'te' are
 // still understood by the code below but no row uses them). Change a mark only when the user says so.
+// The user's answers of 2 December: players and number of players change in the game's own leagues (tests 25 to 57, 54)
+// and in the World Cup (test 20; 1 December). "One team is not a rule. If the majority do not accept a change, make that
+// the rule for that league": a team that behaves unlike its league (MILAN, 1 December) does not change a mark.
 const CR_GROUPS=[['file','Leagues with a competition file',['y','y','y','w','y','y','y','y']],
   ['mls','MLS',['y','y','y','w','y','y','y','y']],
-  ['own','The game\'s own leagues (no competition file)',['n','n','n','n','n','n','w','w']],
+  ['own','The game\'s own leagues (no competition file)',['n','n','n','n','n','n','y','y']],
   ['pool','Pools (not shown as leagues in the game)',['n','n','y','y','y','y','y','y']],
-  ['wc','FIFA World Cup',['y','y','n','n','n','n','w','w']],
+  ['wc','FIFA World Cup',['y','y','n','n','n','n','y','y']],
   ['afc','AFC Champions League',['w','w','w','w','y','y','y','y']],
   ['classic','Classic Teams (a pool of the game; no competition in the studio)',['n','n','n','n','y','y','y','y']],
   ['cup','Other cups',['y','y','na','na','na','na','na','na']]];

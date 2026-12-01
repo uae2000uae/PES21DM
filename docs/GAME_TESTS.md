@@ -26,15 +26,18 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 7 | Do the studio's "PES default image" markers work in the game, both ways? | Run on 1 December 2026; not settled (no test showed the picture its file named) |
 | 8 | What does a team-info file do when *Apply player and squad data* is on? | Answered for ON (1 December 2026): the name changes and every squad place shows "---". OFF: nothing seen to change; not confirmed |
 | 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Mostly answered: code and slot must be the competition's own pair (tests 21 to 23). 13a to 13d open (13c's answer of 24 November withdrawn). 13c: tested many times (the user, 1 December 2026); the game's own leagues do not take a title or logo (the user's table, 2 December 2026) |
-| 15 | Can a competition take more teams than it has, and how many? | Open: can a league or pool take one more team, or only a swap? Cups hold no teams of their own except the AFC Champions League group and the World Cup (the user, 1 December 2026) |
+| 15 | Can a competition take more teams than it has, and how many? | Open for leagues with a competition file: the user, 2 December 2026, "These are all confirmed" (which way is to be asked). The game's own leagues, the World Cup and Classic Teams: ✕. Pools: ✓ (question 42 for how) |
 | 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Partly answered (1 December 2026): a "name may be fixed" team took the file's name. The licensed team's other fields could not be judged |
 | 18 | What does the game keep of a team the studio deletes? | Partly answered (1 December 2026): two new players on another club's IDs show by name, that club is two shorter. 18a not looked at |
-| 24 | What does a team's country (team block +14) decide in the game? | Answered (1 December 2026): the country number changed nothing seen in Edit |
+| 24 | What does a team's country (team block +14) decide in the game? | Run on 1 December 2026: nothing seen to change. Reopened as question 42 (the user, 2 December 2026: the country places a team with no league in a pool) |
 | 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Closed for the "---" rows (the user, 1 December 2026: "you know everything about this, no more tests"). New IDs: three files refused on 1 December; the lock stays |
 | 26 | Can a team file change a team's emblem, licensed or not? | Answered (the user, 1 December 2026: "we did that 19th and 22nd"): emblems go with team names. The crest tests of 1 December decide nothing |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026). Open: can another club take a Classic Teams place with its own name, and can a third Classic team exist? |
-| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Partly answered (1 December 2026): a player added from his club's record shows by name. The player no file had: not confirmed |
+| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Partly answered (1 December 2026): a player added from his club's record shows by name. Open (the user, 2 December 2026): can a national team's players be changed, and can it use a player of another team "using only his ID"? |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
+| 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Open (the user, 2 December 2026) |
+| 42 | How does a team get into a pool, and what does its country number decide? | Open (the user, 2 December 2026) |
+| 43 | AFC Champions League: can its title, logo and teams be changed? | Open (the user, 2 December 2026) |
 
 ---
 
@@ -645,6 +648,12 @@ no game file has* is on, and it is not known whether the game then shows him.
 
 **Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: the four national-team files of batch 1 were accepted. Italy: the added player "By name"; at his club "Gone"; "his club has only 11 players". Germany: "By name"; at his club "Still there"; "the club has one --- in it." Poland: "By name"; "no idea where SALERNITANA i[s]". Belgium: "No \"---\" row". Second step (batch 4), a player whose record no file had: T30 P. FRANKOWSKI "Not at all"; T30 Y. CARRASCO "Not at all"; at AL SHABAB "Can't tell": "AL SHABAB doesnt exist". The user, 1 December: the second step is "not confirmed".
 
+**Still to test (the user, 2 December 2026).** "We still don't know if we can change the players in those teams or if we
+can use a player who plays in another team using only his ID."
+1. A national team's file with one of its own players' details changed (name, shirt name, age). Does the change show, in the national team and at his club?
+2. A national team's file that lists a club player by his ID with **no record** for him in the file, his club's file already in the game. Does he show by name? Is his club one short?
+3. The same with his record copied into the national team's file. Compare with 2.
+
 ---
 
 ## 32. What do the other fields of a competition file do (bytes 106 to 113 and 840)?
@@ -691,3 +700,76 @@ the competition's name and logo in menus, the match presentation (entrance, boar
 
 ---
 
+---
+
+## 41. Why were two teams left with 11 players after their squads were taken (test 54)?
+
+**Why it matters.** On 22 November one squad was written under two codes (test 54). The team read last had the players;
+REGGIANA and UTRECHT each ended with 11. The user, 2 December 2026: "This was an error in the uploads. It indeed proves
+that number of players can change. But we haven't figured out why this problem happened." On 1 December a club whose
+player went to a national team's file was also seen with "only 11 players". If the game cuts a club to 11 whenever its
+players are listed elsewhere, an export can wreck a squad without a word.
+*Depends on it:* the health check's *The same player in two clubs*, the export's import order, question 2.
+
+**Test**
+1. Club A (25 players) alone. Club B's file lists 3 of A's players. Import B. Count A: 22, or 11?
+2. The same with B listing 15 of A's players. Count A: 10 is under the game's 11. What does A show?
+3. A national team's file lists one of A's players (his own ID). Import it. Count A.
+
+| The game shows | What it means for the app |
+|---|---|
+| A loses exactly the players taken | Test 54's 11 came from that test's files (a whole squad taken). No change. |
+| A drops to 11 whatever was taken | Taking any player resets the club: the export must never list a player in two club files, and the check becomes Must fix. |
+| A is filled back up to 11 with other players | The game keeps every team at 11: say so where a squad is emptied. |
+
+**Result:**
+
+---
+
+## 42. How does a team get into a pool, and what does its country number decide?
+
+**Why it matters.** The user, 2 December 2026: "Polls will take left out teams that are no longer linked to a league using
+the country code stored in that team. We need to test how we can add teams into those pools. Teams that did not go into
+Saudi Pro League ended up in other teams Asia. We need to figure out how did that happen." What can change marks a
+pool's number of teams ✓. Test 24 (1 December) changed a league team's country number and nothing was seen to change.
+*Depends on it:* `OTHER_POOL_KEYS`, the country a team file carries (team block +14), where the studio files a club with
+no league, *Allocate a slot*.
+
+**Test**
+1. No file: in the game, list the teams of Other Teams (Asia) now. Which of them came from the Saudi package, and on
+   which team codes are they?
+2. A team file on a code of a league the package replaced (one of the teams that "ended up" in the pool), with its
+   country number changed to a European country's. Import. Is it now in Other Teams (Europe)?
+3. A team file on a pool code with the country number of a country that has a league in the game. Does it leave the pool?
+4. A team file on a league code that is still linked to its league, with an Asian country number. Does it stay in its league?
+
+| The game shows | What it means for the app |
+|---|---|
+| 2 moves the team to the other pool | The country number places an unlinked team: the studio sets it on purpose and shows which pool a team will land in. |
+| 2 changes nothing | The pool is fixed by the code; find what unlinked those codes (compare the package's files with the option file's). |
+| 4 leaves the league | The country number can also take a team out of a league: guard it in the export. |
+
+**Result:**
+
+---
+
+## 43. AFC Champions League: can its title, logo and teams be changed?
+
+**Why it matters.** It is the one cup with teams of its own besides the World Cup. What can change shows its logo, name,
+which teams and number of teams as waiting. The user, 2 December 2026: title and logo "Not sure yet"; the teams: "It was
+tested, but I don't remember the results."
+*Depends on it:* the AFC Champions League row of `CR_GROUPS`.
+
+**Test**
+1. Its competition file with a new title and another logo (own code and slot). Accepted? Do both show?
+2. No file: which teams does it list in the game, and how many?
+3. A team file for another Asian club on the code of one of its teams. Does that club play in it, under which name?
+4. No file: in Edit, can a team be added to it or swapped out?
+
+| The game shows | What it means for the app |
+|---|---|
+| 1 shows the new title and logo | Logo ✓ and Name ✓. |
+| 3 puts the other club in | Which teams ✓, by taking a code, as in a league. |
+| 4 allows adding | Number of teams ✓; record the limit. |
+
+**Result:**
