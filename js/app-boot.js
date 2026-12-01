@@ -518,19 +518,18 @@ const CR_ICON={y:['✓','var(--good,#30a46c)','Can change (tested)'],n:['✕','v
   l:['<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>','var(--muted)','Kept by the studio'],
   na:['–','var(--muted)','Does not apply']};
 // [key, group title, marks for: logo, name, which teams, number of teams, team names, team emblems, players, number of players]
-// 'tn' and 'tt': worked out per competition by crTeamNames and crWhichTeams. 'w' = not tested, or tested on 24 November (withdrawn).
-// 'te' (team emblems) follows the team names of the competition (the user, 2026-12-01: emblems were tested on 19 and 22 November;
-// test 59: a licensed team given a crest of its own did not change; the option file's crests show on the teams that take its names).
-// The game's own leagues take a title and logo like any other (the user, 2026-12-01: "we did that many times"). Cups hold no teams
-// of their own, except the AFC Champions League group and the World Cup (the user, 2026-12-01): which teams and number of teams don't apply.
-const CR_GROUPS=[['file','Leagues with a competition file',['y','y','tt','w','tn','te','y','y']],
-  ['mls','MLS (another club\'s squad on an MLS code: accepted, test 19)',['y','y','tt','w','tn','te','y','y']],
-  ['own','The game\'s own leagues (no competition file)',['y','y','tt','w','tn','te','y','y']],
-  ['pool','Pools (not shown as leagues in the game)',['na','na','tt','w','tn','te','y','y']],
-  ['wc','FIFA World Cup',['l','l','n','w','n','n','y','y']],
-  ['classic','Classic Teams (a pool of the game; no competition in the studio)',['na','na','w','w','y','w','y','y']],
-  ['cup','Cups',['y','y','na','na','na','na','na','na']]];
-const crKind=c=>c.worldCup?'wc':isOtherPool(c)?'pool':isCupComp(c)?'cup':ofGameComp(c)?'own':c.gameLeague==='pla-league'?'mls':'file';
+// THE MARKS ARE THE USER'S OWN TABLE of 2 December 2026 (edited cell by cell and sent: "Use this table for the What can
+// change page"), one fixed mark per kind and column. Nothing is worked out per competition any more ('tn', 'tt', 'te' are
+// still understood by the code below but no row uses them). Change a mark only when the user says so.
+const CR_GROUPS=[['file','Leagues with a competition file',['y','y','y','w','y','y','y','y']],
+  ['mls','MLS',['y','y','y','w','y','y','y','y']],
+  ['own','The game\'s own leagues (no competition file)',['n','n','n','n','n','n','w','w']],
+  ['pool','Pools (not shown as leagues in the game)',['n','n','y','y','y','y','y','y']],
+  ['wc','FIFA World Cup',['y','y','n','n','n','n','w','w']],
+  ['afc','AFC Champions League',['w','w','w','w','y','y','y','y']],
+  ['classic','Classic Teams (a pool of the game; no competition in the studio)',['n','n','n','n','y','y','y','y']],
+  ['cup','Other cups',['y','y','na','na','na','na','na','na']]];
+const crKind=c=>c.worldCup?'wc':isOtherPool(c)?'pool':/afc champions league/i.test(c.name||'')?'afc':isCupComp(c)?'cup':ofGameComp(c)?'own':c.gameLeague==='pla-league'?'mls':'file';
 // The line under a competition's title: what its marks leave out. Team names is one answer per competition, but the game goes
 // by team (22 November: in Liga Betplay Cúcuta Deportivo's place took a new name, Santa Fe's did not), so a competition
 // with both kinds says how many. A competition the studio made (ADNOC Pro League) has its teams on other leagues' codes: in the
@@ -611,18 +610,18 @@ function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const 
   // classic teams) / Cups"). Usable = leagues with a competition file, MLS among them; Default = the game\'s own leagues; the
   // World Cup is a cup and comes first there. Marks still go by kind (CR_GROUPS); rows are sorted by slot, then name.
   const pad='<span style="display:inline-block;min-width:2.4em"></span>';let body='';
-  [['Usable leagues (with a competition file)',['file','mls']],['Default leagues (the game\'s own, no competition file)',['own']],['Pools (not shown as leagues in the game)',['pool','classic']],['Cups',['wc','cup']]].forEach(([title,kinds])=>{const R=[];
+  [['Usable leagues (with a competition file)',['file','mls']],['Default leagues (the game\'s own, no competition file)',['own']],['Pools (not shown as leagues in the game)',['pool','classic']],['Cups',['wc','afc','cup']]].forEach(([title,kinds])=>{const R=[];
     kinds.forEach((k,ki)=>{const marks=CR_GROUPS.find(g=>g[0]===k)[2];
       // the Classic Teams pool holds THE ICONS and THE LEGENDS by code; the studio keeps no competition for it (the user, 2026-11-24)
       if(k==='classic'){const CT=T.filter(gameNoLeague);if(!CT.length||(q&&!norm('Classic Teams').includes(q)))return;
-        R.push({o:2,sl:9999,nm:'Classic Teams',h:row(`${pad}<b>Classic Teams</b> <span class="small muted">· ${hcPl(CT.length,'team')}</span>`,CT,CT.map(t=>t.name).sort().join(' and ')+'. Tested 1 December 2026: the name changed; another club\'s players showed on THE LEGENDS\' code; THE ICONS went from 40 players to 32. New names given to THE LEGENDS\' own players did not show',marks)});return}
+        R.push({o:2,sl:9999,nm:'Classic Teams',h:row(`${pad}<b>Classic Teams</b> <span class="small muted">· ${hcPl(CT.length,'team')}</span>`,CT,CT.map(t=>t.name).sort().join(' and '),marks)});return}
       // compMembers: the World Cup holds its national teams in its own list, not by their compId (it showed "0 teams")
       C.filter(c=>crKind(c)===k).forEach(c=>{const CT=compMembers(c).filter(t=>!t.sameAs),n=CT.length;if(crDouble(c,CT))return;const note=crNote(c,CT);
         // a competition with no competition file (ofGameComp) is named in plain text, not as a link (the user, 2026-11-24)
         const sl=+c.gameId?slotOf(+c.gameId):0;// the slot, the number the game goes by (the user, 2026-11-24), left of the title; the code in its tooltip
-        R.push({o:k==='wc'?0:1,sl:sl||9999,nm:String(c.name),h:row(`${sl?`<span class="small muted" style="display:inline-block;min-width:2.4em" title="Slot ${sl} (code ${+c.gameId})">${sl}</span>`:pad}${ofGameComp(c)?`<span>${esc(c.name)}</span>`:`<button class="tocid" data-act="tocComp" data-id="${c.id}">${esc(c.name)}</button>`}${compFixedTag(c)}${k!=='cup'?` <span class="small muted">· ${hcPl(n,'team')}</span>`:''}`,CT,note,marks)})})});
+        R.push({o:k==='wc'?0:k==='afc'?1:2,sl:sl||9999,nm:String(c.name),h:row(`${sl?`<span class="small muted" style="display:inline-block;min-width:2.4em" title="Slot ${sl} (code ${+c.gameId})">${sl}</span>`:pad}${ofGameComp(c)?`<span>${esc(c.name)}</span>`:`<button class="tocid" data-act="tocComp" data-id="${c.id}">${esc(c.name)}</button>`}${compFixedTag(c)}${k!=='cup'?` <span class="small muted">· ${hcPl(n,'team')}</span>`:''}`,CT,note,marks)})})});
     if(R.length)body+=head(title,R.length)+R.sort((x,y)=>x.o-y.o||x.sl-y.sl||x.nm.localeCompare(y.nm)).map(r=>r.h).join('')});
-  return `<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. A tick or a cross rests on a game test: up to test 64 (22 November 2026), and tests 86 and 87 as run again on 1 December 2026 (Classic Teams). Team emblems go with team names (tested on 19 and 22 November 2026). The hourglass marks what no test has answered yet: the number of teams, and the rest of Classic Teams.</p>${legend}
+  return `<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. The marks are your own table of 2 December 2026, one answer per kind of competition. The hourglass marks what is still waiting for a test.</p>${legend}
    ${body?`<div class="tw"><table class="codes"><thead><tr><th style="width:26%">Competition</th>${heads.map(h=>`<th style="text-align:center">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="muted small">No competition matches.</p>'}`}
 VIEWS.codes=()=>{const tab=['rules','comp','team','pl','img','free'].includes(S.ui.codeTab)?S.ui.codeTab:'rules',q=norm((S.ui.codeF||{}).q||'');
   if(!PES21_TEAMS){pes21Teams().then(()=>{if(location.hash==='#codes')rerender()})}

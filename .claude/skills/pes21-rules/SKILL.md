@@ -1192,6 +1192,18 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
       players did not show. Which teams, number of teams and emblems stay on the hourglass.
     - The crest tests of 1 December decide nothing (each pointed a team at another club's crest and no team showed it).
       Never mark a column from them.
+  - **THE MARKS ARE THE USER'S OWN TABLE (2 December 2026)**: the user edited the table cell by cell and sent it ("Use
+    this table for the What can change page"). One fixed mark per kind and column (`CR_GROUPS`); nothing is worked out
+    per competition any more, and this table replaces every earlier statement about the marks, above and below.
+    Columns: logo, name, which teams, number of teams, team names, team emblems, players, number of players.
+    - Leagues with a competition file, MLS: ✓ ✓ ✓ waiting ✓ ✓ ✓ ✓
+    - The game's own leagues: ✕ ✕ ✕ ✕ ✕ ✕ waiting waiting
+    - Pools: ✕ ✕ ✓ ✓ ✓ ✓ ✓ ✓
+    - World Cup: ✓ ✓ ✕ ✕ ✕ ✕ waiting waiting
+    - AFC Champions League (a row of its own, `crKind` 'afc'): waiting waiting waiting waiting ✓ ✓ ✓ ✓
+    - Classic Teams: ✕ ✕ ✕ ✕ ✓ ✓ ✓ ✓
+    - Other cups: ✓ ✓, the rest does not apply
+    A ✕ runs through the relay (`gameRule`, `ruleView`): editing is locked and the export leaves that part to the game.
   - **The user, 1 December 2026, on what is already tested and needs no new test:**
     - *Team emblems* were tested on 19 and 22 November ("we did that 19th and 22nd"): the column follows *Team names*
       per competition (mark `te`; test 59: a licensed team given a crest of its own did not change). It is shown on the
