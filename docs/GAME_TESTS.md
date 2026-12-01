@@ -26,7 +26,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 7 | Do the studio's "PES default image" markers work in the game, both ways? | Run on 1 December 2026; not settled (no test showed the picture its file named) |
 | 8 | What does a team-info file do when *Apply player and squad data* is on? | Answered for ON (1 December 2026): the name changes and every squad place shows "---". OFF: nothing seen to change; not confirmed |
 | 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Mostly answered: code and slot must be the competition's own pair (tests 21 to 23). 13a to 13d open (13c's answer of 24 November withdrawn). 13c: tested many times (the user, 1 December 2026); the game's own leagues do not take a title or logo (the user's table, 2 December 2026) |
-| 15 | Can a competition take more teams than it has, and how many? | Open for leagues with a competition file: the user, 2 December 2026, "These are all confirmed" (which way is to be asked). The game's own leagues, the World Cup and Classic Teams: ✕. Pools: ✓ (question 42 for how) |
+| 15 | Can a competition take more teams than it has, and how many? | Waiting for leagues with a competition file (the user's table, 2 December 2026); new test, run with question 42. Settled for the other kinds |
 | 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Partly answered (1 December 2026): a "name may be fixed" team took the file's name. The licensed team's other fields could not be judged |
 | 18 | What does the game keep of a team the studio deletes? | Partly answered (1 December 2026): two new players on another club's IDs show by name, that club is two shorter. 18a not looked at |
 | 24 | What does a team's country (team block +14) decide in the game? | Run on 1 December 2026: nothing seen to change. Reopened as question 42 (the user, 2 December 2026: the country places a team with no league in a pool) |
@@ -37,7 +37,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
 | 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Open (the user, 2 December 2026) |
 | 42 | How does a team get into a pool, and what does its country number decide? | Open (the user, 2 December 2026) |
-| 43 | AFC Champions League: can its title, logo and teams be changed? | Open (the user, 2 December 2026) |
+| 43 | AFC Champions League: can its title, logo and teams be changed? | Open: the four waiting cells of its row (logo, name, which teams, number of teams) |
 
 ---
 
@@ -294,42 +294,27 @@ does not check this against the game.
 *Depends on it:* rule book §5 "Teams, competitions and seasons", the Summary's "moves to make in the game's Competition
 Structure" (`slotGuideHTML`), Game codes → *Allocate a slot*, and question 14d (cups).
 
-**Test 15a: what Edit allows** (no file needed)
-1. Edit → Competition Structure (or the menu where teams are moved between leagues). Pick a league with 20 clubs (Premier
-   League) and one with fewer (Swiss League, 10).
-2. Try to add a team from Other Teams (Europe) without taking one out. Does the game offer an empty place, or only a swap?
-3. Note for each league tried: the number of places, whether it changes, and the exact message if refused.
+**What is settled (the user's table, 2 December 2026).** Number of teams: ✕ for the game's own leagues, the World Cup
+and Classic Teams; ✓ for pools (how: question 42); does not apply to other cups; AFC Champions League: question 43.
+**Waiting: leagues with a competition file.** The earlier tests for this question could not answer it and are dropped:
+the game's Edit has no add or swap option (the user, 24 November), and a team's own file on its own code cannot add it
+to a league (the 31-teams files of 24 and 30 November).
 
-**Test 15b: a bigger league plays**
-If 15a lets a league grow: add one or two teams, then start a League mode (or Master League) with that league. Do the
-fixtures include the new teams, and is the number of rounds right?
-
-**Test 15c: cups and continental competitions**
-1. In Competition Structure, open a cup or the Champions League / AFC Champions League. Can a team be added or swapped in
-   (for example a club from Other Teams (Asia) into the AFC Champions League)?
-2. If it can: how many places does it have, and does the draw use the new team?
-
-**Test 15d: does the change survive a team file import**
-After 15a or 15c moved or added a team, import that team's file (Changes only, unchanged otherwise). Is it still in the
-competition it was moved to, or back where its code belongs?
+**Test** (the only way a team is known to change place is losing its league and landing in a pool by its country: the
+user, 2 December 2026; run it with question 42)
+1. No file: count the teams the game lists in each league that has a competition file. Write the numbers down.
+2. Question 42 step 4: a team of one of these leagues gets a pool's country number. Count its league again.
+3. Question 42 step 3: a pool team gets the country number of one of these leagues. Count that league again.
+4. If 3 added a team: repeat with a second and a third team, then start a League mode with that league. Are all teams in
+   the fixtures?
 
 | The game shows | What it means for the app |
 |---|---|
-| A league or cup has a fixed number of places; only swaps are possible | A competition can only take a new team in place of another. The studio should warn when a competition has more teams than the game's places, and offer "swap with" instead of "add". Record each league's size in the rule book. |
-| Edit lets a league grow, up to some number | Record the limit per league (and the overall limit); the health check counts teams per competition against it, and the Summary lists the moves to make in Competition Structure. |
-| 15d: an import puts the team back under its code's league | Moves made in Edit are undone by importing that team's file: the Summary must say to redo them after each import, or to import before moving. |
-| Cups take teams in Edit, leagues don't (or the other way round) | Write the two rules separately; 14d's answer follows. |
+| 2: one fewer, 3: one more | Number of teams ✓: the country number moves a team in and out. The studio sets it when a team changes league and lists the count per league. |
+| 2: one fewer, 3: no change | A league can shrink but not grow: ✕ for growing; a new club must take a code of the league. |
+| Neither changes | Number of teams ✕ for these leagues too: the code alone decides. |
 
-**Note (24 November 2026):** test 15a's "Competition Structure" steps above were written without checking the game's
-menus; the user says the game has no add or swap option there. That is not a test of the question: it stays open.
-
-**Test run of 24 November 2026, tests 88 to 115 (the user's design: up to 31 teams per competition, existing teams only).**
-366 team files in `D:\PES21-local-test\final-exports\game-tests-31-teams\WEPES`, one test number per competition
-(every league or group of the game with fewer than 31 teams, and the studio's ADNOC Pro League), enough files to bring
-each to 31. Each file is the option file's own file of an existing team, unchanged, on its own code: the four ADNOC
-clubs with codes of their own (AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI, SHARJAH), then Other Teams (Europe) and (Latin
-America) clubs; BRI Super League clubs for ADNOC Pro League. No team of tests 1 to 87 is used. The user imports them one
-at a time and records each on the page `docs/game-test-run-31-teams.html` (published as "Up to 31 teams: tests").
+**Result:**
 
 ---
 
