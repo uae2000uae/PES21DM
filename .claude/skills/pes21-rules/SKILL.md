@@ -1190,8 +1190,20 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     - *Classic Teams*: Team names ✓ (both teams took the file's name), Players ✓ (another club's squad put on THE
       LEGENDS' code showed), Number of players ✓ (THE ICONS went from 40 to 32). New names given to THE LEGENDS' own
       players did not show. Which teams, number of teams and emblems stay on the hourglass.
-    - *Team emblems* stays on the hourglass for every kind: each test pointed a team at another club's crest and no
-      team showed that crest, so the tests decide nothing either way. Never mark this column from them.
+    - The crest tests of 1 December decide nothing (each pointed a team at another club's crest and no team showed it).
+      Never mark a column from them.
+  - **The user, 1 December 2026, on what is already tested and needs no new test:**
+    - *Team emblems* were tested on 19 and 22 November ("we did that 19th and 22nd"): the column follows *Team names*
+      per competition (mark `te`; test 59: a licensed team given a crest of its own did not change). It is shown on the
+      page only: for a single team the relay still answers "not tested" (`gameRule`, `te`), so no crest is locked or
+      left out of an export by it. Four teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC
+      TORREENSE); locking is the user's call. National teams: ✕.
+    - *The game's own leagues* take a title and logo like any league ("we did that many times"): ✓.
+    - *Cups* have no teams of their own, except the AFC Champions League group and the World Cup, both tested ("there
+      are no teams in cups except AFC and world cup, and both tested"): which teams and number of teams do not apply.
+    - *"---" rows* need no more tests ("you know everything about this, no more tests").
+    - Still open, the only two: can a league or pool take one more team (number of teams), and what else of Classic
+      Teams can change (which teams, number of teams, emblems).
   - **The same player in two clubs is Should fix, not Information** (2026-11-24, the user: "why didn't I see that in health
     check?"): the club whose file the game reads last takes him and the other loses him. The option file has 30 such pairs
     (N. Jackson at Chelsea and Bayern, K. Imeri at Young Boys and Servette …).

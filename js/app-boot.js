@@ -511,21 +511,25 @@ function codeFreeHTML(q){if(S.settings.ofPkg&&!pcReady())pcLoadAll();// which te
    teams and national teams keep their names (18, 20, 25 to 31, 49 to 52, 58, 59), the others take the file's (17, 19, 32,
    33, 39 to 41, 45, 46, 57, 60); squads of 11, 15 and 17 play (7 to 9).
    1 December 2026 (tests 81 to 87 run again, docs/GAME_TESTS.md 26 and 28). Classic Teams: the name changed (86, 87), THE ICONS
-   went from 40 players to 32 (87), and another club's players showed on THE LEGENDS' code (23 of them). Team emblems stay on
-   the hourglass everywhere: no team showed the crest its file named, so those tests decide nothing. ----- */
+   went from 40 players to 32 (87), and another club's players showed on THE LEGENDS' code (23 of them). The crest tests of that day decide
+   nothing (no team showed the crest its file named); Team emblems follows Team names from the tests of 19 and 22 November. ----- */
 const CR_ICON={y:['✓','var(--good,#30a46c)','Can change (tested)'],n:['✕','var(--bad,#e5484d)','Cannot'],
   w:['<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7h11M6.5 17h11M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM6 4v2a6 6 0 1 0 12 0V4a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/></svg>','var(--warn)','Not tested yet'],
   l:['<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>','var(--muted)','Kept by the studio'],
   na:['–','var(--muted)','Does not apply']};
 // [key, group title, marks for: logo, name, which teams, number of teams, team names, team emblems, players, number of players]
 // 'tn' and 'tt': worked out per competition by crTeamNames and crWhichTeams. 'w' = not tested, or tested on 24 November (withdrawn).
-const CR_GROUPS=[['file','Leagues with a competition file',['y','y','tt','w','tn','w','y','y']],
-  ['mls','MLS (another club\'s squad on an MLS code: accepted, test 19)',['y','y','tt','w','tn','w','y','y']],
-  ['own','The game\'s own leagues (no competition file)',['w','w','tt','w','tn','w','y','y']],
-  ['pool','Pools (not shown as leagues in the game)',['na','na','tt','w','tn','w','y','y']],
-  ['wc','FIFA World Cup',['l','l','n','w','n','w','y','y']],
+// 'te' (team emblems) follows the team names of the competition (the user, 2026-12-01: emblems were tested on 19 and 22 November;
+// test 59: a licensed team given a crest of its own did not change; the option file's crests show on the teams that take its names).
+// The game's own leagues take a title and logo like any other (the user, 2026-12-01: "we did that many times"). Cups hold no teams
+// of their own, except the AFC Champions League group and the World Cup (the user, 2026-12-01): which teams and number of teams don't apply.
+const CR_GROUPS=[['file','Leagues with a competition file',['y','y','tt','w','tn','te','y','y']],
+  ['mls','MLS (another club\'s squad on an MLS code: accepted, test 19)',['y','y','tt','w','tn','te','y','y']],
+  ['own','The game\'s own leagues (no competition file)',['y','y','tt','w','tn','te','y','y']],
+  ['pool','Pools (not shown as leagues in the game)',['na','na','tt','w','tn','te','y','y']],
+  ['wc','FIFA World Cup',['l','l','n','w','n','n','y','y']],
   ['classic','Classic Teams (a pool of the game; no competition in the studio)',['na','na','w','w','y','w','y','y']],
-  ['cup','Cups',['y','y','w','w','na','na','na','na']]];
+  ['cup','Cups',['y','y','na','na','na','na','na','na']]];
 const crKind=c=>c.worldCup?'wc':isOtherPool(c)?'pool':isCupComp(c)?'cup':ofGameComp(c)?'own':c.gameLeague==='pla-league'?'mls':'file';
 // The line under a competition's title: what its marks leave out. Team names is one answer per competition, but the game goes
 // by team (22 November: in Liga Betplay Cúcuta Deportivo's place took a new name, Santa Fe's did not), so a competition
@@ -570,8 +574,9 @@ function gameRule(o,what){const i=GR_KEYS.indexOf(what);if(!o||i<0)return{k:'w',
     if(gameNoLeague(o)){kind='classic';where='Classic Teams'}else if(!g)return{k:'w',why:''};
     else if(isNatKey(g)){kind='wc';where='national teams'}else if(OTHER_POOL_KEYS.has(g)){kind='pool';where=csLeagueName(g)}
     else{const c=compsArr().find(c=>c.gameLeague===g&&!c.noCode);kind=c?crKind(c):'own';where=c?c.name:csLeagueName(g)}
-    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='tn'||m==='tt')m=!ready?'w':nameFixed(code)===2?'n':'y'}
-  else{kind=crKind(o);where=o.name;const CT=compMembers(o).filter(t=>!t.sameAs);m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='tn')m=crTeamNames(CT)[0];else if(m==='tt')m=crWhichTeams(CT)[0]}
+    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='te')m='w';// the page shows emblems per competition; no team's crest is locked or left out of an export by it yet: 4 teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC TORREENSE on 2026-12-01), the user decides
+    if(m==='tn'||m==='tt')m=!ready?'w':nameFixed(code)===2?'n':'y'}
+  else{kind=crKind(o);where=o.name;const CT=compMembers(o).filter(t=>!t.sameAs);m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='tn'||m==='te')m=crTeamNames(CT)[0];else if(m==='tt')m=crWhichTeams(CT)[0]}
   return{k:m,why:m==='n'?`The game keeps its own here: ${GR_HEAD[i]} can't change for ${where} (Game codes, What can change).`:''}}
 // what the relay forbids for a team the game has at its code (a club of the project on a fixed code is not that team: free)
 const teamRuleLock=(t,what)=>{if(!t||!gameOwnTeam(t))return'';const r=gameRule(t,what);return r.k==='n'?r.why:''};
@@ -600,7 +605,7 @@ function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const 
   const C=compsArr().filter(c=>!c.noCode&&(!q||norm(c.name).includes(q))),T=teamsArr().filter(t=>!t.sameAs);
   const legend=`<div class="row" style="flex-wrap:wrap;gap:14px;margin:4px 0 10px">${Object.values(CR_ICON).map(([g,col,t])=>`<span class="small" style="display:inline-flex;align-items:center;gap:5px"><span style="color:${col};font-size:15px">${g}</span>${t}</span>`).join('')}</div>`;
   const heads=['Logo','Name','Which teams','Number of teams','Team names','Team emblems','Players','Number of players'];
-  const row=(nm,CT,note,marks)=>`<tr><td>${nm}${note?`<div class="small muted">${esc(note)}</div>`:''}</td>${marks.map(m=>m==='tn'?cell(...crTeamNames(CT)):m==='tt'?cell(...crWhichTeams(CT)):cell(m)).join('')}</tr>`;
+  const row=(nm,CT,note,marks)=>`<tr><td>${nm}${note?`<div class="small muted">${esc(note)}</div>`:''}</td>${marks.map(m=>m==='tn'?cell(...crTeamNames(CT)):m==='te'?cell(crTeamNames(CT)[0],({n:'The game keeps its own crests here, as it keeps its team names (test 59, 22 November 2026)',y:'The team files\' crests show, as their names do (the option file\'s own crests, 19 and 22 November 2026)'})[crTeamNames(CT)[0]]||''):m==='tt'?cell(...crWhichTeams(CT)):cell(m)).join('')}</tr>`;
   const head=(title,n)=>`<tr><td colspan="9" style="background:var(--panel2,rgba(127,127,127,.08));font-weight:600">${esc(title)} <span class="small muted">(${n})</span></td></tr>`;
   // The table's groups (the user, 2026-11-24: "regroup the table rows by: Usable Leagues / Default leagues / Pools (include
   // classic teams) / Cups"). Usable = leagues with a competition file, MLS among them; Default = the game\'s own leagues; the
@@ -617,7 +622,7 @@ function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const 
         const sl=+c.gameId?slotOf(+c.gameId):0;// the slot, the number the game goes by (the user, 2026-11-24), left of the title; the code in its tooltip
         R.push({o:k==='wc'?0:1,sl:sl||9999,nm:String(c.name),h:row(`${sl?`<span class="small muted" style="display:inline-block;min-width:2.4em" title="Slot ${sl} (code ${+c.gameId})">${sl}</span>`:pad}${ofGameComp(c)?`<span>${esc(c.name)}</span>`:`<button class="tocid" data-act="tocComp" data-id="${c.id}">${esc(c.name)}</button>`}${compFixedTag(c)}${k!=='cup'?` <span class="small muted">· ${hcPl(n,'team')}</span>`:''}`,CT,note,marks)})})});
     if(R.length)body+=head(title,R.length)+R.sort((x,y)=>x.o-y.o||x.sl-y.sl||x.nm.localeCompare(y.nm)).map(r=>r.h).join('')});
-  return `<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. A tick or a cross rests on a game test: up to test 64 (22 November 2026), and tests 86 and 87 as run again on 1 December 2026 (Classic Teams). The hourglass marks what no test has answered yet. Team emblems is one of them: the crest tests of 1 December showed no team with the crest its file named, so they decide nothing.</p>${legend}
+  return `<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. A tick or a cross rests on a game test: up to test 64 (22 November 2026), and tests 86 and 87 as run again on 1 December 2026 (Classic Teams). Team emblems go with team names (tested on 19 and 22 November 2026). The hourglass marks what no test has answered yet: the number of teams, and the rest of Classic Teams.</p>${legend}
    ${body?`<div class="tw"><table class="codes"><thead><tr><th style="width:26%">Competition</th>${heads.map(h=>`<th style="text-align:center">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="muted small">No competition matches.</p>'}`}
 VIEWS.codes=()=>{const tab=['rules','comp','team','pl','img','free'].includes(S.ui.codeTab)?S.ui.codeTab:'rules',q=norm((S.ui.codeF||{}).q||'');
   if(!PES21_TEAMS){pes21Teams().then(()=>{if(location.hash==='#codes')rerender()})}
