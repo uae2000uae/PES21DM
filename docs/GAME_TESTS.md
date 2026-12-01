@@ -42,7 +42,19 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 
 Folder: `D:\PES21-local-test\final-exports\game-tests-all\WEPES`. Built by `D:\PES21-local-test\baseline-compare\all_tests\build_sel.py`
 (helpers in `build_all.py`); results page `docs/game-test-run-all.html`, published as "Game tests: the import tests you chose,
-batch by batch". **Not run yet.**
+batch by batch". **Batches 1 to 6 run on 1 December 2026** (results in the page's database; analysis in
+`docs/GAME_TEST_RESULTS_2026-12-01.md`).
+
+- **1 December 2026: the game did not list the competition files** (the user: "batches 7, 8, and 9 files cannot be seen by
+  the game at all"). Cause not found: the files pass the checks and are built like the competition files the game listed
+  on 22 November (`test21_bri.ced`, in a folder of 21 files); the folder this time held 445 files of every kind. The 20
+  competition files moved to a folder of their own, `D:\PES21-local-test\final-exports\game-tests-comp\WEPES`
+  (`fix_comp.py`), with two untouched control files under names the game has listed (`79.ced`, `KonamiCup.ced`); the
+  page asks first which of them the import list shows. Batches 10 and 11 stay in the team folder.
+- **The version stamp of a competition file is written twice**: byte 840 (1, 5 or 7) and three numbers in the clear
+  header (bytes 12, 16, 20: 10000 + 100 x that number, and 100 x it twice). Read from all files at hand; not a game
+  result. The first `q32d` and `q32e` files changed byte 840 alone, so they are replaced: `b07_q32d_version.ced` changes
+  both places, `b09_q32e_three.ced` changes the three fields and leaves the stamp.
 
 - **A batch is a set of files ticked together in one import**: one import screen, one setting, at most one file per team
   code or competition slot, no player ID in two club files (checked by the build script). The batch is the file-name
@@ -102,11 +114,11 @@ batch by batch". **Not run yet.**
 | 7 | `b07_q13_d_league_slot.ced` | 13 | The league Bundesliga (code 50, slot 39) given the cup title "T13D Coupe de France" |
 | 7 | `b07_q13_c_konami_league.ced` | 13 | The game's own KONAMI League (code 99, slot 86), from the game's own export: title T13C KONAMI LEAGUE and the Premier League logo. It stands for the game's own leagues (Eredivisie and the others have no file to start from) |
 | 7 | `b07_q32a_b108.ced` | 32 | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 108-109 from 22 to 952 |
-| 7 | `b07_q32d_b840.ced` | 32 | Roshn Saudi League (code 52): tag in front of the title, and byte 840 from 7 to 1 |
+| 7 | `b07_q32d_version.ced` | 32 | Roshn Saudi League (code 52): tag in front of the title, and the version stamp from 7 to 1 in both places (byte 840; header 10700/700/700 to 10100/100/100) |
 | 8 | `b08_q13_a_other_code.ced` | 13 | The same slot 66 (Sky Bet Championship), the same file, with only the code changed to ANOTHER one, 83 (Sky Bet Playoffs's), titled T13A TWO |
 | 8 | `b08_q32b_b110.ced` | 32 | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 110-111 from 4226 to 321 |
 | 8 | `b08_q32c_b106.ced` | 32 | Roshn Saudi League (code 52): tag in front of the title, and bytes 106-107 from 60 to 61 |
-| 9 | `b09_q32e_all_four.ced` | 32 | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 108-109 from 22 to 952, bytes 110-111 from 4226 to 321, bytes 106-107 from 52 to 61, byte 840 from 7 to 1 |
+| 9 | `b09_q32e_three.ced` | 32 | LaLiga Hypermotion (code 80): tag in front of the title, and bytes 108-109 from 22 to 952, bytes 110-111 from 4226 to 321, bytes 106-107 from 52 to 61 |
 | 9 | `b09_q13_b_other_slot.ced` | 13 | Code 79 (Sky Bet Championship) written on ANOTHER slot, 70 (Sky Bet Playoffs's), titled T13B SAME CODE |
 | 10 | `b10_t088_… (5 files)` | 15 | Superliga Quilmes Clasica (26 teams in the game): the own files of 5 other existing teams, unchanged, each on its own code: AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI, SHARJAH … |
 | 10 | `b10_t089_… (7 files)` | 15 | English 2nd Division (24 teams in the game): the own files of 7 other existing teams, unchanged, each on its own code: AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI, SHARJAH … |
