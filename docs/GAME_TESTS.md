@@ -22,18 +22,18 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 
 | # | Question | Status |
 |---|---|---|
-| 2 | One player ID in two club files: what does the game end with? | Partly answered: the club imported last takes him, the other loses him |
-| 7 | Do the studio's "PES default image" markers work in the game, both ways? | Open |
-| 8 | What does a team-info file do when *Apply player and squad data* is on? | Open |
+| 2 | One player ID in two club files: what does the game end with? | Answered again (1 December 2026): the club imported last lists him, the other is one player short |
+| 7 | Do the studio's "PES default image" markers work in the game, both ways? | Run on 1 December 2026; not settled (no test showed the picture its file named) |
+| 8 | What does a team-info file do when *Apply player and squad data* is on? | Answered for ON (1 December 2026): the name changes and every squad place shows "---". OFF: nothing seen to change; not confirmed |
 | 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Mostly answered: code and slot must be the competition's own pair (tests 21 to 23). 13a to 13d open (13c's answer of 24 November withdrawn) |
 | 15 | Can a competition take more teams than it has, and how many? | Open (the Edit steps of 15a don't exist in the game) |
-| 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Open (the name is answered: tests 58 to 60) |
-| 18 | What does the game keep of a team the studio deletes? | Open |
-| 24 | What does a team's country (team block +14) decide in the game? | Open |
-| 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Open; evidence 2026-11-26: a downloaded league brought 81 players on created IDs the option file had no record for, all shown by name. Five points left to test; the studio stays locked |
-| 26 | Can a team file change a team's emblem, licensed or not? | Open (the results of tests 81 to 86 are withdrawn: to be tested again) |
-| 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Open (the results of tests 86 and 87 are withdrawn) |
-| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Open |
+| 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Partly answered (1 December 2026): a "name may be fixed" team took the file's name. The licensed team's other fields could not be judged |
+| 18 | What does the game keep of a team the studio deletes? | Partly answered (1 December 2026): two new players on another club's IDs show by name, that club is two shorter. 18a not looked at |
+| 24 | What does a team's country (team block +14) decide in the game? | Answered (1 December 2026): the country number changed nothing seen in Edit |
+| 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Open. 1 December 2026: three files with new IDs refused; a new player on a held ID shows by name; a file imported alone still leaves "---" rows (which players: not known) |
+| 26 | Can a team file change a team's emblem, licensed or not? | Open. Run again on 1 December 2026: no team showed the crest its file named, so nothing is decided |
+| 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026): the name changes, the number of players changes, another club's players show; the players' new names did not; the crest is not decided |
+| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Partly answered (1 December 2026): a player added from his club's record shows by name. The player no file had: not confirmed |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
 
 ---
@@ -184,7 +184,7 @@ two clubs", and the level of both health-check groups (a must-fix only if the ga
 | Same part, both ticked together: the result follows the file names or folder order | Write that order into the rule book in place of "same part: not known" and show it in the health check. |
 | Same part: no fixed order | Keep "not known", and say on the row that the result depends on the import order. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: `b01_q02_4044_two_clubs.ted` accepted. LDU QUITO lists J. VARGAS: "Yes". DELFIN: "One player short".
 
 ---
 
@@ -216,7 +216,7 @@ file" (`msRemove`, `clearImgs`), *Fix: link it* (`orApply`), and every "PES defa
 | 7b: both images show correctly | Writing into a default slot works. Record it as tested. |
 | 7b: the crest or kit does not show, or the kit shows with wrong collar, numbers or colours | The crest number or the borrowed kit header is wrong. *Fix: link it* and the kit slots must not treat a default slot as free until fixed. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: the team given back to the game's own images (`b02_q07_4045_to_default.ted`) was accepted and its crest was "The old one"; "CANT TEST THE REST NOW" (kit and sponsor board not looked at). The team given another team's images on a default slot (`b02_q07_2676_from_default.ted`) was accepted and its crest was "Another picture" ("sba cres"). The new image (`T07 NEW CREST.png`) was imported; the team that names it (`b02_q07_5139_new_image.ted`, accepted) showed "Another picture" ("same crest bfc"). The user on that team: "the team cannot edit the emblem anyway. option disabled in team edit..". Not settled: no test showed the picture its file named.
 
 ---
 
@@ -242,7 +242,7 @@ imports every team file in one go with it on. What the game then does with a fil
 | On: the team's players are emptied or replaced | The same, and more urgent: mark it a must-fix to import them separately. |
 | Off: the name does not change either | Team-info files do nothing; give such a team the game's own squad in its file instead. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: setting OFF (`b05_q08_4034_info_OFF.ted`): neither Accepted nor Refused was pressed; the name stayed "CARACAS"; "no idea. 25 players". Setting ON (`b06_q08_4034_info_ON.ted`): accepted; the name is "T08 CARACAS"; players "Emptied": "25 places total, all show \"---\". also crest changed to C".
 
 ---
 
@@ -361,7 +361,7 @@ kept Brescia's name, ATLÉTICO HUILA on Cúcuta Deportivo's code took its own.
 | 17b: both take the new name | Level 1 is not fixed; drop "may be" for those signs, or keep it as a hint only. |
 | 17b: they differ | Level 1 stays a "may"; record the two results by name. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: 17a (`b02_q17_1818_licensed.ted`, AAB) accepted; nothing could be judged: "no idea what the old was" (the page did not show the old values). 17b (`b02_q17_121_may_be_fixed.ted`) accepted; the name shown is "T17B AC MILAN".
 
 ---
 
@@ -394,7 +394,7 @@ players does it have, and whose?
 | 18b: the two play for their new teams and AREMA FC no longer lists them | *Make room* works as promised. Record it as tested. |
 | 18b: AREMA FC still lists them, or they appear twice | Freed IDs are not free in the game while the deleted team's last squad holds them: *Make room* must also write that team's file without them, or stop offering deletes. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: a club given two new players on two IDs of another club (`b01_q18_4036_freed_ids.ted`) was accepted. ORLANDO CITY, the two new players: "Both by name". NASHVILLE SC, its two players: "Gone, squad shorter". The look at PATRIOTAS BOYACÁ (18a) was not done.
 
 ---
 
@@ -433,7 +433,7 @@ right one into every team file it exports.
 | The flag follows the byte, cups don't | The byte is only the shown country; still worth writing the right one. |
 | Nothing changes | The country comes from elsewhere (the code); the byte is left as it is. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: `b02_q24_2473_country.ted` (the country number changed from 145 to 135) accepted; country or flag in Edit: "Unchanged".
 
 ---
 
@@ -537,7 +537,7 @@ appearance entry kept and one with it pointed at the new ID. Restore files: `zz_
 `zz_restore_2401_persita.ted`. The limit on created players is not tested by a file: the option file (1044 created IDs)
 plus the downloaded league (81) already show the game holds at least 1125.
 
-**Result:** not run yet. The evidence above says a team file can bring a player on a created ID; the studio stays locked.
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: **25b**: the three files with players on new IDs (`b01_q25b_351_two_new.ted`, `b01_q25b_250_ranges.ted`, `b01_q25b_349_ten_new.ted`) were each "Refused": "players who cannot be imported". **25e** (`b01_q25e_4038_taken_id.ted`, a new player on an ID another club's player holds): accepted; at PEÑAROL he shows "By name"; "cant see both GUARANÍ, or E. BENÍTEZ's". **25a** (each club's file as the game has it, imported with no other team): MAN CITY "Some \"---\" rows", "3 slots with ---"; FEYENOORD "Some \"---\" rows", "1 --- slo[t]"; VILLARREAL "All by name". Which players the empty rows are was not asked. The lock on new IDs stays.
 
 ---
 
@@ -584,9 +584,8 @@ Results go on the page `docs/game-test-run-what-can-change.html`, published as "
   can the squad size change?
 **Number of teams** is question 15 and is still open (not tested).
 
-**Result:** withdrawn. The results recorded on 24 November 2026 are not trusted (the user, 24 November: "I don't trust the
-tests I did … after t60 … I'll have to test them again"). They are in the git history of this file (commit fb2b056) for
-comparison only; nothing in the studio rests on them.
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: every file accepted. 81 (Premier League): crest "A third club's", name "Changed", "MSB crest(not sure if it is the same)". 82 (Eredivisie): crest "Its own", name "Not changed". 83 (Other Teams (Europe)): crest "A third club's", name "Changed", "crest shows BJR, not sure what team". 84 (MLS): crest "A third club's", name "Changed", "crest CUNTURIP". 85 (national team): crest "Its own", name "Not changed". No team showed the crest its file named, so the tests do not say whether a file can change a crest: the question stays open, and the next test gives a team a new image of its own.
+The results recorded for these tests on 24 November 2026 were withdrawn by the user that day and are not used.
 
 ---
 
@@ -607,9 +606,8 @@ changed?
 | Accepted, only the player changes | Like a licensed team: name fixed, squad editable. |
 | Refused | Fixed: mark them ✕ and lock their edits. |
 
-**Result:** withdrawn. The results recorded on 24 November 2026 are not trusted (the user, 24 November: "I don't trust the
-tests I did … after t60 … I'll have to test them again"). They are in the git history of this file (commit fb2b056) for
-comparison only; nothing in the studio rests on them.
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: 86 (THE LEGENDS: another crest, every player renamed "T86 …"): accepted; crest "Its own"; name "Changed"; players show as T86: "No". 87 (THE ICONS, 33 players in the file): accepted; "Another number": "32 PLAYERS"; name "Changed". Another club's squad on THE LEGENDS' code (`b04_q28_2703_other_squad.ted`): accepted; the Classic Teams slot shows "NACIONAL's players"; "23 players".
+The results recorded for these tests on 24 November 2026 were withdrawn by the user that day and are not used.
 
 ---
 
@@ -645,7 +643,7 @@ no game file has* is on, and it is not known whether the game then shows him.
 | Step 4: the two show by name | A player the game has by ID needs only a record: the repair can write them without the option. |
 | Step 4: "---", or the file is refused | They stay left out, and the repair says the game doesn't have them. |
 
-**Result:**
+**Result:** 1 December 2026, PS5, the files of the 30 November run. The user's answers on the results page, in their words: the four national-team files of batch 1 were accepted. Italy: the added player "By name"; at his club "Gone"; "his club has only 11 players". Germany: "By name"; at his club "Still there"; "the club has one --- in it." Poland: "By name"; "no idea where SALERNITANA i[s]". Belgium: "No \"---\" row". Second step (batch 4), a player whose record no file had: T30 P. FRANKOWSKI "Not at all"; T30 Y. CARRASCO "Not at all"; at AL SHABAB "Can't tell": "AL SHABAB doesnt exist". The user, 1 December: the second step is "not confirmed".
 
 ---
 

@@ -343,6 +343,8 @@ Any new command that gives player IDs or frees them goes through the same check 
   - *Where:* `assets/pes21-teams.json` (groups by code), `slotComp`, `isCupComp`; docs/GAME_TESTS.md "Already answered".
 - **A team file holds the team's country: byte +14 of the team block** (team block at 80, so byte 94 of the decrypted
   file; 2 bytes, values below 256 so far). Found 2026-11-23 by comparing all 650 team files of the 2026-27 option file.
+  - **Changing it changed nothing the user could see in Edit** (game test 24, 1 December 2026: a team's number changed
+    from 145 to 135, country or flag "Unchanged"). One team tested.
   - The country numbers are the game's: each national team's file carries its own (ENGLAND 204, SPAIN 236, ITALY 215,
     FRANCE 208, NETHERLANDS 224, IRELAND 214). 102 national teams name 102 numbers. A few numbers have no national team in
     the option file: 32 (most PAS league clubs: probably Indonesia), 9, 10, 21 and 38.
@@ -807,6 +809,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   `ACT.pcFileApply`, `ACT.pcOpen`.
 - A team with no squad in the studio gets a **team-info file**, imported with *Apply player and squad data* off so the game keeps
   its own squad.
+  - **Imported with the setting on, a team-info file empties the squad**: the team takes the file's name and every place
+    shows "---" (game test 8, 1 December 2026: "25 places total, all show "---""). Never tell the user to import one
+    with the setting on. With the setting off the user saw no change, the name included (not confirmed).
 
 ### Players
 - **Name: at most 60 bytes** (61-byte field). **Shirt name: at most 16 letters** shown; it defaults to the last name in capitals.
@@ -1180,8 +1185,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     players: the team keeps the game's name and crest, so it is not replaced (Cobresal, test 18; AGF and Brøndby, 58 and
     59; national teams, 20 and 49 to 52). Where names change, another club takes the place (tests 17, 19, 25 to 57).
     *What can change* works both columns out together (`crTeamNames`, `crWhichTeams`).
-  - **The results recorded on 24 November (tests 81 to 87: crests, Classic Teams) are withdrawn** (the user, 2026-11-24);
-    `docs/GAME_TESTS.md` 26, 28 and 29 are open again.
+  - **The results recorded on 24 November (tests 81 to 87: crests, Classic Teams) are withdrawn** (the user, 2026-11-24).
+  - **Tests 81 to 87 were run again on 1 December 2026** (`docs/GAME_TESTS.md` 26 and 28, the user's answers).
+    - *Classic Teams*: Team names ✓ (both teams took the file's name), Players ✓ (another club's squad put on THE
+      LEGENDS' code showed), Number of players ✓ (THE ICONS went from 40 to 32). New names given to THE LEGENDS' own
+      players did not show. Which teams, number of teams and emblems stay on the hourglass.
+    - *Team emblems* stays on the hourglass for every kind: each test pointed a team at another club's crest and no
+      team showed that crest, so the tests decide nothing either way. Never mark this column from them.
   - **The same player in two clubs is Should fix, not Information** (2026-11-24, the user: "why didn't I see that in health
     check?"): the club whose file the game reads last takes him and the other loses him. The option file has 30 such pairs
     (N. Jackson at Chelsea and Bayern, K. Imeri at Young Boys and Servette …).
