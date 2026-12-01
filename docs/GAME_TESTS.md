@@ -41,6 +41,40 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 
 ---
 
+## The test run of 2 December 2026: questions 41, 42, 43 and the new part of 30
+
+Folder: `D:\PES21-local-test\final-exports\game-tests-new\WEPES` (21 team files). Built by
+`D:\PES21-local-test\baseline-compare\all_tests\build_new.py`; results page `docs/game-test-run-2026-12-02.html`, published as
+"Game tests of 2 December: 11 players, pools, AFC, national teams". **Not run yet.**
+
+- One import (batch 1, eight files, *Apply player and squad data* on), then the restores (batch 2: `zz` for the teams
+  changed, `zzz` for the clubs that lost players).
+- Each file changes one thing, on a team no earlier test touched, and lists only player IDs the game holds (checked
+  against every file the game has accepted). The page shows each team's number of players before the import.
+
+| File | Question | What the file is |
+|---|---|---|
+| `b01_q41a_4002_takes_3.ted` | 41 | BOLÍVAR plus 3 players of CINCINNATI |
+| `b01_q41b_4032_takes_16.ted` | 41 | ESTUDIANTES DE MÉRIDA plus 16 players of INDEPENDIENTE DEL VALLE, which leaves it 8 |
+| `b01_q41c_46_nat_takes_1.ted` | 41, 30 | PERU plus one player of UNIVERSITARIO, his record copied in |
+| `b01_q30a_49_own_player.ted` | 30 | URUGUAY with one of its own players renamed |
+| `b01_q30b_47_id_only.ted` | 30 | CHILE plus a squad place holding only the ID of a SPORTING CRISTAL player, no record |
+| `b01_q42a_4031_country.ted` | 42 | JORGE WILSTERMANN (Other Teams (Latin America)) with England's country number |
+| `b01_q42b_5189_country.ted` | 42 | SLAVIA PRAHA (Other Teams (Europe)) with a Latin American country number |
+| `b01_q43c_71205_other_club.ted` | 43 | LIBERTAD's whole file on SHAHR KHODROU's AFC Champions League code |
+
+**No file for these, by design** (look-only rows on the page):
+- Question 15 (number of teams in a league with a competition file): no team or competition file names a league, so no
+  file can test it. The page asks for the seven counts.
+- Question 42, what the files already show: the option file's country numbers are not the clubs' countries (FC St. Pauli
+  carries 16, ARSENAL FC and MANCHESTER UNITED carry 204 on Other Teams (Europe) codes), and the downloaded Saudi league put
+  AL HILAL, AL NASSR, AL AHLI SAUDI and AL TAAWOUN on AFC Champions League codes (67025, 68113, 66885, 68116), not on
+  league codes. Read from the files, not seen in the game: the page asks where the game lists them.
+- Question 43, title and logo: the option file has no competition file for the AFC Champions League and its code and slot
+  are not known, so the test needs the game's own export of it first.
+
+---
+
 ## The test run of 30 November 2026: the questions the user chose
 
 Folder: `D:\PES21-local-test\final-exports\game-tests-all\WEPES`. Built by `D:\PES21-local-test\baseline-compare\all_tests\build_sel.py`
