@@ -1210,7 +1210,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
       page only: for a single team the relay still answers "not tested" (`gameRule`, `te`), so no crest is locked or
       left out of an export by it. Four teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC
       TORREENSE); locking is the user's call. National teams: ✕.
-    - *The game's own leagues* take a title and logo like any league ("we did that many times"): ✓.
+    - *The game's own leagues*: their title and logo were tested many times ("we did that many times"); the answer is ✕,
+      from the user's table of 2 December (the note first written here said ✓: a misreading).
     - *Cups* have no teams of their own, except the AFC Champions League group and the World Cup, both tested ("there
       are no teams in cups except AFC and world cup, and both tested"): which teams and number of teams do not apply.
     - *"---" rows* need no more tests ("you know everything about this, no more tests").
