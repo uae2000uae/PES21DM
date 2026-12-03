@@ -242,16 +242,22 @@ const saveImage=i=>{S.images[i.id]=i;Store.put('images',i)};
    stored apart, in 24 records of its own ('pbook-0' … 'pbook-23' in the settings collection, a player by his ID modulo 24: at
    most about 100 KB each even when every player the game has is in it), written only when that part changed. In memory nothing
    moves: S.settings.codeBook.player is whole, put together again when the project loads (pbookLoad). */
-const PBOOK_K=24,_pbSig=new Map();let PB_DIRTY=true;
+/* THE CODE BOOK IS NEVER SAVED BEFORE IT IS LOADED (2026-12-03). The player part is not in the main settings record, so until
+   pbookLoad has run, S.settings.codeBook.player is empty. A save in that moment wrote 24 empty parts over the stored ones and
+   the code book was gone at the next start: boot did exactly that for every project that still had the old sqFix mark (the
+   clean-up of 29 November saved the settings one line before the code book was loaded). Every player ever given an ID then
+   looked like a player with none. PB_READY is false until the parts are loaded (pbookLoad) or the project is known to have
+   none; while it is false saveSettings saves the main record only. */
+const PBOOK_K=24,_pbSig=new Map();let PB_DIRTY=true,PB_READY=false;
 function saveSettings(){const st=S.settings,pb=st.codeBook&&st.codeBook.player;
   if(!st.pbook&&!(pb&&Object.keys(pb).length)){Store.put('settings',st);return}
   st.pbook=PBOOK_K;Store.put('settings',Object.assign({},st,{codeBook:Object.assign({},st.codeBook,{player:{}})}));
-  if(!PB_DIRTY)return;PB_DIRTY=false;const parts=Array.from({length:PBOOK_K},()=>({}));for(const k in (pb||{}))parts[(+k||0)%PBOOK_K][k]=pb[k];
+  if(!PB_DIRTY||!PB_READY)return;PB_DIRTY=false;const parts=Array.from({length:PBOOK_K},()=>({}));for(const k in (pb||{}))parts[(+k||0)%PBOOK_K][k]=pb[k];
   parts.forEach((o,i)=>{const sig=JSON.stringify(o);if(_pbSig.get(i)===sig)return;_pbSig.set(i,sig);Store.put('settings',{id:'pbook-'+i,player:o})})}
 // when the project loads: the player part comes back into the code book; a project saved before the split is split now
 function pbookLoad(recs){const st=S.settings,b=st.codeBook||(st.codeBook={team:{},comp:{}});const had=b.player&&Object.keys(b.player).length;b.player=b.player||{};
   (recs||[]).forEach(x=>{const m=/^pbook-(\d+)$/.exec(x.id||'');if(!m||!x.player)return;Object.assign(b.player,x.player);_pbSig.set(+m[1],JSON.stringify(x.player))});
-  PB_DIRTY=true;return !!had&&!st.pbook}
+  PB_DIRTY=true;PB_READY=true;return !!had&&!st.pbook}
 const saveBatch=b=>{S.pending[b.id]=b;Store.put('pending',b);navBadges()};
 // sorted once per change to the project (Store.rev), not on every call: the health check asks for it hundreds of times a redraw
 const teamsArr=()=>{const M=teamsArr.m;if(M&&M.rev===Store.rev&&M.T===S.teams)return M.v.slice();const v=Object.values(S.teams).sort((a,b)=>(a.name||'').localeCompare(b.name||''));teamsArr.m={rev:Store.rev,T:S.teams,v};return v.slice()};

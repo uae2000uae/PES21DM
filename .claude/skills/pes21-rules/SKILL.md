@@ -452,14 +452,27 @@ Any new command that gives player IDs or frees them goes through the same check 
         one club with 8 players whose records another club's players had been given.
       - Players no game file has are left out of their team's file and named in the notes (31 teams on that project).
       - A team file the option file has broken is written again (the 4 national teams).
-      - **The automatic *free IDs* step is switched off** (`AUTO_FREE_IDS` false in app-boot.js, 3 December 2026). On that
-        project it gave IDs to 15, 31, 150, 180 and 382 players on five starts from the same backup, some of them players who
-        already had a record. It acts on the squad check (`noFileScan`), and the squad check listed 199, 394 and 818 players
-        as "no game file has him" on three starts. Two causes are closed: a team file that failed to load is no longer read
-        as "no record" (`GF_READ_FAILS`, `NOFILE_FAIL`, `pcAllRead`), and a player the studio already gave a record is never
-        given another. A third cause is not found: the lists still differed with no failed read. Do not switch it on again
-        until the squad check gives the same answer on repeated starts. *Allocate free IDs* in the health check still works
-        when pressed. This sets aside "a new player takes a free ID by himself" (30 November) until then.
+      - **The player code book was being wiped, and that is what made the squad check and the *free IDs* step differ from
+        one start to the next** (found and fixed 3 December 2026). The code book says, for every player given an ID, which
+        file his record is in; its player part is stored apart from the settings (`pbook-0` … `pbook-23`).
+        - *Boot saved the settings before the code book was loaded.* The clean-up of 29 November (`sqFix`) called
+          `saveSettings` one line before `pbookLoad`, with the player part still empty in memory: 24 empty parts were
+          written over the stored ones. The project worked until the next start, then every player ever given an ID
+          looked like a player with none (0 entries instead of 1,646 on the project of 28 November). **Rule: nothing saves
+          the settings before `pbookLoad` has run** (`PB_READY` in app-core.js; boot loads the code book first).
+        - *Loading a project (restore, transfer) never wrote the code book to the new storage* (`xferImport`: `pbookLoad`
+          marked every part as already stored). Fixed: every part is written, and the file names in the code book follow the
+          files to their new place.
+        - *A lost code book is put together again* (`pbookHeal`, once after the game files are read): the player carries
+          the ID and the game files say which file holds it. Only missing entries are added (1,629 of 1,646 came back on the
+          test copy; the rest sit in files that did not load there).
+        - Also closed the same day: a team file that failed to load is no longer read as "no record" (`GF_READ_FAILS`,
+          `NOFILE_FAIL`, `pcAllRead`), and a player the studio already gave a record is never given another.
+        - Checked: with the fixes, two starts in a row give the same code book and the same squad-check list.
+      - **The automatic *free IDs* step stays switched off** (`AUTO_FREE_IDS` false in app-boot.js) until it has been seen
+        to give the same result on repeated starts of a clean project; the test copy has five team files that do not load,
+        and the step rightly does nothing while a game file is unread. *Allocate free IDs* in the health check works when
+        pressed. This sets aside "a new player takes a free ID by himself" (30 November) until then.
     - **A competition slot is fixed by its own row** (2026-11-25): the World Cup's, and any competition whose *Which
       teams* is ✕ (`codeFixedWhy`). Whether a competition can be deleted is still `compLockWhy` (it holds one of the game's
       fixed teams).

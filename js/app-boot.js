@@ -730,7 +730,7 @@ async function autoFreeIds(){if(!AUTO_FREE_IDS)return;if(AF.run||!S.settings.ofP
     PCV++;const left=pcNeedy().filter(x=>!pcHasId(x.p)).length;
     if(k)toast(k+' new player'+(k===1?'':'s')+' took free IDs the game has (in the game after the next export and import)'+(left?'; '+left+' still need one (Health check → Game IDs)':''),'ok');rerender()}
   catch(e){console.warn('free IDs',e)}finally{AF.run=false}}
-{const _eg=ensureGameFiles;ensureGameFiles=async(...a)=>{const r=await _eg(...a);autoFreeIdsSoon();return r}}
+{const _eg=ensureGameFiles;let healed=false;ensureGameFiles=async(...a)=>{const r=await _eg(...a);if(!healed){healed=true;pbookHeal().then(n=>{if(n){toast(n+' entries of the player code book were missing and are put back','ok');rerender()}}).catch(e=>console.warn('code book',e))}autoFreeIdsSoon();return r}}
 // a player who arrives with only a source's number (eFootball's) has no game record either: his team's save sets it off too
 {const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&!t.sameAs&&!t.noCode&&(t.players||[]).some(p=>!(p.ted&&+p.ted.pid)||notGamePid(p.ted.pid)))autoFreeIdsSoon()}}
 ACT.pcAllocAll=async()=>{const P=pcPlan();const need=pcNeedy().filter(x=>!pcHasId(x.p)||pcMay(x.p,P.get(x.p.id)));// a player with an ID takes no other player's ID here
@@ -998,9 +998,11 @@ let _HI={k:'',v:null};
     teams.forEach(t=>{t.players=(t.players||[]).map(p=>normPlayer(Object.assign(newPlayer(),p,{attrs:Object.assign(newPlayer({pos:p.pos}).attrs,p.attrs||{})})));S.teams[t.id]=t;Store.rev++});
     comps.forEach(c=>S.comps[c.id]=c);images.forEach(i=>S.images[i.id]=i);snaps.forEach(s=>S.snaps[s.id]=s);pending.forEach(b=>S.pending[b.id]=b);
     const st=settings.find(x=>x.id==='main');if(st)S.settings=Object.assign(clone(DEFAULT_SETTINGS),st,{sizes:Object.assign(clone(DEFAULT_SETTINGS.sizes),st.sizes||{})});
+    // the code book's player part is stored apart (app-core.js) and is loaded FIRST: nothing below may save the settings before it
+    const pbSplit=!S._loadFailed&&st?pbookLoad(settings):false;if(!S._loadFailed)PB_READY=true;
     if(!S._loadFailed&&typeof askLoad==='function')askLoad(settings);
     if(!S._loadFailed&&S.settings.sqFix){delete S.settings.sqFix;saveSettings()}// repair marks are gone: every export writes a broken team file again (2026-11-29)// the Ask Claude table saved with the project
-    if(!S._loadFailed&&st&&pbookLoad(settings))saveSettings();// the code book's player part is stored apart (app-core.js)
+    if(pbSplit)saveSettings();// a project saved before the split is split now
     if(!S._loadFailed){rollSeason();if(Object.keys(S.teams).length)ensureWorldCup()} // an empty project gets it with the baseline load // only with the saved settings loaded, so a failed load never overwrites them
     if(mode==='local')await Promise.all(images.map(i=>Store.preload(i.ref)));
     await extBoot();

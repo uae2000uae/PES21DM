@@ -567,6 +567,15 @@ const pcHasId=p=>!!pcOwnRec(p);
 const pcMay=(p,s)=>!!s&&(!pcHasId(p)||s.why==='own'||s.why==='club');
 const pcWhy=s=>s.why==='own'?'Use his own team-file entry':s.why==='club'?'Use his team\'s entry':'Take over '+s.g.name;
 const pcWhyNote=(s,t)=>s.why==='own'?'his own team-file entry, in '+pcFileOf(s.g,t).club+'\'s file':s.why==='club'?'the entry he has at his team':s.why==='name'?'a free player of the same name ('+pcFileOf(s.g,t).club+')':s.why==='team'?'a free player the game has at this team\'s code':s.why==='league'?'a free player of this team\'s league ('+pcFileOf(s.g,t).club+', freed when it left)':s.why==='gone'?'a free player of a team no longer in the game ('+pcFileOf(s.g,t).club+')':'a free player ('+pcFileOf(s.g,t).club+')';
+// THE CODE BOOK CAN BE PUT TOGETHER AGAIN (2026-12-03). It says, for every player given an ID, which file his record is in. That
+// is also readable from the project itself: the player carries the ID (p.ted.pid, codeSet) and the game files say which file
+// holds it. So entries a project lost (the boot fault described at PB_READY in app-core.js) are written again here, once the
+// game files are read. Only missing entries are added; nothing is changed or removed.
+async function pbookHeal(){if(!S.settings.ofPkg||!PB_READY)return 0;try{if(!pcReady())await pcLoadAll()}catch(e){return 0}if(!pcReady())return 0;// a file that did not load adds nothing: its players are simply not found
+  const G=pcGame(),bk=(S.settings.codeBook||(S.settings.codeBook={team:{},comp:{}})).player||(S.settings.codeBook.player={});let n=0;
+  teamsArr().forEach(t=>{if(t.sameAs)return;(t.players||[]).forEach(p=>{const pid=p.codeSet&&p.ted&&+p.ted.pid;if(!pid||bk[pid])return;const g=G.get(pid);if(!g||!g.files.length)return;
+    const f=g.files.find(x=>x.team===+p.ted.team)||pcFileOf(g,t);bk[pid]={ref:f.ref,team:f.team,name:g.name,club:f.club};n++})});
+  if(n){PB_DIRTY=true;saveSettings();NOFILE.clear();PCV++;console.info('code book: '+n+' entries put back')}return n}
 // give / take a code. Only the link changes; pcFlush saves the squads touched
 const PC_DIRTY=new Set();
 function pcGive(t,p,s){const g=s.g,f=pcFileOf(g,t);delete p.codeOff;if(!p.codeWas)p.codeWas={gameId:p.gameId||'',ted:p.ted?clone(p.ted):null};

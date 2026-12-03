@@ -632,9 +632,14 @@ files."
   project still holds such a name or crest.
 - Not moved yet: the export still works out which game record a player is written from (`teamPlayersFor`), leaves out
   players no game file has, and writes a broken option-file team file again. See the rule book, "Still done by the export".
-- The automatic free-ID step (`autoFreeIds`) is switched off (`AUTO_FREE_IDS`): the squad check it acts on is not
-  repeatable from one start to the next on a project with many players waiting for an ID. A failed file read is no longer
-  taken for "no record", and a player already given a record is never given another.
+- **The player code book is never saved before it is loaded** (`PB_READY`). Boot used to save the settings before
+  `pbookLoad`, which wrote 24 empty `pbook-N` records over the stored ones; loading a project (`xferImport`) never wrote
+  them at all. Both are fixed, the code book's file names are remapped on load like every other file name, and
+  `pbookHeal` puts lost entries back from the players' own IDs and the game files.
+- A team file that fails to load is unknown, not empty: the squad check keeps no answer for that squad, and no ID is
+  given while a game file is unread.
+- The automatic free-ID step (`autoFreeIds`) stays switched off (`AUTO_FREE_IDS`) until it is seen to repeat on a clean
+  project.
 
 ## Fixes made against these rules (18 November 2026)
 

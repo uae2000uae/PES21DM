@@ -484,6 +484,12 @@ async function xferImport(blob,{confirm=true}={}){const z=await JSZip.loadAsync(
     const SL=(C.settings||[]).filter(Boolean),st=xferMainSettings(SL);
     if(st){const keepBase=S.settings.baseline&&S.snaps[S.settings.baseline]?S.settings.baseline:null;S.settings=Object.assign(clone(DEFAULT_SETTINGS),st,{sizes:Object.assign(clone(DEFAULT_SETTINGS.sizes),st.sizes||{}),baseline:keepBase});
       const pb=SL.filter(d=>/^pbook-\d+$/.test(d.id||''));if(pb.length)pbookLoad(pb);
+      // THE CODE BOOK MUST BE WRITTEN (2026-12-03). pbookLoad notes each part as "already stored", which is true when a project
+      // opens from its own storage and false here: this storage has none of them, so saveSettings skipped all 24 and the
+      // next start had no player code book (or one left over from another project). Every player ever given an ID then
+      // looked like a player with none. So the notes are cleared and every part is written. The code book also names the
+      // file each record is in: those names follow the files to their new place, like every other.
+      Object.values((S.settings.codeBook||{}).player||{}).forEach(fixRef);_pbSig.clear();PB_DIRTY=true;PB_READY=true;
       SL.forEach(d=>{if(d!==st&&d.id&&!/^pbook-\d+$/.test(d.id))Store.put('settings',d)});saveSettings()}
     S._saved={};Object.values(S.teams).forEach(t=>S._saved[t.id]=clone(t));
     // wait for every record to be stored (up to 15 minutes), showing how many are left
