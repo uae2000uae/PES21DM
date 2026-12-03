@@ -674,16 +674,20 @@ function codePlHTML(q,mode){const ready=pcState();const need=ready?pcNeedy():[];
          <td class="small">${p.ted&&+p.ted.pid?'his team-file entry ('+p.ted.pid+') is in no game file':'no game file has him'}</td>
          <td><select class="code-sel" data-cur="" aria-label="A code for ${esc(p.name)}"><option value="" selected>— No code —</option>${s?`<option value="${s.g.pid}">Suggested: ${esc(pcLbl(s.g))}</option>`:''}${og('Free at this team\'s code',own)}${og('Other free players',oth)}</select>${s?`<div class="small muted">Suggested: ${esc(pcWhyNote(s,t))}</div>`:'<div class="small muted">No free code is left for him</div>'}</td>${codeApplyTd('pcFileApply',`data-x="${x}"`)}</tr>`}),'Every player is one the game has.',200)+codeMoreHTML(shown.length,lim)}
   const onlyFree=mode==='free'||((S.ui.codeF||{}).show||'free')==='free';const needBy=new Map();need.forEach(x=>(needBy.get(+x.t.gameId)||needBy.set(+x.t.gameId,[]).get(+x.t.gameId)).push(x));
-  const rows=(onlyFree?free:[...G.values()]).filter(g=>{const h=H.get(g.pid);return (!q||norm(g.pid+' '+g.name+' '+g.files.map(f=>f.club).join(' ')+(h&&h.p?' '+h.p.name+' '+h.t.name:'')).includes(q))&&(!inC||g.files.some(f=>codeC.has(f.team))||!!(h&&inC.has(h.t.id)))})
+  // In Option File (the user, 2026-12-03: "give me another filter by competition ... to filter 'in option file', keep the current
+  // ones"): the league of the team codes whose option-file team files list the player, beside the project's competition filter
+  const ofk=(S.ui.codeF||{}).ofComp||'';const ofKeys=new Map();G.forEach(g=>g.files.forEach(f=>{const k=slotLeagueOf(f.team);if(k&&!ofKeys.has(k)){const c=compsArr().find(x=>x.gameLeague===k);ofKeys.set(k,c?c.name:csLeagueName(k))}}));
+  const ofSel=`<select data-ch="codeOfComp" aria-label="Competition in the option file"><option value="">In Option File: all competitions</option>${opts([...ofKeys].sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(([k,n])=>[k,'In Option File: '+n]),ofk)}</select>`;
+  const rows=(onlyFree?free:[...G.values()]).filter(g=>{const h=H.get(g.pid);return (!ofk||g.files.some(f=>slotLeagueOf(f.team)===ofk))&&(!q||norm(g.pid+' '+g.name+' '+g.files.map(f=>f.club).join(' ')+(h&&h.p?' '+h.p.name+' '+h.t.name:'')).includes(q))&&(!inC||g.files.some(f=>codeC.has(f.team))||!!(h&&inC.has(h.t.id)))})
     .sort((a,b)=>{const x=pcKey(a),y=pcKey(b);return x<y?-1:x>y?1:0});
   const optsFor=g=>{const L=[];g.files.forEach(f=>(needBy.get(f.team)||[]).forEach(x=>{if(!L.includes(x))L.push(x)}));for(const x of need){if(L.length>=150)break;if(!L.includes(x))L.push(x)}
     return L.map(x=>`<option value="${esc(x.t.id+'|'+x.p.id)}">${esc(x.p.name)}${x.p.pos?' ('+esc(x.p.pos)+')':''} · ${esc(x.t.name)} (no code)</option>`).join('')};
-  return subs+`<div class="row" style="margin-bottom:8px;gap:10px;flex-wrap:wrap">${codeFind(mode,'Find a code, player or team')}${mode==='free'?'':`<select data-ch="codeShow" aria-label="Which codes">${opts([['free','Free codes'],['all','All player codes']],onlyFree?'free':'all')}</select>`}${codeCompSel()}
+  return subs+`<div class="row" style="margin-bottom:8px;gap:10px;flex-wrap:wrap">${codeFind(mode,'Find a code, player or team')}${mode==='free'?'':`<select data-ch="codeShow" aria-label="Which codes">${opts([['free','Free codes'],['all','All player codes']],onlyFree?'free':'all')}</select>`}${codeCompSel()}${ofSel}
     <span class="small muted">${G.size} player codes the game has · ${free.length} free · ${need.length} player${need.length===1?'':'s'} with no code</span></div>`
    +codeTable(['Code','In Option File',mode==='free'?'Give it to':'Your Update',''],rows.slice(0,lim).map(g=>{const h=H.get(g.pid);return `<tr data-pid="${g.pid}"><td><b>${g.pid}</b></td>
       <td>${esc(g.name)}<div class="small muted">${esc([g.pos,...new Set(g.files.map(f=>f.club))].filter(Boolean).join(' · '))}</div></td>
       <td><select class="code-sel" data-cur="${h?'cur':''}" aria-label="Who gets player code ${g.pid}">${h?`<option value="cur" selected>${esc(h.p?h.p.name:'a player')} · ${esc(h.t.name)}</option>`:''}<option value="" ${h?'':'selected'}>— Free —</option>${optsFor(g)}</select>${h&&h.p&&h.p.codeSet?' <span class="tag t-upd" title="Given on this page: he is written over '+esc(g.name)+'">set</span>':''}${h||mode==='free'?'':' '+FREE_TAG('No team uses this player')}</td>
-      ${codeApplyTd('pcRowApply',`data-pid="${g.pid}"`)}</tr>`}),onlyFree?'No free player codes'+(fc?' in this competition':'')+'.':'No codes match.',110)+codeMoreHTML(rows.length,lim)}
+      ${codeApplyTd('pcRowApply',`data-pid="${g.pid}"`)}</tr>`}),onlyFree?'No free player codes'+(fc||ofk?' in this competition':'')+'.':'No codes match.',110)+codeMoreHTML(rows.length,lim)}
 ACT.pcOpen=el=>{const x=pcFind(el.dataset.id);S.ui.codeTab='pl';(S.ui.codeSub||(S.ui.codeSub={})).pl='files';const f=S.ui.codeF||(S.ui.codeF={});f.q=x?x.t.name:'';f.comp='';S.ui.codeAll=false;if(location.hash==='#codes')rerender();else location.hash='codes'};
 ACT.pcGive=el=>{const x=pcFind(el.dataset.id);const s=x&&pcPlan().get(x.p.id);if(!s){toast('No free player code for him now','err');return}
   histLabel('Player code '+s.g.pid+' to '+x.p.name,'Edit',()=>{pcGive(x.t,x.p,s);pcFlush()});toast(`${x.p.name} takes ${s.why==='own'||s.why==='club'?'':'over '+s.g.name+'\'s '}code ${s.g.pid}`,'ok');rerender()};
@@ -870,6 +874,7 @@ let _placeWait=null;function placeTag(kind,x){if(!x)return'';if(kind==='team'&&!
 ACT.codeAlloc=el=>{const kind=el.dataset.kind,x=el.dataset.x;S.ui.codeTab=kind;location.hash='codes';setTimeout(()=>ACT.codeGive({dataset:{kind,x}}),80)};
 ACT.codeTab=el=>{S.ui.codeTab=el.dataset.tab;S.ui.codeAll=false;rerender()};
 CH.codeComp=el=>{(S.ui.codeF||(S.ui.codeF={})).comp=el.value;S.ui.codeAll=false;rerender()};
+CH.codeOfComp=el=>{(S.ui.codeF||(S.ui.codeF={})).ofComp=el.value;S.ui.codeAll=false;rerender()};
 ACT.codeMore=()=>{S.ui.codeAll=true;rerender()};
 IN.codeQ=el=>{(S.ui.codeF||(S.ui.codeF={})).q=el.value;clearTimeout(S.ui.codeT);S.ui.codeT=setTimeout(()=>{rerender();const i=$('[data-in=codeQ]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)};
 
