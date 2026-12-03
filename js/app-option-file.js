@@ -77,6 +77,11 @@ function slotComp(key,pkg){let c=compsArr().find(c=>c.gameLeague===key)||compsAr
 // export-relevant state of a team: what its file would hold
 function ofHash(t){const p=(t.players||[]).map(p=>[p.name,p.shirtName,p.number,p.pos,p.age,p.height,p.weight,p.foot,p.style,p.wfUsage,p.wfAcc,p.form,p.injury,p.skills,p.comStyles,p.playables,p.attrs,p.ted&&p.ted.pid]);
   return String(fnv(JSON.stringify([t.name,t.short,t.stadium,t.manager&&t.manager.name,p,t.emblem,t.managerPhoto,(t.kits||[]).map(k=>[k.slot,k.img]),t.stadiumImg||'',spOf(t),...(t.of&&t.of.cleared&&Object.keys(t.of.cleared).length?[Object.keys(t.of.cleared).sort()]:[])])))}
+// (2026-12-03, the user: "the system has to export the untouched files exactly as they were ... Keep files as they were") A
+// club of the option file counts as untouched when its data is the file's, also when an update only filled in a stadium name the
+// file leaves blank (F.C. TOKYO's "Ajinomoto Stadium" and eleven more AFC Champions League clubs): such a club goes out as the
+// option file's own file, byte for byte.
+const ofUntouched=t=>!!(t&&t.of&&(t.of.hash===ofHash(t)||!!t.stadium&&t.of.hash===ofHash(Object.assign({},t,{stadium:''}))));
 const ofImgState=t=>({emblem:t.emblem||'',manager:t.managerPhoto||'',kits:OF_KIT_SLOT.map(s=>((t.kits||[]).find(k=>k.slot===s)||{}).img||'')});
 function ofCompHash(c){return String(fnv(JSON.stringify([c.name,c.emblem,...(c.codeSet&&+c.gameId?[+c.gameId]:[])])))}
 const ofBase=p=>String(p||'').split('/').pop();
@@ -242,22 +247,25 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     if(S.images[t.managerPhoto]){names.manager=nameFor('manager',0,()=>ofImgCode(t.managerPhoto,'manager'));await imgOut(t.managerPhoto,idir('manager'),names.manager,'manager',{owner:t.name,team:t.id})}
     if(!nat&&S.images[t.stadiumImg]){names.stadium=nameFor('stadium',0,()=>ofImgCode(t.stadiumImg,'stadium'));await imgOut(t.stadiumImg,idir('stadium'),names.stadium,'stadium',{owner:t.name,team:t.id})}
     for(let i=0;i<3;i++){const id=spOf(t)[i];if(S.images[id]){const key='sp'+(i+1);names[key]=nameFor(key,0,()=>ofImgCode(id,'sponsor'));await imgOut(id,idir('sponsor'),names[key],'sponsor',{owner:t.name,team:t.id})}}
+    // an untouched club of the option file goes out as its own file, byte for byte: no kit is drawn for it, and a squad the
+    // option file has broken or players on IDs only it has are left as the game already has them (the user, 2026-12-03)
+    const keepFile=ofUntouched(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
     for(const k of t.kits||[]){const i=OF_KIT_SLOT.indexOf(k.slot);if(i<0)continue;
       if(k.img){names.kits[i]=nameFor('kit',i,()=>ofImgCode(k.img,'kit'));await imgOut(k.img,idir('kit'),names.kits[i],'kit',{owner:t.name,team:t.id})}
-      else if(!own('kit',i)){names.kits[i]=nameFor('kit',i,()=>ofNewCode('K','drawn:'+t.id+':'+k.slot));names.drawn=(names.drawn||[]).concat(i)}}
+      else if(!own('kit',i)&&!keepFile){names.kits[i]=nameFor('kit',i,()=>ofNewCode('K','drawn:'+t.id+':'+k.slot));names.drawn=(names.drawn||[]).concat(i)}}
     // the team file: written when its state differs from what the game has for this code
     // a broken file is marked apart, so it goes out once (Changes only too) and not again once that install is confirmed
     // a file listing a player on an ID the game refuses (notGamePid, test 36) is written again too, never copied
     const ng=(t.players||[]).filter(p=>p.ted&&notGamePid(p.ted.pid)).length,bad=BAD.has(code)||ng>0;
     const sig0=ofSig(t,names),sig=bad?sig0+'|rebuilt':sig0;marks.teams[code]=sig;marks.names['t'+code]=t.name;
-    const was=inst?(inst.teams||{})[code]:(t.of&&t.of.hash===ofHash(t)&&!codeMoved(t)&&+t.of.code===code?sig0:'');
+    const was=inst?(inst.teams||{})[code]:(ofUntouched(t)&&!codeMoved(t)&&+t.of.code===code?sig0:'');
     if(!full&&was===sig)continue;changed.push(t);const tst=full?(!t.of?'added':was===sig?'':'edited'):((inst?(inst.teams||{})[code]:t.of)?'edited':'added');
     for(const i of names.drawn||[]){const k=(t.kits||[]).find(z=>z.slot===OF_KIT_SLOT[i]);put(idir('kit')+names.kits[i],{data:dry?EMPTY:await kitTextureBlob(t,k,kitPx||2048),why:'kit drawn from its colours',kind:'kit',owner:t.name,team:t.id,st:tst||'edited'})}
     const file=code+'.ted';// by its code only (5b)
-    const same=t.of&&t.of.hash===ofHash(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code&&!(names.drawn||[]).length&&!bad
+    const same=keepFile
       ||!!(t.ruleKeepSquad&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+S.teds[t.id].tedTeamId===code);// Players ✕: the option file's own file, as it is
-    if(ng)notes.push(t.name+': '+ng+' player'+(ng===1?' was':'s were')+' on an ID only an imported option file has (8 digits), which the game refuses (game test 36): the file is written again, each of them under the game\'s own entry for him (his record in the option file, or a free ID he was given), and left out if there is none (Health check → Allocate free IDs)');
-    if(BAD.has(code))notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
+    if(ng&&!keepFile)notes.push(t.name+': '+ng+' player'+(ng===1?' was':'s were')+' on an ID only an imported option file has (8 digits), which the game refuses (game test 36): the file is written again, each of them under the game\'s own entry for him (his record in the option file, or a free ID he was given), and left out if there is none (Health check → Allocate free IDs)');
+    if(BAD.has(code)&&!keepFile)notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
     if(same){put(dir+file,{ref:S.teds[t.id].ref,size:14820,why:'team file',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     if(dry){put(dir+file,{data:EMPTY,size:14820,why:(t.players||[]).length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     const b64=await src.load();const m=(t.players||[]).length?await teamPlayersFor(t,src,b64):{players:[],baseRec:null};

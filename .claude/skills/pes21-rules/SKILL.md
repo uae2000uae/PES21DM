@@ -670,6 +670,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     league, team file, source IDs, kit codes, pictures (no longer deleted), and the players' IDs and records (a player both
     squads have keeps his; the others take the code's free records). Identical info compares exactly the copied parts.
     *Where:* `SIM_COPY`, `SIM_KITKEEP`, `simKit`, `simSame`, `ACT.simCopy`.
+  - **An untouched club goes out exactly as the option file has it** (2026-12-03, the user: "the system has to export the
+    untouched files exactly as they were ... Keep files as they were"). A club of the option file whose data is its file's is
+    copied byte for byte, also when an update only filled in a stadium name the file leaves blank (twelve AFC Champions League
+    clubs, F.C. TOKYO's "Ajinomoto Stadium" among them), when the option file's own squad is broken or lists players on IDs
+    only it has, and when its kits have no pictures (none is drawn for it). *Where:* `ofUntouched`, `keepFile` in `ofPlan`.
   - **A team file keeps its starting file's squad order layout and byte 14816** (2026-12-03, the user's imports). The game
     took every file written in its code's own layout and refused each written in another: MLS files (only the filled places
     listed, byte 14816 at 0) refused with all 40 places and 1 (test Y2; the files built on the SHARJAH template), AFC
