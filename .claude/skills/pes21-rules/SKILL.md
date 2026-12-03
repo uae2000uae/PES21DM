@@ -620,6 +620,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     and any save of a competition without a file (`needsCompFile`). A file made earlier from the template is made again once
     when the option file has a file for its slot (`c.ced.base`, `c.ced.ofTried`). The exports' fallback for a competition
     with no file of its own is the same file (`compFileInfo`). What these fields do in the game is still open (question 32).
+    An imported competition file (Add to Option file, a package) is rebuilt from the option file's file for its slot in the
+    same way, keeping only its name and logo (2026-12-03, the user: "imported files be rebuilt from the option file's
+    file"); it is kept as imported only when the option file has no file for the slot (`cedImported`, `cedOfOwn`).
 - **Player IDs** (4 bytes, unsigned: 1 to 4,294,967,295, `validGameId`). Players the game has keep their real ID. Players created
   in a file are **edit players**: bit 30 or bit 31 set (0x40000000 and up; option files use 2,147,483,648 and up for their own), as
   the game gives them (`isEditId`). The studio makes them in 0x40080000–0x400EFFFF from the team and player, so every export gives

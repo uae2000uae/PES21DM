@@ -675,7 +675,7 @@ async function impAddCed(blob,path){const st=impState();st.ceds=st.ceds||[];cons
   st.ceds.push({id:uid(),name:path.split('/').pop(),path,parsed:P,b64:TED.b64(u8),target:cedGuessTarget(P),on:true})}
 function cedGuessTarget(P){const c=Object.values(S.comps).find(c=>(c.ced&&c.ced.compId===P.compId)||+c.gameId===P.compId)||matchComp(P.name)||(/world cup/i.test(P.name)?Object.values(S.comps).find(c=>c.worldCup):null);return c?c.id:'new'}
 async function impCedStep({st,replace,incC,stats}){
-  for(const x of (st.ceds||[]).filter(x=>x.on)){const P=x.parsed;const tpl={b64:x.b64,compId:P.compId,file:x.name,emblemFile:P.emblemFile,at:Date.now()};
+  for(const x of (st.ceds||[]).filter(x=>x.on)){const P=x.parsed;const tpl={b64:x.b64,compId:P.compId,file:x.name,emblemFile:P.emblemFile,imported:true,at:Date.now()};
     let c=x.target&&x.target!=='new'?S.comps[x.target]:null,fresh=null;
     if(c){const cc=c;await impDo(()=>{const wasGen=!cc.ced||!!cc.ced.generated;cc.ced=tpl;if(!+cc.gameId||wasGen)cc.gameId=String(P.compId);saveComp(cc)},x.name+' becomes the game file of '+c.name+' (competition ID '+P.compId+')',{comp:c.id})}// installed with the rest
     else{fresh=newComp({name:P.name,gameSlot:P.name,gameId:String(P.compId),ced:tpl,type:typeof slotKind==='function'&&slotKind(P.compId)==='cup'?'Cup':'League'});incC[fresh.id]=fresh}// a cup's file is a cup: its place is asked among cup places

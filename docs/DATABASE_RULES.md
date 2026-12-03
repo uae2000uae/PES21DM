@@ -381,6 +381,10 @@ file no competition), so it cannot be changed. The rules that follow:
    record says which (`c.ced.base` 'of' or 'template', `baseName`, `ofTried`); a file made from the template before is made
    again once when the option file has one (`needsCompFile`). `compFileInfo` gives the same file to the exports for a
    competition with no file of its own.
+   An **imported** competition file (Add to Option file marks it `imported`; any file that is not the option-file
+   competition's own, `cedImported`) is rebuilt the same way, keeping only its name and logo (the user, 3 December 2026:
+   "imported files be rebuilt from the option file's file"); `importedFrom` names the file it replaced. When the option
+   file has no file for the slot, the imported file is kept and only takes the slot's code and place.
 
 ## 4. Saving changes
 
