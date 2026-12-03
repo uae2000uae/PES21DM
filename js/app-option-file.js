@@ -263,7 +263,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const b64=await src.load();const m=(t.players||[]).length?await teamPlayersFor(t,src,b64):{players:[],baseRec:null};
     const o=await TED.build(Object.assign({},t,{players:m.players}),{b64,teamId:src.teamId,scheme:src.scheme},{emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,
       stadiumFile:nat?undefined:(names.stadium===undefined?(t.of?undefined:''):names.stadium),sponsorFiles:[names.sp1,names.sp2,names.sp3].map(x=>x===undefined?(t.of?undefined:''):x),clearImgs:[...Object.keys((t.of&&t.of.cleared)||{}),...(t.of?[]:[...(names.manager?[]:['manager']),...(nat||names.stadium?[]:['stadium']),...(names.emblem?[]:['emblem'])])],
-      coachId:src.kind==='generic'?await freeCoachFor(t):await coachFixFor(t,b64),
+      coachId:src.kind==='generic'?await freeCoachFor(t):0,
       teamId:+src.teamId!==code?code:(src.kind==='generic'?src.teamId:0),generic:src.kind==='generic',baseRec:S.settings.ofNewPlayers?m.baseRec:null,keepSquad:!m.players.length});
     if(o.warn.length)notes.push(t.name+': '+o.warn.slice(0,3).join('; ')+(o.warn.length>3?' (and '+(o.warn.length-3)+' more)':''));
     put(dir+file,{data:new Blob([o.bytes]),size:o.bytes.length,why:m.players.length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst})}

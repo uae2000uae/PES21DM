@@ -98,14 +98,6 @@ async function freeCoachFor(t){if(!S.settings.ofPkg)return 0;let R;try{R=await o
   const held=new Set(teamsArr().filter(x=>!x.sameAs&&!x.noCode&&+x.gameId).map(x=>+x.gameId));const used=new Set();OF_COACH.map.forEach((c,code)=>{if(held.has(code))used.add(c)});
   const free=[...new Set([...OF_COACH.map].filter(([code,c])=>!held.has(code)&&!used.has(c)).map(([,c])=>c))].sort((a,b)=>a-b);
   return free.length?free[parseInt(fnv(String(t.id)),10)%free.length]:0}
-// A team file's manager must be its own (the user's import of 3 December 2026: AL AIN on 2494 kept AL AIN's AFC Champions League
-// manager, whom the game still gives to the club there, and the game kept the old club on 2494). When the manager in a file is
-// the one of another code's option-file file and a club still holds that code, the file gets the manager of the option file's
-// file for its own code, else a free one (freeCoachFor). 0 when the file's manager is fine.
-async function coachFixFor(t,b64){if(!S.settings.ofPkg||!b64)return 0;let c=0;try{c=TED.readNum(TED.decrypt(TED.unb64(b64)),TED.TEAM+4,4)}catch(e){return 0}if(!c)return 0;
-  await freeCoachFor(t);const M=OF_COACH.map;if(!M)return 0;const code=+t.gameId;const held=new Set(teamsArr().filter(x=>x!==t&&!x.sameAs&&!x.noCode&&+x.gameId).map(x=>+x.gameId));
-  const others=[...M].filter(([k,v])=>v===c&&k!==code&&held.has(k));if(!others.length)return 0;
-  const own=M.get(code);if(own&&own!==c&&![...M].some(([k,v])=>v===own&&k!==code&&held.has(k)))return own;return await freeCoachFor(t)||0}
 // the option file's own team file for a code: the option-file club built on it (kept in the project, with or without that code),
 // else the package's file for the code, read again (ofRead)
 function ofTeamFileSync(code){code=+code;if(!code)return null;const t=teamsArr().find(x=>x.of&&+x.of.code===code&&S.teds[x.id]&&isOfRef(S.teds[x.id].ref)&&+S.teds[x.id].tedTeamId===code);

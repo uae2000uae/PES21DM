@@ -675,10 +675,6 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     Pro League, 2026-12-03): it is written from the option file's file for its new code, never its old code's file, whose
     manager the game still gives to the club there (the game kept the old club on 2494). *Where:* `teamFileInfo`,
     `ofTeamFilesWarm` (the package's file when that code's option-file club is no longer in the project).
-    Also any club whose own stored file was made for another code (`teamFileOtherCode`: the ADNOC Pro League's AL AIN, AL
-    WAHDA, SHABAB AL AHLI DUBAI and SHARJAH were clubs of their own holding their AFC Champions League club's file), and at
-    every export a file whose manager belongs to another code a club still holds gets the manager of the option file's file
-    for its own code, else a free one (`coachFixFor`).
     And in general (2026-12-03, evening: the four clubs, their AFC club's file already moved to the new code, kept that club's
     tactics, kit settings and team bytes, and still did not show): **every club's file goes out from the option file's own file
     for its code whenever the file it holds is not that one** (imported, taken over from another club, or moved), with the

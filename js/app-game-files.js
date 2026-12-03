@@ -324,10 +324,6 @@ function biScheme(x){if(!BI_SCHEME.has(x.teamId))BI_SCHEME.set(x.teamId,TED.pars
 function biTeamFor(t){const gid=+t.gameId||0;const L=builtinTeams();if(gid)return L.find(x=>x.teamId===gid)||null;
   const nat=isNationalTeam(t);return L.find(x=>!!x.national===nat&&[t.name,t.gameSlot].some(n=>n&&nameScore(x.name,n)===1))||null}
 // sync: says where the file comes from; load() fetches the bytes (base64)
-// a club whose own file was made for another code than its own: an option-file club moved (codeMoved), and also a club the
-// project made apart that took over an option-file club's file (AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI and SHARJAH of the ADNOC
-// Pro League, 3 December 2026: each kept its AFC Champions League club's file, with that club's manager, on its PLA code)
-const teamFileOtherCode=t=>{const r=t&&!t.sameAs&&S.teds[t.id];return !!(r&&!r.generated&&+r.tedTeamId&&+t.gameId&&!t.noCode&&+r.tedTeamId!==+t.gameId)};
 // (the user's import of 3 December 2026, evening: the same four clubs, their AFC club's file already moved to the PLA code, kept
 // that club's tactics, kit settings and team bytes, and the game still kept the old club there; the ten clubs written from the
 // option file's file for their code showed) A club's file goes out from the option file's own file for its code whenever the
