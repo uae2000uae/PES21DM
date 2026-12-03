@@ -670,11 +670,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     league, team file, source IDs, kit codes, pictures (no longer deleted), and the players' IDs and records (a player both
     squads have keeps his; the others take the code's free records). Identical info compares exactly the copied parts.
     *Where:* `SIM_COPY`, `SIM_KITKEEP`, `simKit`, `simSame`, `ACT.simCopy`.
-  - **A team file's squad order table lists only the places that hold a player, and byte 14816 is 0** (2026-12-03, the user's
-    six rounds of PS5 tests: the studio's squad of 38 was refused, "doesn't exist or prohibited", with all 40 places listed
-    and byte 14816 at 1, and accepted with only the 38 filled places listed and the byte at 0; GAME_TESTS 44). Which of the
-    two the game minds is still open. *Where:* `TED.build` (the order table), `TED_ORDFLAG`; the export check warns on a file
-    that lists empty places.
+  - **A team file keeps its starting file's squad order layout and byte 14816** (2026-12-03, the user's imports). The game
+    took every file written in its code's own layout and refused each written in another: MLS files (only the filled places
+    listed, byte 14816 at 0) refused with all 40 places and 1 (test Y2; the files built on the SHARJAH template), AFC
+    Champions League files (all 40, 1) refused with filled places and 0 (the AFC export of the evening, only the byte-for-byte
+    copies came in). So TED.build lists all 40 places when the starting file did, only the filled ones otherwise, and leaves
+    byte 14816 alone; with the option file's own file for the code as the starting file, that is the code's own layout.
+    GAME_TESTS 44. *Where:* `TED.build` (the order table).
   - **A team file the studio makes is the option file's own file for its code** (2026-12-03, the user: "I thought you fixed
     that!", after the ADNOC Pro League's files built on the built-in SHARJAH file were refused). The code's own manager,
     stadium setting, team settings and kit records stay; the club's name, players and image names are written. Built-in

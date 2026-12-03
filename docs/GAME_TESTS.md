@@ -814,7 +814,8 @@ file's file): rejected, and rejected again later. X1-X4 (W4 split: the 38 player
 alone): "all imported". **Y1** (W4 with only the 38 filled places in the squad order table and byte 14816 at 0): accepted.
 **Y2** (X1 with all 40 places listed and byte 14816 at 1): refused.
 
-**What it means for the app:** TED.build lists only the places that hold a player, never an empty one, and writes byte 14816
-as 0. Still open: which of the two the game minds (Y2 changed both), and why 347 of the option file's own team files list all
-40 places with byte 14816 at 1 and are taken. A test that changes only one of them would settle it.
+**What it means for the app:** (corrected the same evening) the game wants each code's own layout. The AFC Champions League
+files the studio rebuilt with only their filled places listed and byte 14816 at 0 were all refused, while the two copied byte
+for byte (PAKHTAKOR, AL SADD) came in; their own files list all 40 places with 1. So TED.build keeps the starting file's
+layout and byte 14816, and with the option file's own file for the code as the starting file that is the code's own.
 
