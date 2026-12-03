@@ -133,13 +133,33 @@ async function teamFileToCode(t){const r=tfcFile(t);if(!r)return false;const id=
   S.teds[t.id]=rec;Store.put('teds',rec);return true}
 // any team saved (created, imported, updated, given a code on Game codes, moved, placed by a replaced competition): its stored
 // file follows, a moment later, so a batch is handled together. A pass over every team runs once after the project loads.
-const TFC={q:new Set(),t:0,run:false};
+const TFC={q:new Set(),t:0,run:false,off:new Map()};
 function tfcSoon(id){if(id)TFC.q.add(id);clearTimeout(TFC.t);TFC.t=setTimeout(tfcRun,1200)}
 async function tfcRun(){if(TFC.run){tfcSoon();return}TFC.run=true;const ids=[...TFC.q];TFC.q.clear();let n=0;const bad=[];
-  try{for(const id of ids){const t=S.teams[id];if(!t)continue;try{if(await teamFileToCode(t))n++}catch(e){bad.push(t.name+' ('+(e.message||e)+')')}}}finally{TFC.run=false}
+  try{for(const id of ids){const t=S.teams[id];if(!t)continue;try{if(await teamFileToCode(t))n++;TFC.off.delete(id)}catch(e){bad.push(t.name+' ('+(e.message||e)+')');await tfcNote(t)}}}finally{TFC.run=false}
+  if(ids.length&&typeof rerender==='function'&&S.ui.view==='health')rerender();
   if(n)toast(n+' team file'+(n===1?' now names':'s now name')+' '+(n===1?'its':'their')+' own code inside','ok');
   if(bad.length)toast('Team file not written at its code: '+bad.slice(0,4).join('; ')+(bad.length>4?' …':''),'err')}
 {const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&!TFC.run&&tfcFile(t))tfcSoon(t.id)}}
+/* Health check → Game IDs → "Team files naming another team" (the user, 2026-12-03: "add this as a sub group to health check game
+   codes group, as a must fix"): a club whose stored file carries another code than its own, or names another team inside (what
+   the game refused on 3 December, "doesn't exist or prohibited"). The studio fixes them on its own (above); a row stays only
+   while one waits or could not be written, with Fix to write it again now. */
+async function tfcNote(t){const r=tfcFile(t);if(!r){TFC.off.delete(t.id);return}
+  try{const d=TED.decrypt(TED.unb64(await tedTemplateBytes(r)));const off=tedTeamIdOff(d);const other=off.length?(TED.readNum(d,TED.TACT,4)!==+r.tedTeamId?TED.readNum(d,TED.TACT,4):Math.floor(TED.readNum(d,off[0],4)/16384)):0;
+    if(off.length)TFC.off.set(t.id,other);else TFC.off.delete(t.id)}catch(e){}}
+function tfcIssues(){const out=[];teamsArr().forEach(t=>{const r=tfcFile(t);if(!r)return;const to=tfcTarget(t);
+  const why=to!==+r.tedTeamId?`its team file is written for code ${r.tedTeamId}, not its own code ${to}`:TFC.off.has(t.id)?`its team file names another team inside${TFC.off.get(t.id)?' ('+TFC.off.get(t.id)+(pesTeamName(TFC.off.get(t.id))?', '+pesTeamName(TFC.off.get(t.id)):'')+')':''}, not its own code ${to}`:'';
+  if(why)out.push({sev:'err',cat:'Game IDs',msg:`${t.name}: ${why}. The game refuses such a file ("doesn't exist or prohibited") and changes that team instead`,acts:[{a:'tfcFix',id:t.id,label:'Fix'}]})});return out}
+{const _hi=healthIssues;healthIssues=()=>_hi().concat(tfcIssues())}
+HC_PROBLEMS.unshift(['tfcoff','err',HC_IS('Game IDs',/: its team file (is written for code|names another team inside)/)]);
+{const g=HC_LAYOUT.find(x=>x[0]==='Game IDs');if(g)g[2].splice(1,0,['Team files naming another team',['tfcoff']])}
+HC_WHY.tfcoff='A team file names its own code in six places (bytes 80, 756 and 1040, the three team references at 128 to 136, and each kit that is set). A file that names another code there is refused by the game, which changes that other team instead. The studio writes the file again at the club’s code by itself; Fix does it now.';
+ACT.tfcFix=async el=>{const t=S.teams[el.dataset.id];if(!t){toast('That team is no longer in the project','err');return}
+  try{const ok=await teamFileToCode(t);TFC.off.delete(t.id);toast(ok?t.name+'’s team file now names its own code, '+tfcTarget(t)+', in all six places':t.name+'’s team file already names its own code','ok')}
+  catch(e){toast(t.name+': '+(e.message||e),'err')}rerender()};
+// the pass after loading also notes what each file names inside, for the health check
+{const _r=tfcRun;tfcRun=async()=>{const ids=[...TFC.q];for(const id of ids){const t=S.teams[id];if(t)await tfcNote(t)}return _r()}}
 {let done=false;const once=()=>{if(done||!teamsArr().length)return;done=true;teamsArr().forEach(t=>{if(tfcFile(t))TFC.q.add(t.id)});tfcSoon()};setTimeout(function w(){if(teamsArr().length)once();else if(!done)setTimeout(w,5000)},8000)}
 // every club of the competitions this apply placed, and the clubs given codes here: their own files follow their codes
 async function filesToCodes(ids,newComps){const cs=new Set((newComps||[]).map(g=>g.id));const L=teamsArr().filter(t=>(cs.has(t.compId)||(ids||[]).includes(t.id))&&tfcNeeds(t));
