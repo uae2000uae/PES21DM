@@ -643,6 +643,17 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55
     (PIALA INDONESIA's place, slot 44). The export already wrote 55 and slot 44, but the stored file kept 194 and slot 9.
+  - **A team file names only pictures the club has; no picture means no name** (2026-12-03, the user: "why does the system add
+    a reference to an image that does not exist?"). The studio named M_, S_ and P1-3_ pictures for every file it made, and
+    exports kept a stale crest, manager or stadium name from an imported file: 11 such names in the ADNOC Pro League export,
+    34 in the Roshn one. Now a name is written only for a picture the club holds; otherwise the name is cleared (an
+    option-file club keeps its own names). *Where:* `teamFileNames`, the `clearImgs` of `genTeamFile` and `ofPlan`.
+  - **No stadium picture: the stadium stays none (65535)** (2026-12-03, the user: "if needed, make the system use 65535").
+    The game's own files say 65535; the studio's said 0 because a stadium picture name was written without a picture.
+  - **A file built on a built-in template gets a manager of its own** (2026-12-03, the user: "make the system set one at
+    random"): drawn from the managers of the option file's team files whose code no team holds now, the same one for the same
+    club every time; never one a club in the game has. The template's own (SHARJAH's 102246) is no longer written.
+    *Where:* `freeCoachFor`, `TED.build` `coachId` (bytes 84 and 668).
   - **A team file's squad order table lists only the places that hold a player, and byte 14816 is 0** (2026-12-03, the user's
     six rounds of PS5 tests: the studio's squad of 38 was refused, "doesn't exist or prohibited", with all 40 places listed
     and byte 14816 at 1, and accepted with only the 38 filled places listed and the byte at 0; GAME_TESTS 44). Which of the

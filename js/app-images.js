@@ -67,7 +67,8 @@ async function genTeamFile(t,used){
   const scheme=ofc?TED.parse(TED.unb64(ofc.b64)).scheme:biScheme(g);const src={kind:ofc?'option file':own?'builtin':'generic',teamId:id,scheme,key:ofc?ofc.ref:'bi:'+g.teamId};
   const names=teamFileNames(t,id);const m=await teamPlayersFor(t,src,g.b64);
   const o=await TED.build(Object.assign({},t,{players:m.players}),{b64:g.b64,teamId:id,scheme},
-    {emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,stadiumFile:isNationalTeam(t)?undefined:names.stadium,sponsorFiles:names.sponsors,teamId:own||ofc?0:id,generic:!own&&!ofc,baseRec:m.baseRec,emptySquad:!own&&!m.players.length});
+    {emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,stadiumFile:isNationalTeam(t)?undefined:names.stadium,sponsorFiles:names.sponsors,teamId:own||ofc?0:id,generic:!own&&!ofc,baseRec:m.baseRec,emptySquad:!own&&!m.players.length,
+     clearImgs:[...(names.manager?[]:['manager']),...(names.stadium||isNationalTeam(t)?[]:['stadium'])],coachId:!own&&!ofc?await freeCoachFor(t):0});
   // a file made again is written as a new record: the old blob stays for undo and snapshots (tedSaveTemplate deletes it otherwise)
   const prev=S.teds[t.id];if(prev&&prev.generated)delete S.teds[t.id];
   const P=TED.parse(o.bytes);const rec=await tedSaveTemplate(t.id,P,TED.b64(o.bytes),String(id).padStart(6,'0')+'.ted');
@@ -87,6 +88,16 @@ async function genCompFile(c,usedC){const L=builtinComps();let id=+c.gameId||(c.
   const bytes=await TED.encrypt(d,raw);
   c.ced=Object.assign(keepOwn?c.ced:{},{b64:TED.b64(bytes),compId:id,file:keepOwn?c.ced.file:'C_'+tag+'.ced',emblemFile:keepOwn?c.ced.emblemFile:logo,generated:!keepOwn,randomId:random,at:Date.now()});if(!keepOwn){c.ced.base=ofc?'of':'template';c.ced.baseName=ofc?ofc.name:g.name;c.ced.ofTried=id;if(was)c.ced.importedFrom=was}else if(c.ced.imported)c.ced.ofTried=id;delete c.ced.noSlot;c.gameId=String(id);return c.ced}
 // a club with no ID only when its league could give it one: otherwise it waits without a file, and nothing runs on every save
+/* A manager for a club whose file is built on a built-in template (the user, 2026-12-03: "make the system set one at random"):
+   the template's own manager (SHARJAH's 102246, which the option file no longer has) went into every such file. One is drawn
+   from the managers of the option file's team files whose code no team holds now (a club deleted, or one whose code was
+   given up), never one a club in the game still has; the same club always draws the same one. 0 when there is none. */
+const OF_COACH={key:null,map:null};
+async function freeCoachFor(t){if(!S.settings.ofPkg)return 0;let R;try{R=await ofRead()}catch(e){return 0}
+  if(OF_COACH.key!==R){const m=new Map();R.T.forEach((L,code)=>{const f=ofPickOf(L,'ofPick');try{const c=TED.readNum(TED.decrypt(TED.unb64(f.b64)),TED.TEAM+4,4);if(c)m.set(+code,c)}catch(e){}});OF_COACH.key=R;OF_COACH.map=m}
+  const held=new Set(teamsArr().filter(x=>!x.sameAs&&!x.noCode&&+x.gameId).map(x=>+x.gameId));const used=new Set();OF_COACH.map.forEach((c,code)=>{if(held.has(code))used.add(c)});
+  const free=[...new Set([...OF_COACH.map].filter(([code,c])=>!held.has(code)&&!used.has(c)).map(([,c])=>c))].sort((a,b)=>a-b);
+  return free.length?free[parseInt(fnv(String(t.id)),10)%free.length]:0}
 // the option file's own team file for a code: the option-file club built on it (kept in the project, with or without that code),
 // else the package's file for the code, read again (ofRead)
 function ofTeamFileSync(code){code=+code;if(!code)return null;const t=teamsArr().find(x=>x.of&&+x.of.code===code&&S.teds[x.id]&&isOfRef(S.teds[x.id].ref)&&+S.teds[x.id].tedTeamId===code);
@@ -351,7 +362,10 @@ IMG_ROLE.stadium='Stadium image';IMG_ROLE.sponsor='Sponsor board';impPlace.stadi
   (opts.sponsorFiles||[]).forEach((n,i)=>{if(n!==undefined&&i<3)TED.writeStr(d,[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3][i],TED.IMGLEN,n||'')});o.bytes=await TED.encrypt(d,raw);return o}}
 // the names a generated team file gives every image (each is written at export, drawn when the team has none)
 {const _n=teamFileNames;teamFileNames=(t,id)=>{const n=_n(t,id);const tag=String(id).padStart(6,'0');
-  return Object.assign(n,{manager:'M_'+tag+'.png',stadium:'S_'+tag+'.png',sponsors:[1,2,3].map(i=>'P'+i+'_'+tag+'.png')})}}
+  // a name only for a picture the club has (the user, 2026-12-03: "why does the system add a reference to an image that does not
+  // exist?"): a name with no picture behind it is an image the export never ships, and a stadium name made the stadium 0
+  const has=x=>!!(x&&S.images[x]);
+  return Object.assign(n,{manager:has(t.managerPhoto)?'M_'+tag+'.png':'',stadium:has(t.stadiumImg)?'S_'+tag+'.png':'',sponsors:[1,2,3].map(i=>has((t.sponsorImgs||[])[i-1])?'P'+i+'_'+tag+'.png':'')})}}
 // Import: images named in a team file go to its stadium and sponsor slots; a board several teams share goes to each
 {const _l=tedLinkImages;tedLinkImages=()=>{_l();const st=impState();
   (st.teds||[]).forEach(x=>{const t=x.target&&x.target!=='new'?S.teams[x.target]:null;const T=x.parsed.team;
