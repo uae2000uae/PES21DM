@@ -374,6 +374,13 @@ file no competition), so it cannot be changed. The rules that follow:
    team file there (recommended, its players keep their IDs), or keeping its code and replacing the team file the game has
    there, with the warning that it stays in its code's league and might not show in the new competition
    (`foundPlaceAsk`, `fpFound`). A licensed team, or one whose new league has no free code, can only keep its code.
+9. **A competition the studio makes starts from the option file's own file for its slot** (the user, 3 December 2026).
+   `genCompFile` takes the file of the option-file competition built on that code (`ofCompFileSync`: kept with no code, or
+   holding it), else the package's file for the code (`ofCompFileFor`, through `ofRead`), and changes only the code and slot
+   pair, the name and the logo name; the built-in template is used only when the option file has no file for the slot. The
+   record says which (`c.ced.base` 'of' or 'template', `baseName`, `ofTried`); a file made from the template before is made
+   again once when the option file has one (`needsCompFile`). `compFileInfo` gives the same file to the exports for a
+   competition with no file of its own.
 
 ## 4. Saving changes
 

@@ -315,8 +315,10 @@ function teamFileInfo(t){
   if(gid&&g)return{kind:'generic',label:'generic template ('+g.file+') with game ID '+gid,teamId:gid,scheme:biScheme(g),key:'bi:'+g.teamId,load:async()=>g.b64};
   return null}
 function compFileInfo(c){
-  if(c.ced&&c.ced.b64)return{kind:'own',label:'imported competition file'+(c.ced.file?' '+c.ced.file:''),compId:c.ced.compId,b64:c.ced.b64};
+  if(c.ced&&c.ced.b64)return{kind:'own',label:(c.ced.generated?(c.ced.base==='of'?'made from the option file’s file for its slot ('+(c.ced.baseName||'')+')':'made from a built-in template'):'imported competition file')+(c.ced.file?' '+c.ced.file:''),compId:c.ced.compId,b64:c.ced.b64};
   const gid=+c.gameId||0;const L=builtinComps();
+  // the option file's own file for its slot before any built-in template (the user, 2026-12-03): only the name and logo change
+  {const of=gid&&!c.worldCup&&typeof ofCompFileSync==='function'?ofCompFileSync(gid):null;if(of)return{kind:'option file',label:'the option file’s file for its slot ('+of.name+')',compId:gid,b64:of.b64}}
   const b=gid?L.find(x=>x.compId===gid):L.find(x=>x.international?!!c.worldCup:!c.worldCup&&(!c.country||!x.country||norm(c.country)===norm(x.country))&&[c.name,c.gameSlot].some(n=>n&&nameScore(x.name,n)===1));
   if(b)return{kind:'builtin',label:'built-in file '+b.file,compId:b.compId,b64:b.b64};
   if(gid&&L.length){const g=L.find(x=>!x.international)||L[0];return{kind:'generic',label:'generic template ('+g.file+') with game ID '+gid,compId:gid,b64:g.b64}}

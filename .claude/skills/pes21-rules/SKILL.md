@@ -609,6 +609,17 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55
     (PIALA INDONESIA's place, slot 44). The export already wrote 55 and slot 44, but the stored file kept 194 and slot 9.
+  - **A competition the studio makes is the option file's own file for its slot, with only the name and logo changed**
+    (2026-12-03, the user, after comparing ADNOC Pro League and UAE President's Cup with MLS and MLS Cup: "yes, find where
+    else this is needed. applying a code from free codes in game codes is one of them"). Both had been copies of the built-in
+    Premier League file: the President's Cup carried a league's settings (bytes 110-111: 4161; cups have 384), and ADNOC lost
+    MLS's two stages ("Primera fase", "Segunda fase") and bytes 84 and 88. `genCompFile` now starts from the file of the
+    option-file competition built on that code (kept in the project with no code, or holding it), else the package's own
+    file for the code (`ofRead`); the built-in template only when the option file has none. Every way a competition gets a
+    code reaches it: replacing a competition (`compAddFinish`), Game codes (Free codes, *Allocate a slot*, *Give this code*),
+    and any save of a competition without a file (`needsCompFile`). A file made earlier from the template is made again once
+    when the option file has a file for its slot (`c.ced.base`, `c.ced.ofTried`). The exports' fallback for a competition
+    with no file of its own is the same file (`compFileInfo`). What these fields do in the game is still open (question 32).
 - **Player IDs** (4 bytes, unsigned: 1 to 4,294,967,295, `validGameId`). Players the game has keep their real ID. Players created
   in a file are **edit players**: bit 30 or bit 31 set (0x40000000 and up; option files use 2,147,483,648 and up for their own), as
   the game gives them (`isEditId`). The studio makes them in 0x40080000–0x400EFFFF from the team and player, so every export gives

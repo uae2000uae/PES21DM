@@ -70,11 +70,14 @@ async function genTeamFile(t,used){
 async function genCompFile(c,usedC){const L=builtinComps();let id=+c.gameId||(c.ced&&+c.ced.compId)||0;let random=false;
   if(!id){const b=compFileInfo(c);if(b&&b.kind==='builtin')id=b.compId}
   if(!id)throw new Error('no slot yet: a competition gets one when it is added (a vacancy or one it replaces) or on Game codes, never a made-up number');if(usedC)usedC.add(id);
-  const g=(id&&L.find(x=>x.compId===id))||L.find(x=>c.worldCup?x.international:!x.international)||L[0];if(!g)throw new Error('the built-in competition templates are not loaded');
+  const keepOwn=c.ced&&c.ced.b64&&!c.ced.generated;
+  // the option file's own file for this slot comes first (the user, 2026-12-03): only the name and logo change
+  const ofc=!keepOwn&&!c.worldCup?await ofCompFileFor(id):null;
+  const g=ofc?null:(id&&L.find(x=>x.compId===id))||L.find(x=>c.worldCup?x.international:!x.international)||L[0];if(!ofc&&!g)throw new Error('the built-in competition templates are not loaded');
   const tag=String(id).padStart(4,'0');const logo=c.emblem?'C_'+tag+'.png':'';
-  const keepOwn=c.ced&&c.ced.b64&&!c.ced.generated;const raw=TED.unb64(keepOwn?c.ced.b64:g.b64);const d=GF.decrypt(raw);cedSetCode(d,id);TED.writeStr(d,CED.NAME,CED.NAMELEN,String(c.name||'').slice(0,60));TED.writeStr(d,CED.EMB,TED.IMGLEN,logo);
+  const raw=TED.unb64(keepOwn?c.ced.b64:ofc?ofc.b64:g.b64);const d=GF.decrypt(raw);cedSetCode(d,id);TED.writeStr(d,CED.NAME,CED.NAMELEN,String(c.name||'').slice(0,60));TED.writeStr(d,CED.EMB,TED.IMGLEN,logo);
   const bytes=await TED.encrypt(d,raw);
-  c.ced=Object.assign(keepOwn?c.ced:{},{b64:TED.b64(bytes),compId:id,file:keepOwn?c.ced.file:'C_'+tag+'.ced',emblemFile:keepOwn?c.ced.emblemFile:logo,generated:!keepOwn,randomId:random,at:Date.now()});delete c.ced.noSlot;c.gameId=String(id);return c.ced}
+  c.ced=Object.assign(keepOwn?c.ced:{},{b64:TED.b64(bytes),compId:id,file:keepOwn?c.ced.file:'C_'+tag+'.ced',emblemFile:keepOwn?c.ced.emblemFile:logo,generated:!keepOwn,randomId:random,at:Date.now()});if(!keepOwn){c.ced.base=ofc?'of':'template';c.ced.baseName=ofc?ofc.name:g.name;c.ced.ofTried=id}delete c.ced.noSlot;c.gameId=String(id);return c.ced}
 // a club with no ID only when its league could give it one: otherwise it waits without a file, and nothing runs on every save
 const needsTeamFile=t=>!t.sameAs&&!t.noCode&&!S.teds[t.id]&&(+t.gameId>0||isNationalTeam(t)||!!(typeof teamLeagueKey==='function'&&teamLeagueKey(t)&&leagueFreeCodes(teamLeagueKey(t)).length));
 // players and teams without an ID (a cup copy takes its league copy's)
@@ -115,7 +118,18 @@ const compEditLocked=c=>!!(compNameLock(c)&&compLogoLock(c));
 // A file the studio made whose code is no longer the competition's is made again: ADNOC Pro League's of 2026-11-20 kept the
 // made-up code 194 and the template's slot 9 (the Premier League's) after Game codes gave it code 55; the export wrote 55 and
 // its slot 44, but the stored copy and anything reading it still said slot 9 (the user, 2026-11-24)
-const needsCompFile=c=>!ofGameComp(c)&&!c.noCode&&(!(c.ced&&c.ced.b64&&+c.ced.compId)||!+c.gameId||(!!c.ced.generated&&+c.ced.compId!==+c.gameId))&&!!(+c.gameId||(c.ced&&+c.ced.compId)||(()=>{const b=compFileInfo(c);return b&&b.kind==='builtin'&&+b.compId})());
+/* A competition the studio made gets the option file's own file for its slot, with only its name and logo changed (the user,
+   2026-12-03: ADNOC Pro League and UAE President's Cup were copies of the built-in Premier League file, so the cup carried a
+   league's settings and the league lost MLS's two stages). The file is the option-file competition's that was built on that
+   code (kept in the project with no code, or holding it), else the package's own, read again (ofRead). A file made earlier
+   from the built-in template is made again once, when the option file has a file for its slot. */
+function ofCompFileSync(code){code=+code;if(!code)return null;
+  const o=compsArr().find(x=>x.of&&+x.of.code===code&&x.ced&&x.ced.b64&&!x.ced.generated&&+x.ced.compId===code);return o?{b64:o.ced.b64,name:o.ced.origName||o.name}:null}
+async function ofCompFileFor(code){const s=ofCompFileSync(code);if(s)return s;if(!S.settings.ofPkg)return null;
+  try{const R=await ofRead();const L=R.C.get(+code);if(!L||!L.length)return null;const f=ofPickOf(L,'ofCPick');return f&&f.b64?{b64:f.b64,name:(f.C&&f.C.name)||f.file}:null}catch(e){console.warn('option file competition file',e);return null}}
+const ofHasCompFile=code=>!!(+code&&(ofCompFileSync(code)||((S.settings.ofBase||{}).comps||{})[+code]));
+const needsCompFile=c=>!ofGameComp(c)&&!c.noCode&&(!(c.ced&&c.ced.b64&&+c.ced.compId)||!+c.gameId||(!!c.ced.generated&&+c.ced.compId!==+c.gameId)
+  ||(!!c.ced.generated&&!c.worldCup&&c.ced.base!=='of'&&+c.ced.ofTried!==+c.gameId&&ofHasCompFile(c.gameId)))&&!!(+c.gameId||(c.ced&&+c.ced.compId)||(()=>{const b=compFileInfo(c);return b&&b.kind==='builtin'&&+b.compId})());
 let GF_RUN=null,GF_AGAIN=false,GF_FAIL=[];
 async function ensureGameFiles({snapshot=false,quiet=true}={}){
   if(GF_RUN){GF_AGAIN=true;return GF_RUN}
