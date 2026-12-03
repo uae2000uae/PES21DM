@@ -545,7 +545,9 @@ async function pxPlan(){const sc=pxScope();if(!sc.only.teams.size&&!sc.only.comp
   // a kind unticked under 2 · What goes in is left out of the plan; nothing is built differently for it
   const off=new Set(PX_KINDS.filter(([k])=>!pxOn(k)).map(([k])=>k));
   if(off.size){const out=plan.files.filter(f=>off.has(f.kind));plan.files=plan.files.filter(f=>!off.has(f.kind));
-    const named=plan.files.some(f=>f.kind==='ted'||f.kind==='ced'),lost=out.filter(f=>ofIsImg(f.path)&&f.st==='added');
+    // by name, as the game keeps images: what the confirmed install has, else the option file's names (kits drawn from colours too)
+    const inst=ofInstalledState(),ofNames=new Set(Object.values(S.images).map(i=>String(i.ofName||'').toLowerCase()).filter(Boolean));const has=k=>inst?!!(inst.images||{})[k]:ofNames.has(k);
+    const named=plan.files.some(f=>f.kind==='ted'||f.kind==='ced'),lost=out.filter(f=>ofIsImg(f.path)&&!has(ofBase(f.path).toLowerCase()));
     if(lost.length&&named)plan.notes.unshift(lost.length+' image'+(lost.length===1?' left out has a name':'s left out have names')+' the game doesn\'t have yet, and the team or competition files of this export name '+(lost.length===1?'it':'them')+': the game shows nothing there until '+(lost.length===1?'it is':'they are')+' imported. Tick '+[...new Set(lost.map(f=>(PX_KINDS.find(x=>x[0]===f.kind)||[0,f.kind])[1]))].join(', ')+' under 2 · What goes in to include '+(lost.length===1?'it':'them')+': '+lost.slice(0,8).map(f=>ofBase(f.path)).join(', ')+(lost.length>8?' …':''));
     if(out.length)plan.notes.unshift(out.length+' file'+(out.length===1?' is':'s are')+' left out: '+PX_KINDS.filter(([k])=>off.has(k)).map(x=>x[1].toLowerCase()).join(', ')+(off.size===1?' is':' are')+' unticked under 2 · What goes in')}
   // files for you, under _Read me: fed from the plan

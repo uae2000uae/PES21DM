@@ -272,12 +272,8 @@ CH.impTedComp=el=>{impState().tedComp=el.value;impState().teds.forEach(x=>x.comp
 /* ================= Partial Export: its settings and the Update Sheet (the files are planned by ofPlan: pxPlan in app-option-file.js) ================= */
 const SLOTCODE={'1st':'H','2nd':'A','3rd':'T','GK 1st':'GKH','GK 2nd':'GKA'};
 function compCode(id){const c=S.comps[id];if(!c)return'XX';const s=(c.short||c.name.split(/\s+/).map(w=>w[0]).join('')).toUpperCase().replace(/[^A-Z0-9]/g,'');return (s||'XX').slice(0,4)}
-const pad2=n=>String(n).padStart(2,'0');
 function ensureExp(){const E=S.ui.exp;if(!E.sheetMode)E.sheetMode='auto';if(E.parts.ted==null)E.parts.ted=true;if(E.parts.ced==null)E.parts.ced=true;return E}
 CH.expSheet=el=>{ensureExp().sheetMode=el.value;setTimeout(rerender,0)};
-const TPL_RECS=new Map();
-async function tplRecs(tpl){if(TPL_RECS.has(tpl.ref))return TPL_RECS.get(tpl.ref);const raw=TED.unb64(await tedTemplateBytes(tpl));const d=TED.decrypt(raw);const m=new Map();
-  for(let i=0;i<TED.MAXP;i++){const o=TED.PSTART+i*TED.PLEN;const pid=TED.readNum(d,o,4);if(pid)m.set(pid,{rec:TED.b64(d.subarray(o,o+TED.PLEN)),slot:i})}TPL_RECS.set(tpl.ref,m);return m}
 function buildSheet(teams,comps,where,d,x={}){
   const css=`body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f4f6fa;color:#111}main{max-width:1000px;margin:auto;padding:20px}h1{font-size:26px;margin:0 0 4px}h2{margin:28px 0 8px;font-size:21px;border-bottom:3px solid #2e9bff;padding-bottom:4px}h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:#445}
   table{border-collapse:collapse;width:100%;background:#fff;font-variant-numeric:tabular-nums;font-size:14px}td,th{border:1px solid #d9dee8;padding:4px 6px;text-align:left}th{background:#eef2f8;font-size:12px;text-transform:uppercase}

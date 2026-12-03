@@ -30,12 +30,12 @@ without colliding. Mixing concerns back together is how a fix in one place break
 | `app-pages.js` | Overview, Competitions, Teams, Players, image library, emblem maker, kit designer | Those pages' rendering and their own actions |
 | `app-claude.js` | Claude requests, progress, Process and Review, Compare | Anything that asks Claude or builds a review batch |
 | `app-export-import.js` | Project, spreadsheet and image-pack import/export; per-tab updates | Non-option-file transfer formats |
-| `app-team-files.js` | `.ted` format (`TED`), history and undo, rating calibration, export with team files | Team-file reading/writing, the change history |
+| `app-team-files.js` | `.ted` format (`TED`), history and undo, rating calibration, Partial Export's settings and Update Sheet | Team-file reading/writing, the change history |
 | `app-health.js` | Health check and its layout, pool leagues, cup participants | Health checks (the issues); fixes that look things up go to `app-sources-fixes.js` |
 | `app-jobs.js` | The job queue (`queueAdd`, `JOB_RUN`, `runJob`), mass editing, project move and local backup | New job types register here (`JOB_RUN.type = …`) |
 | `app-game-files.js` | FootyLogos, missing emblems, World Cup, `GF`/`CED`, player codes, name-fixed teams | Game file formats and code rules |
 | `app-free-sources.js` | eFootball, Transfermarkt, Wikipedia, team pulls, squad checks, flags | Talking to free sources (through the server) |
-| `app-option-file.js` | Option-file packages, the export plan (`ofPlan`), writing the export | Everything about First install / Changes only |
+| `app-option-file.js` | Option-file packages, the export plan (`ofPlan`), writing the export (`ofWrite`), Partial Export's plan (`pxPlan`) | Everything about First install / Changes only / Partial Export files |
 | `app-live-update.js` | Live Update, the source buckets (Logos & kits), Import / Export pages | Those pages |
 | `app-images.js` | Game files and images for every team and competition; stadiums, sponsors, managers | Image naming and generation |
 | `app-sources-fixes.js` | EA SPORTS FC and FIFA, shared look-up helpers, the fixes the health check queues | Health-check fixes that use sources |

@@ -649,7 +649,7 @@ files."
 ## The export writes what the project holds (3 December 2026)
 
 - The export no longer applies the *What can change* marks to a copy of the team or competition (`ruleView` is not used by
-  `ofPlan` or the Team Files export). What the game keeps is cleared in the project itself by Game codes → What can change →
+  `ofPlan`, which Partial Export uses too since the same day). What the game keeps is cleared in the project itself by Game codes → What can change →
   *Leave these to the game…* (`ACT.ruleGiveBack`: ask, snapshot, one history entry), and the export notes say when the
   project still holds such a name or crest.
 - Not moved yet: the export still works out which game record a player is written from (`teamPlayersFor`), leaves out

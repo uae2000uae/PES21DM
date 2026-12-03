@@ -600,11 +600,6 @@ async function pcTeamTake(x){try{if(!x||!(x.players||[]).length||!+x.gameId)retu
     const P=pcPlanMake(need,true);let n=0;histLabel('Game codes: '+x.name+' takes over the players at code '+x.gameId,'Edit',()=>{need.forEach(o=>{const s=P.get(o.p.id);if(s){pcGive(x,o.p,s);n++}});pcFlush()});
     const r=need.length-n;return `; ${n} of its players took over players the game has there${r?' ('+r+' still have no code: Game codes → Players)':''}`}catch(e){console.error(e);return ''}}
 
-/* ----- images ----- */
-async function pngDims(blob){try{const u=new Uint8Array(await blob.slice(0,24).arrayBuffer());if(u[1]!==0x50||u[2]!==0x4e||u[3]!==0x47)return null;
-  const be=o=>((u[o]<<24)|(u[o+1]<<16)|(u[o+2]<<8)|u[o+3])>>>0;return{w:be(16),h:be(20)}}catch(e){return null}}
-
-
 /* ----- competition files on the Import page ----- */
 async function impAddCed(blob,path){const st=impState();st.ceds=st.ceds||[];const u8=new Uint8Array(await blob.arrayBuffer());const P=CED.parse(u8);
   if(!(await GF.verify(u8)).hashOK)throw new Error('the file is damaged (checksum does not match)');
