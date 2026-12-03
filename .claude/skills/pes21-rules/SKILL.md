@@ -647,8 +647,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     option file named 2496 and 2497 (NEW YORK RED BULLS and TORONTO), which the user's PES 2021 does not have: every file on
     them was refused ("doesn't exist"), even the option file's own, so SHABAB AL AHLI DUBAI and SHARJAH never came in, and
     DC UNITED (2694) and MINNESOTA UNITED (2695) stayed in the league. A marked code is never offered as a free code and is no
-    place in the game (export and health check treat a team on it as not in the game); the mark can be taken off. 2496 and
-    2497 are marked once for a project whose option file has TORONTO and NEW YORK RED BULLS there.
+    place in the game (export and health check treat a team on it as not in the game); the mark can be taken off. Only the
+    user marks a code (the user, the same day: "don't mark the codes"); the studio never marks one on its own.
     *Where:* `notInGame`, `ACT.codeNIG`, `settings.notInGame`, `codeFreeAll`, `placeSets`.
   - **A team file names only pictures the club has; no picture means no name** (2026-12-03, the user: "why does the system add
     a reference to an image that does not exist?"). The studio named M_, S_ and P1-3_ pictures for every file it made, and

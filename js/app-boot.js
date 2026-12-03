@@ -328,10 +328,6 @@ ACT.codeNIG=el=>{const id=+el.dataset.code;if(!id)return;const N=S.settings.notI
   if(N.team[id])delete N.team[id];else N.team[id]=Date.now();saveSettings();
   const h=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId===id).map(t=>t.name);
   toast(N.team[id]?'Code '+id+' is marked as not in your game: it is never offered as a free code'+(h.length?'; '+h.join(', ')+' hold'+(h.length===1?'s':'')+' it and need'+(h.length===1?'s':'')+' another code (Health check)':''):'Code '+id+' is in your game again','ok');rerender()};
-// once, for a project built from the option file that names those two codes: the user found on 3 December that the game has neither
-{let done=false;const seed=()=>{if(done||!S.settings||!S.settings.ofPkg||S.settings.notInGame!==undefined)return;let B;try{B=codeOptBase()}catch(e){return}
-  if(!B||!B.T||!B.T.size)return;done=true;if(/TORONTO/i.test(B.T.get(2497)||'')&&/RED BULLS/i.test(B.T.get(2496)||'')){S.settings.notInGame={team:{2496:Date.now(),2497:Date.now()}};saveSettings()}};
-  setTimeout(function w(){seed();if(!done)setTimeout(w,5000)},6000)}
 function codeFreeAll(kind){const av=new Map(codeAvail(kind).filter(e=>!(kind==='team'&&notInGame(e.id))).map(e=>[e.id,e]));const out=[];const fx=id=>kind==='team'&&(nameFixed(id)===2||notInGame(id));
   codeRows(kind).forEach(r=>{if(r.none||r.held.length||!codePreset(kind,r.id)||fx(r.id))return;out.push(Object.assign({pes:kind==='team'?r.pes:'',opt:r.opt,league:r.league},av.get(r.id)||{id:r.id,from:'',names:null,unused:true}))});
   av.forEach((e,id)=>{if(!fx(id)&&!out.some(x=>x.id===id))out.push(e)});return out.sort((a,b)=>a.id-b.id)}
