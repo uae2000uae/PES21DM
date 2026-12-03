@@ -598,10 +598,25 @@ function ruleView(o){if(!o)return o;const v={};
   const _a=ACT.addPlayer;ACT.addPlayer=(el,e)=>{const t=tOf(el);if(stop(teamRuleLock(t,'players')||teamRuleLock(t,'nplayers')))return;return _a(el,e)};
   const _e=ACT.editPlayer;ACT.editPlayer=(el,e)=>{const f=findPlayer(el.dataset.id);if(f&&stop(teamRuleLock(f.t,'players')))return;return _e(el,e)};
   const _d=ACT.delPlayer;ACT.delPlayer=(el,e)=>{const t=tOf(el),why=teamRuleLock(t,'players')||teamRuleLock(t,'nplayers');if(why){if(e&&e.stopPropagation)e.stopPropagation();stop(why);return}return _d(el,e)};
-  const _s=ACT.savePlayer;ACT.savePlayer=(el,e)=>{const t=S.ui.edit&&S.teams[S.ui.edit.teamId];if(stop(teamRuleLock(t,'players')))return;return _s(el,e)};
+  const _s=ACT.savePlayer;ACT.savePlayer=(el,e)=>{const t=S.ui.edit&&S.teams[S.ui.edit.teamId];if(stop(teamRuleLock(t,'players')))return;
+    const sel=$('#pe-team'),to=sel&&S.teams[sel.value];// the team he is moved to, or added to (the user, 2026-12-03: no edit may cause what the game refuses)
+    if(to&&(to!==t||S.ui.edit.isNew)){if(stop(teamRuleLock(to,'players')||teamRuleLock(to,'nplayers')))return;
+      if((to.players||[]).length>=40&&!(to.players||[]).some(x=>x.id===S.ui.edit.p.id)){stop(to.name+' already has 40 players, the most a team file holds. Take one out first.');return}}
+    return _s(el,e)};
+  const _ps=ACT.peStep;ACT.peStep=(el,e)=>{const t=S.ui.edit&&S.teams[S.ui.edit.teamId];if(stop(teamRuleLock(t,'players')))return;return _ps(el,e)};
   const imgWhy=target=>{const [k,id]=String(target||'').split(':');return k==='emblem'&&S.teams[id]?teamRuleLock(S.teams[id],'temblems'):''};
   const _p=ACT.pickImage;ACT.pickImage=(el,e)=>{if(stop(imgWhy(el.dataset.target)))return;return _p(el,e)};
   const _f=ACT.emblemFor;ACT.emblemFor=(el,e)=>{if(stop(teamRuleLock(S.teams[el.dataset.team],'temblems')))return;return _f(el,e)}}
+// What the marks say the game keeps, and the project still holds: a team's own crest, or a name the game will not show.
+// The export used to leave these out by itself (ruleView), without a word; now the project is put right by a command and the
+// export writes what the project holds (the user, 2026-12-03).
+function ruleKept(){const T=teamsArr().filter(t=>!t.sameAs).map(t=>[t,ruleView(t)]).filter(([a,b])=>a!==b),C=compsArr().map(c=>[c,ruleView(c)]).filter(([a,b])=>a!==b);return{T,C,n:T.length+C.length}}
+ACT.ruleGiveBack=async()=>{const K=ruleKept();if(!K.n){toast('Nothing to give back: the project holds nothing the game keeps for itself','');return}
+  const say=([a,b])=>esc(a.name)+': '+[b.name!==a.name?'name back to '+esc(b.name):'',a.emblem&&!b.emblem?(Array.isArray(a.players)?'crest':'logo')+' left to the game':''].filter(Boolean).join(', ');
+  if(!await ask('Leave these to the game',`<p>The game keeps its own name or crest for these (the ✕ marks below), so the project should not hold one for them:</p><ul>${[...K.T,...K.C].slice(0,40).map(x=>'<li>'+say(x)+'</li>').join('')}</ul>${K.n>40?'<p>… and '+(K.n-40)+' more.</p>':''}<p>The pictures stay in your image library. A snapshot is taken first, and the change history can undo it.</p>`,'Leave '+K.n+' to the game'))return;
+  await takeSnapshot('Before leaving '+K.n+' names and crests to the game',true);
+  histLabel('Names and crests the game keeps: left to the game ('+K.n+')','Game codes',()=>{K.T.forEach(([t,v])=>{if(v.name!==t.name)t.name=v.name;if(t.emblem&&!v.emblem)t.emblem='';saveTeam(t)});K.C.forEach(([c,v])=>{if(v.name!==c.name)c.name=v.name;if(c.emblem&&!v.emblem)c.emblem='';saveComp(c)})});
+  toast('Left '+K.n+' to the game','ok');rerender()};
 function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const tt=esc(tip||t);return `<td style="text-align:center;color:${col};font-size:15px" title="${tt}"><span aria-label="${tt}" role="img">${g}</span></td>`};
   if(S.settings.ofPkg&&!(PES21_TEAMS&&pcReady())&&!codeRulesHTML.wait){codeRulesHTML.wait=1;fixedReady().then(()=>{codeRulesHTML.wait=0;if(location.hash==='#codes'&&(S.ui.codeTab||'rules')==='rules')rerender()})}
   const C=compsArr().filter(c=>!c.noCode&&(!q||norm(c.name).includes(q))),T=teamsArr().filter(t=>!t.sameAs);
@@ -624,7 +639,8 @@ function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const 
         const sl=+c.gameId?slotOf(+c.gameId):0;// the slot, the number the game goes by (the user, 2026-11-24), left of the title; the code in its tooltip
         R.push({o:k==='wc'?0:k==='afc'?1:2,sl:sl||9999,nm:String(c.name),h:row(`${sl?`<span class="small muted" style="display:inline-block;min-width:2.4em" title="Slot ${sl} (code ${+c.gameId})">${sl}</span>`:pad}${ofGameComp(c)?`<span>${esc(c.name)}</span>`:`<button class="tocid" data-act="tocComp" data-id="${c.id}">${esc(c.name)}</button>`}${compFixedTag(c)}${k!=='cup'?` <span class="small muted">· ${hcPl(n,'team')}</span>`:''}`,CT,note,marks)})})});
     if(R.length)body+=head(title,R.length)+R.sort((x,y)=>x.o-y.o||x.sl-y.sl||x.nm.localeCompare(y.nm)).map(r=>r.h).join('')});
-  return `<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. The marks are your own table of 2 December 2026, one answer per kind of competition. The hourglass marks what is still waiting for a test.</p>${legend}
+  const kept=ruleKept().n,keptBar=kept?`<div class="row" style="gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap"><span>${kept} team${kept===1?"":"s"} or competition${kept===1?"":"s"} in the project hold a name or crest the game keeps for itself.</span><button class="sm primary" data-act="ruleGiveBack" title="Lists them and asks first. A snapshot is taken, and the change history can undo it.">Leave these to the game…</button></div>`:"";
+  return keptBar+`<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. The marks are your own table of 2 December 2026, one answer per kind of competition. The hourglass marks what is still waiting for a test.</p>${legend}
    ${body?`<div class="tw"><table class="codes"><thead><tr><th style="width:26%">Competition</th>${heads.map(h=>`<th style="text-align:center">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="muted small">No competition matches.</p>'}`}
 VIEWS.codes=()=>{const tab=['rules','comp','team','pl','img','free'].includes(S.ui.codeTab)?S.ui.codeTab:'rules',q=norm((S.ui.codeF||{}).q||'');
   if(!PES21_TEAMS){pes21Teams().then(()=>{if(location.hash==='#codes')rerender()})}

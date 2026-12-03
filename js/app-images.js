@@ -248,8 +248,8 @@ const ofGameSlot=(t,key)=>!!(t&&t.of&&t.of.names&&!t.of.names[key]);
 const ofGameKit=(t,i)=>!!(t&&t.of&&t.of.names&&!(t.of.names.kits||[])[i]);
 const missKits=t=>OF_KIT_SLOT.some((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);return !(k&&hasRealImg(k.img))&&!ofGameKit(t,i)});
 const missCoach=t=>!(t.manager&&t.manager.name)||(!hasRealImg(t.managerPhoto)&&!ofGameSlot(t,'manager'));
-const needsCrest=t=>!t.sameAs&&!t.emblem&&!ofGameCrest(t);
-const needsLogo=c=>!c.emblem&&!ofGameComp(c)&&!(c.of&&c.of.ced&&c.of.names&&!c.of.names.emblem);
+const needsCrest=t=>!t.sameAs&&!t.emblem&&!ofGameCrest(t)&&!(typeof teamRuleLock==='function'&&teamRuleLock(t,'temblems'));// no crest is drawn for a team whose crest the game keeps (What can change ✕)
+const needsLogo=c=>!c.emblem&&!ofGameComp(c)&&!(c.of&&c.of.ced&&c.of.names&&!c.of.names.emblem)&&!(typeof compRuleLock==='function'&&compRuleLock(c,'logo'));
 // projects built before this rule: take back the crests, logos, competition files and IDs the studio drew or made for them
 {const _eb=extBoot;extBoot=async function(){await _eb();if(S._loadFailed)return;let n=0;
   teamsArr().forEach(t=>{const i=S.images[t.emblem];if(ofGameCrest(t)&&i&&i.generated){t.emblem='';saveTeam(t);delete S.images[i.id];Store.del('images',i.id);Store.delBlob(i.ref);n++}});

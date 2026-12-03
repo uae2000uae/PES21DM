@@ -223,7 +223,8 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const st=unchangedImg(id,nm)?'':known(k)?'edited':'added';
     if(isOfRef(im.ref)&&!resize)put(dir+nm,Object.assign({ref:im.ref,size:+im.size||0,why:'image',kind,st},O));
     else put(dir+nm,Object.assign({data:dry?EMPTY:await imgBlobFor(id,resize),size:+im.size||0,why:'image',kind,st},O))};
-  for(const t0 of teamsArr()){if(t0.sameAs)continue;const t=typeof ruleView==='function'?ruleView(t0):t0;// as the game will have it (the relay)
+  {const K=typeof ruleKept==='function'?ruleKept():{n:0};if(K.n)notes.push(K.n+' team'+(K.n===1?'':'s')+' or competition'+(K.n===1?'':'s')+' hold a name or crest the game keeps for itself (the ✕ marks on Game codes → What can change): '+[...K.T,...K.C].slice(0,12).map(x=>x[0].name).join(', ')+(K.n>12?' …':'')+'. They are written as the project has them; the game will show its own. Press "Leave these to the game" there to clear them')}
+  for(const t0 of teamsArr()){if(t0.sameAs)continue;const t=t0;// what the project holds: the export arranges files, it fixes nothing (the user, 2026-12-03)
     if(t.noCode||!+t.gameId){if(!t.parked&&(t.players||[]).length&&!t.ruleKeepSquad)skip.noCode.push(t.name);continue}
     if(!t.of&&S.settings.ofExtra===false){skip.off.push(t.name);continue}
     if(inOnly&&pReady&&!codePlaced('team',t0)){skip.notGame.push(t.name+' (code '+t.gameId+')');continue}
@@ -262,7 +263,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
       teamId:+src.teamId!==code?code:(src.kind==='generic'?src.teamId:0),generic:src.kind==='generic',baseRec:S.settings.ofNewPlayers?m.baseRec:null,keepSquad:!m.players.length});
     if(o.warn.length)notes.push(t.name+': '+o.warn.slice(0,3).join('; ')+(o.warn.length>3?' (and '+(o.warn.length-3)+' more)':''));
     put(dir+file,{data:new Blob([o.bytes]),size:o.bytes.length,why:m.players.length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst})}
-  for(const c0 of compsArr()){const c=typeof ruleView==='function'?ruleView(c0):c0;if(ofGameComp(c))continue;if(c.noCode){if(!c.parked)skip.noCode.push(c.name);continue}if(!c.of&&S.settings.ofExtra===false){skip.off.push(c.name);continue}
+  for(const c0 of compsArr()){const c=c0;if(ofGameComp(c))continue;if(c.noCode){if(!c.parked)skip.noCode.push(c.name);continue}if(!c.of&&S.settings.ofExtra===false){skip.off.push(c.name);continue}
     const src=compFileInfo(c);if(!src){skip.noFile.push(c.name);continue}
     if(inOnly&&!compPlaced(c0)){skip.notGame.push(c.name+(+c.gameId?' (code '+c.gameId+')':' (no code)'));continue}
     const code=+c.gameId||+src.compId;

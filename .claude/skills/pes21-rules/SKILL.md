@@ -431,11 +431,31 @@ Any new command that gives player IDs or frees them goes through the same check 
       competition's name, short name or logo, a player added, removed, moved or edited) is left out and counted; the
       toast says how many, and the rest of the batch goes in. Fixes made straight from the health check, and reading or
       rebuilding from an option file, do not pass through it.
-    - **The export** (2026-11-25): `ruleView(o)` gives a team or competition as the game will have it, and both exports
-      (`ofPlan`, the Team Files export) write that: the option file's name where the name is ✕, no crest or logo image
-      and no image name where that is ✕ (the slot is left to the game), and with Players ✕ the option file's own team file
-      copied as it is (else a team-info file that keeps the game's squad). With no ✕ that applies it returns the object
-      itself, so the export of everything else is unchanged (checked: no team or competition differs with today's marks).
+    - **The export arranges files; it does not apply the marks** (2026-12-03, the user: "exporting shouldn't handle the
+      fixing, only file arrangement"). Until then both exports asked `ruleView` and silently left out a crest, or wrote
+      the old name, where a mark is ✕. Now they write what the project holds, and say so in the export's notes when the
+      project still holds something the game keeps. The project is put right by a command: Game codes → *What can
+      change* shows "N teams or competitions in the project hold a name or crest the game keeps for itself" with
+      **Leave these to the game…** (`ruleKept`, `ACT.ruleGiveBack`): it lists them, asks, takes a snapshot, clears the
+      crest link or puts the game's name back, and is one entry in the change history. The pictures stay in the image
+      library. No crest or logo is drawn again for a team or competition whose mark is ✕ (`needsCrest`, `needsLogo`).
+      Checked on the test project, 3 December: with 13 such teams the export differs from the one before only in those
+      13 crests and team files; after the command it is the same, file for file; undo brings the 13 back.
+    - **The editor refuses what a team file cannot hold** (2026-12-03): a player is not added or moved to a team that
+      already has 40, the team a player is moved to is asked for its *Players* marks as well as the team he leaves, and
+      *Save & next* is asked like *Save* (`ACT.savePlayer`, `ACT.peStep` wrappers in app-boot.js).
+    - **Still done by the export, and why** (3 December 2026; the user wants these moved into the data too):
+      - Which game record each player is written from is worked out at every export (`teamPlayersFor`): a player on an
+        ID the game refuses is written under the game's own entry for him, a player with no link is matched by name in
+        his team's file. On the real project of 28 November that is 51 players on refused IDs in 24 teams. Storing those
+        links when a team is saved was tried on 3 December and taken out again: run beside *Allocate free IDs* it left
+        one club with 8 players whose records another club's players had been given.
+      - Players no game file has are left out of their team's file and named in the notes (31 teams on that project).
+      - A team file the option file has broken is written again (the 4 national teams).
+      - **The automatic *free IDs* step gives a different result from one start of the studio to the next** on that
+        project (15, 31 and 150 players given IDs on three starts from the same backup; 36 team files differ between two
+        settled runs). Found 3 December, not fixed. Until it is, do not build on it and do not treat two exports of the
+        same project as comparable.
     - **A competition slot is fixed by its own row** (2026-11-25): the World Cup's, and any competition whose *Which
       teams* is ✕ (`codeFixedWhy`). Whether a competition can be deleted is still `compLockWhy` (it holds one of the game's
       fixed teams).
