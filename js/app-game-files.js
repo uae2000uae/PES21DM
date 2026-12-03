@@ -322,13 +322,17 @@ function compFileInfo(c){
   if(gid&&L.length){const g=L.find(x=>!x.international)||L[0];return{kind:'generic',label:'generic template ('+g.file+') with game ID '+gid,compId:gid,b64:g.b64}}
   return null}
 
+// A team file that could not be read is not a team file without the player (2026-12-03). Every failed read is counted here; the
+// squad check (noFileScan) throws its answer away when the count moved while it worked, so a player is never listed as
+// "no game file has him", and a squad's IDs are never taken for free, because a file did not load.
+let GF_READ_FAILS=0;const NOFILE_FAIL=new Map();const nfFailed=t=>{const f=NOFILE_FAIL.get(t.id);return !!f&&f.k===nfKey(t)&&Date.now()-f.at<60000};
 // player records per file, cached
 const GF_RECS=new Map();
 function recsOf(key,b64){if(GF_RECS.has(key))return GF_RECS.get(key);const d=TED.decrypt(TED.unb64(b64));const byPid=new Map(),list=[];
   for(let i=0;i<TED.MAXP;i++){const o=TED.PSTART+i*TED.PLEN;const pid=TED.readNum(d,o,4);if(!pid)continue;const rec=d.subarray(o,o+TED.PLEN);
     const x={pid,slot:i,rec:TED.b64(rec),name:TED.readStr(rec,54,61)};byPid.set(pid,x);list.push(x)}
   const r={byPid,list};GF_RECS.set(key,r);return r}
-async function pcBookRec(pid,skipRef){const e=((S.settings.codeBook||{}).player||{})[pid];if(!e||!e.ref||e.ref===skipRef)return null;try{return recsOf(e.ref,await tedTemplateBytes({ref:e.ref})).byPid.get(pid)||null}catch(x){return null}}
+async function pcBookRec(pid,skipRef){const e=((S.settings.codeBook||{}).player||{})[pid];if(!e||!e.ref||e.ref===skipRef)return null;try{return recsOf(e.ref,await tedTemplateBytes({ref:e.ref})).byPid.get(pid)||null}catch(x){GF_READ_FAILS++;return null}}
 // Only a real game file counts: a team file the studio generated for a club without one holds made-up players under
 // made-up IDs. The game has none of them, and refuses a team file that lists one.
 async function recFromAnyFile(pid,teamId){const o=Object.values(S.teds).find(t=>t.tedTeamId===teamId&&!t.generated)||null;if(o){const r=recsOf(o.ref,await tedTemplateBytes(o)).byPid.get(pid);if(r)return r}
@@ -384,16 +388,18 @@ const nfSame=t=>{try{return !!(t.of&&t.of.hash&&!t.codeSet&&ofHash(t)===t.of.has
 // null until the background check has done this team; then its players no game file has, as [{id,name}]
 function noFileOf(t){const c=NOFILE.get(t.id);return c&&c.k===nfKey(t)?c.list:null}
 // force: run to the end whatever page is open (a team taking a code needs the answer now)
-function noFileScan(force){if(NOFILE_RUN)return NOFILE_RUN;if(!force&&!nfOn())return null;let changed=false;const todo=nfTeams().filter(t=>!noFileOf(t));
-  const one=async t=>{const k=nfKey(t);const list=[],used=[];
+function noFileScan(force){if(NOFILE_RUN)return NOFILE_RUN;if(!force&&!nfOn())return null;let changed=false;const todo=nfTeams().filter(t=>!noFileOf(t)&&!nfFailed(t));
+  const one=async t=>{const k=nfKey(t);const list=[],used=[];const f0=GF_READ_FAILS;let ok=true;
     if(nfSame(t))t.players.forEach(p=>used.push([+p.ted.pid,p.id]));
-    else{try{const src=teamFileInfo(t);if(src){const m=await teamPlayersFor(t,src,await src.load());m.players.forEach(q=>{if(q.ted)used.push([+q.ted.pid,q.id]);else list.push({id:q.id,name:q.name})})}}catch(e){}await new Promise(r=>setTimeout(r,0))}
+    else{try{const src=teamFileInfo(t);if(src){const m=await teamPlayersFor(t,src,await src.load());m.players.forEach(q=>{if(q.ted)used.push([+q.ted.pid,q.id]);else list.push({id:q.id,name:q.name})})}}catch(e){ok=false}await new Promise(r=>setTimeout(r,0))}
+    // a file did not load: no answer is kept. The squad stays unchecked (it holds every ID its players carry: pcHeld) and is tried again in a minute
+    if(!ok||GF_READ_FAILS!==f0){NOFILE_FAIL.set(t.id,{k,at:Date.now()});return}NOFILE_FAIL.delete(t.id);
     // only a different answer counts as a change: checking a squad again with the same result must not redraw the page
     const was=NOFILE.get(t.id),sig=x=>x?x.list.map(y=>y.id).join(',')+'|'+x.used.map(u=>u.join(':')).join(','):null;const now={k,list,used};NOFILE.set(t.id,now);Store.bg++;/* the same answer still moves the kept lists: the team was unchecked until now */if(sig(was)!==sig(now)){PCV++;changed=true}};
   const work=async()=>{while(todo.length&&(force||nfOn()))await one(todo.shift())};
   NOFILE_RUN=Promise.all([work(),work(),work(),work()]).catch(()=>{}).finally(()=>{NOFILE_RUN=null;if(changed&&nfOn())setTimeout(rerender,0)});return NOFILE_RUN}
 // {bad:[[team,[{id,name}…]]…], scan:true while some club is still to be checked}; starts the check when one is
-function noFileFind(){const bad=[];let scan=false;nfTeams().forEach(t=>{const L=noFileOf(t);if(!L)scan=true;else if(L.length)bad.push([t,L])});if(scan)noFileScan();return{bad,scan}}
+function noFileFind(){const bad=[];let scan=false,failed=0;nfTeams().forEach(t=>{const L=noFileOf(t);if(!L){if(nfFailed(t))failed++;else scan=true}else if(L.length)bad.push([t,L])});if(scan)noFileScan();return{bad,scan,failed}}
 
 /* ----- Player codes (Game codes → Players; rule book "Player codes") -----
    A player's code is his game ID. The game has a player only when a game file has a record under his ID, and a team file can
@@ -414,12 +420,13 @@ function pcFileList(){const m=new Map();const add=r=>{if(r&&!r.generated&&+r.ted
 // times a redraw (every image box and every rule asks whether all team files are read). Each caller gets its own list.
 {const _pf=pcFileList;let K=null;pcFileList=function(){const d=dataKey();if(K&&K.d===d&&K.D===S.teds&&K.R===OF_RD.r)return K.v.slice();
   const v=_pf();K=dataKey()===d?{d,v,D:S.teds,R:OF_RD.r}:null;return v.slice()}}
-async function pcLoadFile(f){if(PC.files.has(f.ref))return PC.files.get(f.ref);const recs=[];let ownCrest=false;
+async function pcLoadFile(f){if(PC.files.has(f.ref))return PC.files.get(f.ref);const recs=[];let ownCrest=false,failed=false;
   try{const had=TED_CACHE.has(f.ref);const d=TED.decrypt(TED.unb64(await tedTemplateBytes({ref:f.ref})));if(!had)TED_CACHE.delete(f.ref);
     ownCrest=TED.readNum(d,TED.TEAM+8,2)===0xFFFF&&!TED.readStr(d,TED.IMG.emblem,TED.IMGLEN);// the option file leaves the game's own crest here
     for(let i=0;i<TED.MAXP;i++){const o=TED.PSTART+i*TED.PLEN;const pid=TED.readNum(d,o,4);if(!pid)continue;const rec=d.subarray(o,o+TED.PLEN);
-      recs.push({pid,name:TED.readStr(rec,54,61),pos:TED.POS[TED.get(rec,TED.F.registeredPosition)]||''})}}catch(e){}
-  const v=Object.assign({recs,ownCrest},f);PC.files.set(f.ref,v);PCV++;return v}
+      recs.push({pid,name:TED.readStr(rec,54,61),pos:TED.POS[TED.get(rec,TED.F.registeredPosition)]||''})}}catch(e){failed=true;GF_READ_FAILS++}
+  const v=Object.assign({recs,ownCrest,failed},f);// failed: the file did not load, so its players are unknown, not absent (pcAllRead)
+ PC.files.set(f.ref,v);PCV++;return v}
 /* ----- Teams whose name the game fixes (rule book "A licensed team keeps the game's name", PS5 tests of 2026-11-22) -----
    A licensed team shows the game's own name whatever its team file says: Brøndby kept its name with a new name and a crest of
    its own in the file, and Brescia's code still shows Brescia although the option file calls it COMO 1907. An unlicensed team
@@ -489,6 +496,8 @@ function teamDelBtn(t,act='delTeam',cls='danger',label='Delete team'){if(!t)retu
   if(teamFixed(t)){const pn=pesTeamName(t.gameId);return `<span class="tag t-upd" title="${esc(`The game always has this team${pn&&norm(pn)!==norm(t.name)?' ('+pn+')':''} under its own name: deleting it here would only leave its file out of the export. Change its players instead.`)}">can't be deleted</span>`}
   return `<button class="${cls}" data-act="${act}" data-id="${t.id}">${label}</button>`}
 const pcReady=()=>PC.all&&pcFileList().every(f=>PC.files.has(f.ref));
+// every game file was really read: while one failed to load, nobody is given an ID (the list of what the game has is incomplete)
+const pcAllRead=()=>pcReady()&&![...PC.files.values()].some(v=>v.failed);
 function pcLoadAll(){if(PC.run)return PC.run;if(pcReady())return Promise.resolve();let did=false;
   PC.run=(async()=>{try{if(S.settings.baseline&&!S.snapData[S.settings.baseline]){await loadSnap(S.settings.baseline);did=true}}catch(e){}
     try{if(S.settings.ofPkg&&!OF_RD.r){await ofRead();did=true}}catch(e){}// every option-file team file counts (pcFileList)

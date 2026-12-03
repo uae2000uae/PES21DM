@@ -452,10 +452,14 @@ Any new command that gives player IDs or frees them goes through the same check 
         one club with 8 players whose records another club's players had been given.
       - Players no game file has are left out of their team's file and named in the notes (31 teams on that project).
       - A team file the option file has broken is written again (the 4 national teams).
-      - **The automatic *free IDs* step gives a different result from one start of the studio to the next** on that
-        project (15, 31 and 150 players given IDs on three starts from the same backup; 36 team files differ between two
-        settled runs). Found 3 December, not fixed. Until it is, do not build on it and do not treat two exports of the
-        same project as comparable.
+      - **The automatic *free IDs* step is switched off** (`AUTO_FREE_IDS` false in app-boot.js, 3 December 2026). On that
+        project it gave IDs to 15, 31, 150, 180 and 382 players on five starts from the same backup, some of them players who
+        already had a record. It acts on the squad check (`noFileScan`), and the squad check listed 199, 394 and 818 players
+        as "no game file has him" on three starts. Two causes are closed: a team file that failed to load is no longer read
+        as "no record" (`GF_READ_FAILS`, `NOFILE_FAIL`, `pcAllRead`), and a player the studio already gave a record is never
+        given another. A third cause is not found: the lists still differed with no failed read. Do not switch it on again
+        until the squad check gives the same answer on repeated starts. *Allocate free IDs* in the health check still works
+        when pressed. This sets aside "a new player takes a free ID by himself" (30 November) until then.
     - **A competition slot is fixed by its own row** (2026-11-25): the World Cup's, and any competition whose *Which
       teams* is ✕ (`codeFixedWhy`). Whether a competition can be deleted is still `compLockWhy` (it holds one of the game's
       fixed teams).

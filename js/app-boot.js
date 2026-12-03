@@ -699,11 +699,34 @@ ACT.pcGive=el=>{const x=pcFind(el.dataset.id);const s=x&&pcPlan().get(x.p.id);if
    A player who has an ID is never given another player's. Never a made-up ID. */
 let AF={run:false,t:0};
 function autoFreeIdsSoon(){clearTimeout(AF.t);AF.t=setTimeout(autoFreeIds,1500)}
-async function autoFreeIds(){if(AF.run||!S.settings.ofPkg||S.ui.ai.running)return;
+// SWITCHED OFF (2026-12-03). On the real project the squad check (noFileScan) gave a different answer from one start of the
+// studio to the next (199, 394 and 818 players listed as "no game file has him" from the same backup), and this step gave IDs
+// to whoever was listed: 15, 31, 150, 180 and 382 players on five starts, some of them players who already had a record.
+// Two causes are closed below (a file that failed to load was read as "no record"; a player already given a record was given
+// another). A third is not found: the lists still differed with no failed read. Until the squad check gives the same answer
+// every time, nothing is given automatically. Health check -> Allocate free IDs still does it when the user presses it.
+const AUTO_FREE_IDS=false;
+async function autoFreeIds(){if(!AUTO_FREE_IDS)return;if(AF.run||!S.settings.ofPkg||S.ui.ai.running)return;
   if(!teamsArr().some(t=>!t.sameAs&&!t.noCode&&!t.parked&&(t.players||[]).some(p=>!(p.ted&&+p.ted.pid)||notGamePid(p.ted.pid))))return;// notGamePid: an ID only an imported package has (test 36)
-  AF.run=true;try{if(!pcReady())await pcLoadAll();for(let i=0;i<5&&noFileFind().scan;i++)await noFileScan(true);
-    const P=pcPlan();const need=pcNeedy().filter(x=>!pcHasId(x.p)&&P.has(x.p.id));if(!need.length)return;
-    let k=0;histLabel(need.length+' new player'+(need.length===1?'':'s')+' given free IDs the game has','Edit',()=>{k=pcGiveMany(need.map(x=>x.t.id+'|'+x.p.id))});
+  AF.run=true;try{if(!pcReady())await pcLoadAll();
+    if(!pcAllRead()){console.warn('free IDs: a game file did not load, so no ID is given this time');return}
+    // THE SAME RESULT EVERY TIME (2026-12-03: three starts from one backup gave IDs to 15, 31 and 150 players, and two settled runs
+    // differed in 36 team files). The step used to act on whatever the squad check had read so far, a few squads at a time, and
+    // which free ID a player takes depends on who else is asking. Now it waits until every squad is checked and nothing has
+    // moved for a moment, then works out one plan for everyone who needs an ID, in a fixed order (team code, then squad order),
+    // and gives them all at once. If the project is still moving it does nothing and tries again later.
+    const checked=async()=>{for(let i=0;i<40&&noFileFind().scan;i++)await noFileScan(true);return !noFileFind().scan};
+    const sig=()=>dataKey()+'|'+pcNeedy().map(x=>x.p.id).join(',');
+    if(!await checked()){autoFreeIdsSoon();return}
+    const s0=sig();await new Promise(r=>setTimeout(r,1200));
+    if(!await checked()||sig()!==s0){autoFreeIdsSoon();return}
+    const ord=new Map();teamsArr().forEach(t=>(t.players||[]).forEach((p,i)=>ord.set(p.id,i)));
+    const all=pcNeedy().sort((a,b)=>(+a.t.gameId||0)-(+b.t.gameId||0)||String(a.t.id).localeCompare(String(b.t.id))||ord.get(a.p.id)-ord.get(b.p.id));
+    // a player the studio already gave a record the game holds keeps it: he is never given a second one (the record still carries
+    // its old owner's name until the next export, so pcHasId alone would say he has none)
+    const G=pcGame(),given=p=>!!(p.codeSet&&p.ted&&+p.ted.pid&&G.has(+p.ted.pid));
+    const P=pcPlanMake(all,false);const need=all.filter(x=>!pcHasId(x.p)&&!given(x.p)&&P.has(x.p.id));if(!need.length)return;
+    let k=0;histLabel(need.length+' new player'+(need.length===1?'':'s')+' given free IDs the game has','Edit',()=>{need.forEach(x=>{pcGive(x.t,x.p,P.get(x.p.id));k++});pcFlush()});
     PCV++;const left=pcNeedy().filter(x=>!pcHasId(x.p)).length;
     if(k)toast(k+' new player'+(k===1?'':'s')+' took free IDs the game has (in the game after the next export and import)'+(left?'; '+left+' still need one (Health check → Game IDs)':''),'ok');rerender()}
   catch(e){console.warn('free IDs',e)}finally{AF.run=false}}

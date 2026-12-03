@@ -618,8 +618,9 @@ files."
   project still holds such a name or crest.
 - Not moved yet: the export still works out which game record a player is written from (`teamPlayersFor`), leaves out
   players no game file has, and writes a broken option-file team file again. See the rule book, "Still done by the export".
-- Known fault: the automatic free-ID step (`autoFreeIds`) is not repeatable from one start to the next on a project with
-  many players waiting for an ID.
+- The automatic free-ID step (`autoFreeIds`) is switched off (`AUTO_FREE_IDS`): the squad check it acts on is not
+  repeatable from one start to the next on a project with many players waiting for an ID. A failed file read is no longer
+  taken for "no record", and a player already given a record is never given another.
 
 ## Fixes made against these rules (18 November 2026)
 
