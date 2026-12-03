@@ -600,7 +600,7 @@ ACT.hcBulk=async el=>{const items=(S.ui.hcGroups||{})[el.dataset.hk]||[];const l
 const DP_CLAUDE_BATCH=15;
 const dpClubs=a=>a.filter(x=>!isNationalTeam(x.t));
 const dpGroups=()=>findDuplicatePlayers().filter(a=>dpClubs(a).length>1);
-const dpGid=a=>a.map(x=>validGameId(x.p.gameId)?+x.p.gameId:x.p.ted&&validGameId(x.p.ted.pid)?+x.p.ted.pid:0).find(Boolean)||0;
+const dpGid=a=>a.map(x=>+x.p.efPid?+x.p.efPid:validGameId(x.p.gameId)?+x.p.gameId:x.p.ted&&validGameId(x.p.ted.pid)?+x.p.ted.pid:0).find(Boolean)||0;
 const dpKey=a=>norm(a[0].p.name)+'|'+(dpGid(a)||a[0].p.age||'');
 const DP_ANS=answerStore('pes21.dpFind2.','dpCache');function dpStore(season){return DP_ANS.get(season)}function dpSave(season){DP_ANS.save(season)}
 const dpNow=season=>String(season||S.settings.season)>=currentSeason();
@@ -757,13 +757,14 @@ async function runPlTeam(j,signal){const season=j.season||S.settings.season,st=p
   if(!items.length){aiLog('  Nothing left to look up');return}
   const platforms=dpNow(season)&&efAvailable(),got=new Set(),hint=new Map(),down=[];
   const put=(x,club,id,kind,src,note)=>{const T=dpSystemClub(club,id,kind);st[x.p.id]={club,teamId:T?T.id:'',src,note,at:Date.now()};got.add(x.p.id)};
-  const gids=platforms?[...new Set(items.map(x=>validGameId(x.p.gameId)?+x.p.gameId:0).filter(Boolean))]:[];
+  const efOf=p=>+p.efPid||(validGameId(p.gameId)?+p.gameId:0);// eFootball's number for him when an update kept it, else his game ID (checked by name)
+  const gids=platforms?[...new Set(items.map(x=>efOf(x.p)).filter(Boolean))]:[];
   progSetTotal(Math.ceil(gids.length/40)+(platforms?1:0)+Math.ceil(items.length/DP_CLAUDE_BATCH));
   if(platforms){
     // 1. eFootball, by his ID (only when the name there is his: an option file's own IDs mean nothing to eFootball)
     if(gids.length){let idx=null;try{idx=await efIndex(signal)}catch(e){if(e.name==='AbortError')throw e}
       const ef=await efPlayersByIds(gids,signal,{soft:true,down,step:progStep});if(signal.aborted)return;
-      items.forEach(x=>{const r=ef.get(+x.p.gameId);if(!r||!+r.team||(r.name&&!samePerson(r.name,x.p.name)))return;const nm=efTeamName(idx,r.team);if(nm)put(x,nm,r.team,'ef','eFootball','eFootball lists him at '+nm)})}
+      items.forEach(x=>{const r=ef.get(efOf(x.p));if(!r||!+r.team||(r.name&&!samePerson(r.name,x.p.name)))return;const nm=efTeamName(idx,r.team);if(nm)put(x,nm,r.team,'ef','eFootball','eFootball lists him at '+nm)})}
     // 2. Transfermarkt, every name in one request: one club left after age (and nationality, when it narrows) decides
     const rest=items.filter(x=>!got.has(x.p.id));
     if(rest.length){aiLog('Transfermarkt: '+rest.length+' players…');

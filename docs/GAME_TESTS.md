@@ -819,3 +819,48 @@ files the studio rebuilt with only their filled places listed and byte 14816 at 
 for byte (PAKHTAKOR, AL SADD) came in; their own files list all 40 places with 1. So TED.build keeps the starting file's
 layout and byte 14816, and with the option file's own file for the code as the starting file that is the code's own.
 
+
+## 45. Can two team files use the same stadium number?
+
+**Why it matters:** a picture named in an empty stadium slot switches the slot off the default by setting the stadium number
+(bytes 92-93) from 65535 to 0. In the option file, the 48 team files that name a stadium picture use the numbers 0 to 47, all
+but one of them different, and LEICESTER already has 0. On 3 December 2026, AL AHLI SAUDI (66885) was the only file of the AFC
+Champions League export that the game refused, and the only one with a stadium picture (S0000.png, number 0). The others
+also had their crest number set to 0, which the option file repeats freely, so it is not the cause.
+
+**Steps:** `D:\PES21-local-test\final-exports\game-tests-2026-12-03-stadium`. Import one at a time:
+S1 = the exported file with no stadium (number 65535, no picture); S2 = the same file with stadium number 48 (unused) and
+S0000.png.
+
+| Seen | What it means for the app |
+|---|---|
+| S1 and S2 come in | a team file needs a stadium number that no other file uses: give each new stadium picture the next free number |
+| S1 comes in, S2 refused | stadium pictures are the problem in another way (image, or number limit): look further |
+| both refused | the stadium is not the cause |
+
+**Result:** 3 December 2026, PS5: S1 and S2 both refused. The stadium is not the cause; question 46 looks further.
+
+## 46. What in AL AHLI SAUDI's rebuilt file does the game refuse?
+
+**Why it matters:** in the AFC Champions League export of 3 December 2026, every rebuilt club imported except AL AHLI SAUDI
+(66885), also with its stadium taken out (question 45). Its file lists 36 players: 20 from the option file's squad and 16 new
+ones, some of them on IDs that other teams' files use (COMO 1907, CHIANGRAI UNITED, AL HILAL).
+
+**Steps:** `D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli`. Import one at a time (all without the stadium):
+Q1 = the export with only the 20 option-file players; Q2 = those 20 and the first 8 new players (Rayan Hamed, Édouard Mendy,
+Merih Demiral, Osamah Al Daghmah, Eduard Spertsyan, Ibrahima Diaby, Galeno, Feras Al Brikan); Q3 = the 20 and the other 8
+(Meshal Al Mutairi, Abdullah Radif, Salem Abdullah, Saeed Baattia, Naif Masoud, Wael Al Johani, Ziyad Mallah, Francisco
+Trincão); Q4 = the option file's own file with the export's name, pictures and kits and its own squad.
+
+| Seen | What it means for the app |
+|---|---|
+| Q1 and Q4 in, Q2 or Q3 refused | a player in the refused group is the cause: split that group again |
+| Q1 refused | the old players' records as the studio writes them, or the team part: compare with Q4 |
+| Q4 refused | the team part (name, pictures, kits), not the squad |
+
+**Result:** 3 December 2026, PS5: Q1, Q2 and Q4 imported, Q3 refused. The team part and the old players are fine; a player of
+the second group is the cause. All eight of its IDs are held by no team file of the option file (two of Q2's are not either,
+and Q2 came in). Next: R1-R8 in `D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli-2`, the 20 old players
+and one of the eight each (R1 Meshal Al Mutairi 398925, R2 Abdullah Radif 1073877558, R3 Salem Abdullah 1073871549, R4 Saeed
+Baattia 1073877577, R5 Naif Masoud 1073871525, R6 Wael Al Johani 1073864253, R7 Ziyad Mallah 391871, R8 Francisco Trincão
+64906, whose own game ID in the option file is 126673). R results: (not tested yet)

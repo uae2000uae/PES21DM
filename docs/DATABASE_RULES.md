@@ -190,6 +190,7 @@ erDiagram
   PLAYER {
     string id PK "studio id"
     int gameId "1 to 4294967295; edit 0x40080000+"
+    int efPid "eFootball player ID, only for finding him there; never written to gameId"
     string name "60 bytes"
     string shirtName "16 letters"
     int number "1 to 99, once per squad"

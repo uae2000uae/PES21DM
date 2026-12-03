@@ -607,7 +607,7 @@ const pcRealId=v=>+v>0&&!(+v>=EDIT_LO&&+v<=EDIT_HI);
 // not a game ID, so he is a player with no game ID and takes a free one.
 // The player under that ID must be him: eFootball's numbers and the option file's can meet by chance (Callum Styles' eFootball
 // ID is M. BROWNE's in the 2026-27 file).
-const pcOwnRec=p=>{const G=pcGame();for(const v of [p.ted&&p.ted.pid,p.gameId]){const g=pcRealId(v)&&G.get(+v);if(g&&samePerson(g.name,p.name))return g}return null};
+const pcOwnRec=p=>{const G=pcGame();for(const v of [p.ted&&p.ted.pid,p.gameId,p.efPid]){const g=pcRealId(v)&&G.get(+v);if(g&&samePerson(g.name,p.name))return g}return null};
 const pcHasId=p=>!!pcOwnRec(p);
 const pcMay=(p,s)=>!!s&&(!pcHasId(p)||s.why==='own'||s.why==='club');
 const pcWhy=s=>s.why==='own'?'Use his own team-file entry':s.why==='club'?'Use his team\'s entry':'Take over '+s.g.name;

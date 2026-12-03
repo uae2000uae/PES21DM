@@ -85,11 +85,11 @@ function efPlayer(d,national){const pos=POS[d.position]||'CMF';const attrs={};Ob
   return normPlayer(Object.assign(newPlayer({name:d.name,pos}),{name:d.name||'',number:num||'',age:d.age||'',nat:d.nat_name||'',height:d.height||'',weight:d.weight||'',foot:d.foot===1?'L':'R',
     style:STYLES.includes(st)?st:'None',wfUsage:(+d.weak_foot_usage||0)+1,wfAcc:(+d.weak_foot_acc||0)+1,form:({0:3,1:5,2:7})[d.form]||4,injury:(+d.injury_resistance||0)+1,
     skills:Object.entries(EF_SKILL).filter(([k])=>d['s_'+k]).map(([,n])=>n),comStyles:Object.entries(EF_COM).filter(([k])=>d[k]).map(([,n])=>n),playables,attrs,
-    src:'efootball',gameId:d.id,countryId:d.country||''}))}
+    src:'efootball',efPid:+d.id||'',countryId:d.country||''}))}
 // is the eFootball record at a player's game ID his? Only by name: the option file's IDs and the free IDs given in the studio are
 // not eFootball's, so the number can be another man's there (Callum Styles' eFootball ID is M. BROWNE's in the 2026-27 file)
 const efNameHis=(efName,name)=>!!efName&&!!name&&(samePlayer(efName,name)||samePerson(efName,name));
-// update an existing studio player from his eFootball record, keeping his studio ID, team-file link and shirt name
+// update an existing studio player from his eFootball record, keeping his studio ID, game ID, team-file link and shirt name
 function efMerge(p,d,national){const f=efPlayer(d,national);return normPlayer(Object.assign(clone(p),f,{id:p.id,ted:p.ted,shirtName:p.shirtName||f.shirtName,number:f.number||p.number}))}
 // the whole squad of one team, as an incoming team for Process and Review
 async function efDraftTeam(base,signal){
@@ -100,7 +100,7 @@ async function efDraftTeam(base,signal){
   const seenIds=new Set();
   for(const r of d.players){if(r.error||!validGameId(r.id)||seenIds.has(+r.id))continue;seenIds.add(+r.id);
     // by ID only when the name there is his, when the ID was given in the studio (a free ID: another man's number in eFootball)
-    const ex=old.find(p=>!used.has(p.id)&&+p.gameId===+r.id&&(!p.codeSet||efNameHis(r.name,p.name)))||old.find(p=>!used.has(p.id)&&(!+p.gameId||isEditId(p.gameId)||p.codeSet)&&samePlayer(p.name,r.name));
+    const ex=old.find(p=>!used.has(p.id)&&+p.efPid===+r.id)||old.find(p=>!used.has(p.id)&&+p.gameId===+r.id&&(!p.codeSet||efNameHis(r.name,p.name)))||old.find(p=>!used.has(p.id)&&(!+p.gameId||isEditId(p.gameId)||p.codeSet)&&samePlayer(p.name,r.name));
     if(ex){used.add(ex.id);const q=efMerge(ex,r,nat);if(ex.codeSet&&+ex.gameId&&+ex.gameId!==+r.id)q.gameId=ex.gameId;out.push(q)}else out.push(efPlayer(r,nat))}
   const bad=d.players.filter(r=>r.error).length;if(bad)aiLog('  '+bad+' player page'+(bad>1?'s':'')+' could not be read');
   inc.players=out;aiLog('  '+out.length+' players ('+(out.length-used.size)+' new, '+used.size+' updated'+(old.length>used.size?', '+(old.length-used.size)+' left the team':'')+')');return inc}
@@ -241,7 +241,7 @@ function playerGaps(p){const g=[];if(!p.age)g.push('age');if(!p.height)g.push('h
         add('warn','Game IDs',head+'. '+[K.own.length&&'The team-file entry is his own, so the ID shown is the wrong one: '+nm(K.own),K.given.length&&'The team-file entry is the free ID he was allocated, so the ID shown is the wrong one: '+over(K.given),K.id.length&&'The game has him under the ID shown, not under the team-file entry: '+nm(K.id),K.none.length&&'Neither is his: '+nm(K.none)].filter(Boolean).join('. '),
           [fl&&{a:'mislinkFile',id:t.id,label:n(fl,'Use the team-file ID','Use the team-file IDs')},K.id.length&&{a:'unlinkTed',id:t.id,label:n(K.id.length,'Use the game ID','Use the game IDs')},K.none.length&&{a:'mislinkNew',id:t.id,label:n(K.none.length,'Allocate a free ID','Allocate free IDs')},{a:'openTeam',id:t.id,label:'Open'}])}}
     const noId=ps.filter(p=>!+p.gameId&&!(p.ted&&+p.ted.pid)).length;
-    if(inGame&&noId)add('info','Game IDs',`${t.name}: ${noId} player${noId>1?'s have':' has'} no game ID; team files leave ${noId>1?'them':'him'} out until ${noId>1?'they have':'he has'} one`,[{a:'efIds',id:t.id,label:'Live update'},{a:'openTeam',id:t.id,label:'Open'}]);
+    if(inGame&&noId)add('info','Game IDs',`${t.name}: ${noId} player${noId>1?'s have':' has'} no game ID; team files leave ${noId>1?'them':'him'} out until ${noId>1?'they have':'he has'} one`,[{a:'pcAllocAll',id:t.id,label:'Allocate free IDs'},{a:'openTeam',id:t.id,label:'Open'}]);
   });
   byGid.forEach((ts,g)=>{if(ts.length>1)add('err','Game IDs',`${ts.map(t=>t.name).join(' and ')} share in-game team ID ${g}; their team files would overwrite the same game team`,ts.map(t=>({a:'openTeamInfo',id:t.id,label:'Open '+(t.short||t.name)})))});
   const rank={err:0,warn:1,info:2};return iss.map((x,i)=>[x,i]).sort((a,b)=>rank[a[0].sev]-rank[b[0].sev]||a[1]-b[1]).map(x=>x[0])}}

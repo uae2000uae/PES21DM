@@ -289,6 +289,10 @@ function normPlayer(p){
   const pl={};Object.entries(p.playables||{}).forEach(([k,v])=>{if(POS.includes(k)&&k!==p.pos&&['A','B','C'].includes(v))pl[k]=v});p.playables=pl;
   if(!p.shirtName&&p.name)p.shirtName=p.name.split(' ').slice(-1)[0].toUpperCase();
   p.ovrOverride=p.ovrOverride===''||p.ovrOverride==null?'':clamp(Math.round(+p.ovrOverride)||60,40,99);
+  // RULE (the user, 2026-12-03): an update never changes a player's ID. eFootball's own number for him is kept apart (efPid),
+  // only to find him there. A player an earlier Live update gave eFootball's number (it wrote it over gameId) gets his own back:
+  // his team-file entry's ID, else none (he takes a free ID the game has).
+  if(p.src==='efootball'&&!p.efPid&&+p.gameId){const own=p.ted&&+p.ted.pid;if(own){if(+p.gameId!==own){p.efPid=+p.gameId;p.gameId=own}}else if(!p.codeSet){p.efPid=+p.gameId;p.gameId=''}}
   return p;
 }
 function ovr(p){if(!p)return 0;if(p.ovrOverride!==''&&p.ovrOverride!=null)return +p.ovrOverride;const w=W[p.pos]||W.CMF;let s=0,n=0;for(const k in w){s+=w[k]*(+p.attrs[k]||0);n+=w[k]}return Math.round(s/n)}

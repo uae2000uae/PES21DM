@@ -67,7 +67,7 @@ async function dataPlayers(ids,signal,opts={}){const found=ids.map(findPlayer).f
   // looked up by name in his team's squad instead, and keeps his own game ID.
   try{const byId=new Map(),byTeam={};const later=(tid,p,keep)=>(byTeam[tid]=byTeam[tid]||[]).push({p,keep});let k=0,other=0;
     const take=(w,r)=>{const p=cur(w.tid,w.pid);if(!p)return;const q=efMerge(p,r,isNationalTeam(inc[w.tid]));if(w.keep)q.gameId=p.gameId;if(put(w.tid,w.pid,q)){k++;changed.add(w.pid)}};
-    for(const {p,t} of found){if(+p.gameId&&!isEditId(p.gameId)){const a=byId.get(+p.gameId)||byId.set(+p.gameId,[]).get(+p.gameId);a.push({pid:p.id,tid:t.id})}else later(t.id,p,false)}
+    for(const {p,t} of found){const g=+p.efPid||(+p.gameId&&!isEditId(p.gameId)?+p.gameId:0);if(g){const a=byId.get(g)||byId.set(g,[]).get(g);a.push({pid:p.id,tid:t.id})}else later(t.id,p,false)}
     if(byId.size){const ef=await efPlayersByIds([...byId.keys()],signal);
       byId.forEach((ws,id)=>{const r=ef.get(id);ws.forEach(w=>{const p=cur(w.tid,w.pid);if(!p)return;
         if(r&&efNameHis(r.name,p.name))take(w,r);else{if(r)other++;later(w.tid,p,true)}})});

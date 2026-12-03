@@ -940,6 +940,16 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     looked up by name in his team's eFootball squad, and he keeps his own game ID. A team's squad pull (`efDraftTeam`)
     does the same for a player whose ID was given in the studio (`codeSet`). The club look-up for *Same player in two
     clubs* reads the record by ID only under the same name check. Never rename a player from a record found by number alone.
+  - **An update never changes a player's ID; eFootball's number is kept apart** (2026-12-03, the user: "make sure it does
+    not change the player ID. the system can keep it if it uses this to ease the search, if not, remove it"). eFootball's
+    player IDs are not PES 2021's (FRANCISCO TRINCÃO is 126673 in the option file, 64906 in eFootball). A Live update or
+    squad pull writes eFootball's number to `efPid`, never to `gameId`: `efPlayer` sets only `efPid`, `efMerge` keeps the
+    player's own `gameId` and team-file link. `efPid` is used only to find him again in eFootball (`efDraftTeam`,
+    `dataPlayers`, the team look-ups `dpGid`) and, under the name check, to recognise his own entry in a game file
+    (`pcOwnRec`). A new player from eFootball has no game ID until he is given a free one. A player an earlier update had
+    given eFootball's number gets his own back when the project loads (`normPlayer`: his team-file entry's ID, else none).
+    The health check's "no game ID" row offers *Allocate free IDs*, not a Live update. The one exception is *Repair the
+    squad* (`sqLookUp`), where the ID is the team file's own and eFootball is only asked who he is.
   - **The studio's placeholder ID is not an ID** (2026-11-21). A created player's made-up ID (`newPid`, 0x40080000–0x400EFFFF)
     counts as no game ID everywhere the two groups are told apart (`pcRealId`, `pcHasId`): such a player is listed under
     *Players with no game ID* and takes a free ID like any other. *Why:* three players taken off a shared game ID carried
