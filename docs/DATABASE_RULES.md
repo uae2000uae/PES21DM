@@ -640,6 +640,14 @@ files."
 9. **Game limits are enforced before writing:** 40 players at most, numbers 1–99 once each, ratings 40–99,
    names 60 bytes, shirt names 16 letters, short names 3 capitals, image sizes per kind.
 
+### A file that was not changed stays exactly as it is (3 December 2026)
+
+The user: "files that were not changed must stay as is in both exports. make this a rule." Both exports (Export Option File
+and Partial Export, `ofPlan`) copy an unchanged team file, competition file or picture byte for byte from the option file by
+reference. A club counts as unchanged when its data is its file's (`ofUntouched`), also when an update only filled in a stadium
+name the file leaves blank; it is copied as it is even when the option file's own squad is broken, lists players on IDs only it
+has, or its kits have no pictures (no kit is drawn for it). Only what the project changed is written again.
+
 ## 7. Deleting
 
 1. **Deleting a record removes every link to it.** Deleting a team removes it from every `c.teams` list and deletes

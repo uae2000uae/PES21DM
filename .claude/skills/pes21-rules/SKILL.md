@@ -670,6 +670,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     league, team file, source IDs, kit codes, pictures (no longer deleted), and the players' IDs and records (a player both
     squads have keeps his; the others take the code's free records). Identical info compares exactly the copied parts.
     *Where:* `SIM_COPY`, `SIM_KITKEEP`, `simKit`, `simSame`, `ACT.simCopy`.
+  - **RULE: a file that was not changed stays exactly as it is, in both exports** (2026-12-03, the user: "files that were not
+    changed must stay as is in both exports. make this a rule."). Export Option File and Partial Export (one engine, `ofPlan`)
+    copy every team file, competition file and picture the project has not changed byte for byte from the option file: never
+    rebuilt, renamed inside, re-laid out or "repaired". Only what was changed is written again.
   - **An untouched club goes out exactly as the option file has it** (2026-12-03, the user: "the system has to export the
     untouched files exactly as they were ... Keep files as they were"). A club of the option file whose data is its file's is
     copied byte for byte, also when an update only filled in a stadium name the file leaves blank (twelve AFC Champions League
