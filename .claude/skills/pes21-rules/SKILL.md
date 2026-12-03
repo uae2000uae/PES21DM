@@ -679,6 +679,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     WAHDA, SHABAB AL AHLI DUBAI and SHARJAH were clubs of their own holding their AFC Champions League club's file), and at
     every export a file whose manager belongs to another code a club still holds gets the manager of the option file's file
     for its own code, else a free one (`coachFixFor`).
+    And in general (2026-12-03, evening: the four clubs, their AFC club's file already moved to the new code, kept that club's
+    tactics, kit settings and team bytes, and still did not show): **every club's file goes out from the option file's own file
+    for its code whenever the file it holds is not that one** (imported, taken over from another club, or moved), with the
+    club's name, players and pictures written in. Only an option-file club on its own code keeps its own file.
+    *Where:* `teamFileNotCodes`, `teamFileInfo`.
   - **A competition the studio makes is the option file's own file for its slot, with only the name and logo changed**
     (2026-12-03, the user, after comparing ADNOC Pro League and UAE President's Cup with MLS and MLS Cup: "yes, find where
     else this is needed. applying a code from free codes in game codes is one of them"). Both had been copies of the built-in
