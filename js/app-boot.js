@@ -317,7 +317,22 @@ const codePreset=(kind,id)=>{const P=placeOf();return (kind==='team'?P.T:P.C).ha
 // every preset code no file holds: those freed on this page (with the image names the game has there) and those never used
 // A team code PES fixes (codeFixedWhy) is never a free code, held or not: the game keeps its own team there, so it is not
 // listed, counted or offered as free anywhere (the user, 2026-11-28).
-function codeFreeAll(kind){const av=new Map(codeAvail(kind).map(e=>[e.id,e]));const out=[];const fx=id=>kind==='team'&&nameFixed(id)===2;
+/* ----- Codes not in the user's game (the user, 2026-12-03: "add it") -----
+   The game's team list the studio uses (pesmaster) and the option file can name a team code the user's game does not have: on
+   3 December 2026, 2496 and 2497 (NEW YORK RED BULLS and TORONTO in the option file) did not exist in the user's PES 2021 at
+   all, so every file on them was refused ("doesn't exist") and SHABAB AL AHLI DUBAI and SHARJAH never came in. A code marked
+   on Game codes → Teams ("Not in my game") is never offered as a free code, is no place in the game (placeSets: the export and
+   the health check treat a team holding it as not in the game), and the mark can be taken off again. */
+const notInGame=id=>!!(((S.settings.notInGame||{}).team||{})[+id]);
+ACT.codeNIG=el=>{const id=+el.dataset.code;if(!id)return;const N=S.settings.notInGame||(S.settings.notInGame={team:{}});N.team=N.team||{};
+  if(N.team[id])delete N.team[id];else N.team[id]=Date.now();saveSettings();
+  const h=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId===id).map(t=>t.name);
+  toast(N.team[id]?'Code '+id+' is marked as not in your game: it is never offered as a free code'+(h.length?'; '+h.join(', ')+' hold'+(h.length===1?'s':'')+' it and need'+(h.length===1?'s':'')+' another code (Health check)':''):'Code '+id+' is in your game again','ok');rerender()};
+// once, for a project built from the option file that names those two codes: the user found on 3 December that the game has neither
+{let done=false;const seed=()=>{if(done||!S.settings||!S.settings.ofPkg||S.settings.notInGame!==undefined)return;let B;try{B=codeOptBase()}catch(e){return}
+  if(!B||!B.T||!B.T.size)return;done=true;if(/TORONTO/i.test(B.T.get(2497)||'')&&/RED BULLS/i.test(B.T.get(2496)||'')){S.settings.notInGame={team:{2496:Date.now(),2497:Date.now()}};saveSettings()}};
+  setTimeout(function w(){seed();if(!done)setTimeout(w,5000)},6000)}
+function codeFreeAll(kind){const av=new Map(codeAvail(kind).filter(e=>!(kind==='team'&&notInGame(e.id))).map(e=>[e.id,e]));const out=[];const fx=id=>kind==='team'&&(nameFixed(id)===2||notInGame(id));
   codeRows(kind).forEach(r=>{if(r.none||r.held.length||!codePreset(kind,r.id)||fx(r.id))return;out.push(Object.assign({pes:kind==='team'?r.pes:'',opt:r.opt,league:r.league},av.get(r.id)||{id:r.id,from:'',names:null,unused:true}))});
   av.forEach((e,id)=>{if(!fx(id)&&!out.some(x=>x.id===id))out.push(e)});return out.sort((a,b)=>a.id-b.id)}
 const codeNo=(kind,id)=>kind==='comp'?'slot '+(slotOf(id)||id):'code '+id;
@@ -432,7 +447,7 @@ function codeKindHTML(tab,q){if(S.settings.ofPkg&&!pcReady())pcLoadAll();// whic
        <td class="small muted">${tab==='team'?esc(compName(x.compId)||'—'):compKindLabel(x)}</td>
        <td class="small">${x.parked?'kept out of the game':+x.gameId?'code '+x.gameId+' is not one the game has':x.noCode?'lost its code':'no code yet'}</td>
        <td><select class="code-sel" data-cur="" aria-label="A code for ${esc(x.name)}" ${fo.n?'':'disabled'}>${fo.html}</select>${fo.key?`<div class="small muted">${fo.n?'Only the codes of '+esc(csLeagueName(fo.key))+' are offered: the league a team plays in is its code':'Every code of this league is held: free one by giving its team another league or code, or file this team under another league'}</div>`:''}${fo.sg?`<div class="small muted">Suggested and selected: ${esc(fo.sg.e.id)}, ${esc(fo.sg.note)}</div>`:''}</td>${codeApplyTd('codeFileApply',`data-kind="${tab}" data-x="${x.id}"`,!!fo.sg)}</tr>`}),`Every ${noun} has a code.`)+codeMoreHTML(shown.length,lim)}
-  const rows=codeRows(tab).filter(r=>!r.none&&codePreset(tab,r.id));const avail=new Map(codeAvail(tab).map(e=>[e.id,e]));
+  const rows=codeRows(tab).filter(r=>!r.none&&(codePreset(tab,r.id)||tab==='team'&&notInGame(r.id)));/* a code marked not in the game stays listed, to take the mark off */const avail=new Map(codeAvail(tab).map(e=>[e.id,e]));
   // Teams: the competition filter keeps the codes whose club, now or in the option file, plays in that competition
   const fc=tab==='team'?S.comps[(S.ui.codeF||{}).comp]:null;const inC=fc?new Set(compMembers(fc).map(t=>t.id)):null;
   const origAt=new Map();if(fc)Object.values(S.teds||{}).forEach(x=>{if(!x.generated&&+x.tedTeamId&&S.teams[x.id])(origAt.get(+x.tedTeamId)||origAt.set(+x.tedTeamId,[]).get(+x.tedTeamId)).push(x.id)});
@@ -457,7 +472,7 @@ function codeKindHTML(tab,q){if(S.settings.ofPkg&&!pcReady())pcLoadAll();// whic
   return subs+`<div class="row" style="margin-bottom:8px;gap:10px;flex-wrap:wrap">${codeFind(tab,'Find a '+(tab==='comp'?'slot':'code')+' or name')}<select data-ch="codeShow" data-k="${sk}" aria-label="Which ${N}">${opts([['free','Free '+N+' ('+nFree+')'],['fixed','Fixed by PES ('+(nFixed+ownFixed)+')'],...(tab==='team'?[['mismatch','Mismatch ('+nMis+')']]:[]),['all','All '+(tab==='team'?'team codes':'slots'+(own.length?' and leagues':''))+' ('+(rows.length+own.length)+')']],show)}</select>${tab==='team'?codeCompSel():''}
     <span class="small muted">${rows.length} ${N} the game has · ${nFree} free · ${nFixed+ownFixed} fixed by PES${own.length?' · '+own.length+' leagues of the game\'s own, with no slot':''}</span></div>`
    +codeTable(tab==='comp'?['Slot','In Option File','Your Update','']:['Code','In PES','In Option File','Your Update',''],shown.slice(0,lim).map(r=>{const e=avail.get(r.id),fw=fwOf.get(r.id);return `<tr data-code="${r.id}"><td><b>${tab==='comp'?(slotOf(r.id)||'—'):r.id}</b></td>
-      ${tab==='comp'?'':`<td>${codeInPes(tab,r.id,r.pes,r.league)}${fw?' '+FIXED_TAG(fw):''}</td>`}<td>${r.opt?esc(r.opt):'<span class="muted">—</span>'}</td>
+      ${tab==='comp'?'':`<td>${codeInPes(tab,r.id,r.pes,r.league)}${fw?' '+FIXED_TAG(fw):''}${notInGame(r.id)?` <span class="tag t-rem" title="Marked on this page: your game has no team on this code, so it is never offered and no file is written for it">not in my game</span> <button class="sm ghost" data-act="codeNIG" data-code="${r.id}" title="Your game has this code after all">It is in my game</button>`:` <button class="sm ghost" data-act="codeNIG" data-code="${r.id}" title="Your game has no team on this code (a file for it is refused: 'doesn't exist'): never offer it">Not in my game</button>`}</td>`}<td>${r.opt?esc(r.opt):'<span class="muted">—</span>'}</td>
       <td>${fw&&tab==='comp'?`<b>${esc(r.held[0]?r.held[0].name:(r.opt||r.pes||'its team'))}</b> ${FIXED_TAG(fw)}`:`<select class="code-sel" data-kind="${tab}" data-code="${r.id}" data-cur="${r.held[0]?r.held[0].id:''}" aria-label="Who gets ${codeNo(tab,r.id)}">${optsFor(r)}</select>`}${tab==='team'&&fw?`${fxTag(r.pes,r.held[0])}`:''}${r.held.length>1?` <span class="sev err" title="${esc(r.held.map(x=>x.name).join(', '))}">held twice</span>`:''}${r.held[0]&&r.held[0].codeSet?' <span class="tag t-upd" title="Set on this page">set</span>':''}${isFree(r)?' '+FREE_TAG(e?'Freed from '+(e.from||'')+': '+codeNameList(e).length+' image names the game has':'No file holds it'):''}</td>
       ${fw&&tab==='comp'?'<td></td>':codeApplyTd('codeRowApply',`data-kind="${tab}" data-code="${r.id}"`)}</tr>`}).concat(lim>=1e9||shown.length<=lim?ownShown.map(ownTr):[]),(show==='free'?'No free '+N:show==='fixed'?'No '+N+' fixed by PES':show==='mismatch'?'No fixed code is held by a team other than the game\'s own':'No '+N+' match')+(fc?' in this competition':'')+(q?' for this search':'')+(show==='all'?'.':`. Choose "All ${tab==='team'?'team codes':'slots'+(own.length?' and leagues':'')}" to see every one.`))+codeMoreHTML(shown.length,lim)}
 // --- Images ---
@@ -869,8 +884,9 @@ function placeSets(){const T=new Set((PES21_TEAMS||[]).map(x=>+x.id));Object.val
   // competitions: only the codes with a usable slot (the game's slot table), never just any ID a file carries
   const C=new Set(Object.keys(compSlots()).map(Number));
   // the installed option file's codes are in the game, even once their club or competition is deleted in the studio
-  const B=codeOptBase();B.T.forEach((n,i)=>T.add(i));B.C.forEach((n,i)=>{if(slotOf(i))C.add(i)});return{T,C}}
-let _PLACE={k:'',v:null};const placeOf=()=>{codeOptBase();const k=Object.keys(S.teds||{}).length+'|'+compsArr().length+'|'+(PES21_TEAMS?PES21_TEAMS.length:0)+'|'+_OPTB.k;if(_PLACE.k!==k)_PLACE={k,v:placeSets()};return _PLACE.v};
+  const B=codeOptBase();B.T.forEach((n,i)=>T.add(i));B.C.forEach((n,i)=>{if(slotOf(i))C.add(i)});
+  Object.keys(((S.settings.notInGame||{}).team)||{}).forEach(i=>T.delete(+i));return{T,C}}
+let _PLACE={k:'',v:null};const placeOf=()=>{codeOptBase();const k=Object.keys(S.teds||{}).length+'|'+compsArr().length+'|'+(PES21_TEAMS?PES21_TEAMS.length:0)+'|'+_OPTB.k+'|'+Object.keys(((S.settings.notInGame||{}).team)||{}).join(',');if(_PLACE.k!==k)_PLACE={k,v:placeSets()};return _PLACE.v};
 // while the team-code list loads, one redraw when it arrives (not one per team row: that ran into the redraw-loop guard)
 let _placeWait=null;function placeTag(kind,x){if(!x)return'';if(kind==='team'&&!PES21_TEAMS&&!_placeWait){_placeWait=pes21Teams().then(()=>{_placeWait=null;if(/^#(teams|competitions)/.test(location.hash||'#'))rerender()})}
   if(kind==='team'&&x.sameAs)return '<span class="small muted">cup copy: uses its league club\'s code</span>';

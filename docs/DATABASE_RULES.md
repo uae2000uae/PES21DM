@@ -332,6 +332,12 @@ code. Only the code and image names are reused: the old file of a code that chan
 when kept, removed when deleted) and never listed to delete, since the game can't delete a team or competition file; the new
 holder's file has a name of its own (`codeGone` in `ofPlan`; the book keeps the old paths, `files`).
 
+### Codes not in the user's game (3 December 2026)
+
+`settings.notInGame.team` holds team codes the user marked on Game codes → Teams as not in their game (a file on them is
+refused: "doesn't exist"). `codeFreeAll` never offers them and `placeSets` leaves them out, so a team holding one is not in
+the game for the export and the health check. The user's game had neither 2496 nor 2497.
+
 ### A team code belongs to one league, for good
 
 Tested in the game on 22 November 2026, in every league and group: a team is listed in the league its **team code**

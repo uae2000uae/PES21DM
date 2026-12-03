@@ -643,6 +643,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55
     (PIALA INDONESIA's place, slot 44). The export already wrote 55 and slot 44, but the stored file kept 194 and slot 9.
+  - **A team code can be marked "Not in my game"** (2026-12-03, the user: "add it"). The game's team list (pesmaster) and the
+    option file named 2496 and 2497 (NEW YORK RED BULLS and TORONTO), which the user's PES 2021 does not have: every file on
+    them was refused ("doesn't exist"), even the option file's own, so SHABAB AL AHLI DUBAI and SHARJAH never came in, and
+    DC UNITED (2694) and MINNESOTA UNITED (2695) stayed in the league. A marked code is never offered as a free code and is no
+    place in the game (export and health check treat a team on it as not in the game); the mark can be taken off. 2496 and
+    2497 are marked once for a project whose option file has TORONTO and NEW YORK RED BULLS there.
+    *Where:* `notInGame`, `ACT.codeNIG`, `settings.notInGame`, `codeFreeAll`, `placeSets`.
   - **A team file names only pictures the club has; no picture means no name** (2026-12-03, the user: "why does the system add
     a reference to an image that does not exist?"). The studio named M_, S_ and P1-3_ pictures for every file it made, and
     exports kept a stale crest, manager or stadium name from an imported file: 11 such names in the ADNOC Pro League export,
