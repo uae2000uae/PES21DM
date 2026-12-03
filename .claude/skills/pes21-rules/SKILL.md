@@ -654,6 +654,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     random"): drawn from the managers of the option file's team files whose code no team holds now, the same one for the same
     club every time; never one a club in the game has. The template's own (SHARJAH's 102246) is no longer written.
     *Where:* `freeCoachFor`, `TED.build` `coachId` (bytes 84 and 668).
+  - **Similarly named teams → Copy from … writes the team data only; every code stays** (2026-12-03, the user: "only copy the
+    needed parts of the file not everything else. it should update the team data and not the other codes. also the check for
+    identical data tag has to be updated accordingly"). Copied: name, short name, country, stadium name, manager, formation,
+    playstyle, colours, notes, each kit's colours and design (by slot), and the players' details. Kept: game code and place,
+    league, team file, source IDs, kit codes, pictures (no longer deleted), and the players' IDs and records (a player both
+    squads have keeps his; the others take the code's free records). Identical info compares exactly the copied parts.
+    *Where:* `SIM_COPY`, `SIM_KITKEEP`, `simKit`, `simSame`, `ACT.simCopy`.
   - **A team file's squad order table lists only the places that hold a player, and byte 14816 is 0** (2026-12-03, the user's
     six rounds of PS5 tests: the studio's squad of 38 was refused, "doesn't exist or prohibited", with all 40 places listed
     and byte 14816 at 1, and accepted with only the 38 filled places listed and the byte at 0; GAME_TESTS 44). Which of the
