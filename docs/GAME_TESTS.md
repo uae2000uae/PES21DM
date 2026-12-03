@@ -803,7 +803,7 @@ tested, but I don't remember the results."
 
 **Why it matters.** Every team file of the studio's ADNOC Pro League export was refused on 3 December 2026, after the team
 code was written in all six places. The user split the files in six rounds of PS5 tests the same day (folders
-`D:\PES21-local-testinal-exports\game-tests-2026-12-03-teams` to `-teams-6`, each with a RUN SHEET).
+`D:\PES21-local-test\final-exports\game-tests-2026-12-03-teams` to `-teams-6`, each with a RUN SHEET).
 
 **Result:** 3 December 2026, PS5, the user's answers. T1-T4 (the studio's files with one or all of: the code's own manager,
 stadium none, kit records, the unknown team bytes): all refused. U1-U4 (the option file's own MLS file with one part changed:
