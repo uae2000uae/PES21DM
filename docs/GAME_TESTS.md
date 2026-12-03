@@ -348,7 +348,7 @@ user, 2 December 2026; run it with question 42)
 | 2: one fewer, 3: no change | A league can shrink but not grow: ✕ for growing; a new club must take a code of the league. |
 | Neither changes | Number of teams ✕ for these leagues too: the code alone decides. |
 
-**Result:** 3 December 2026, the user's counts (step 1 only): Premier League 20, LaLiga EA SPORTS 20, Bundesliga 20, Sky Bet Championship 24, LaLiga Hypermotion 22, Roshn Saudi League 14, ADNOC Pro League 1. Steps 2 to 4 have no file: the country number did not move a pool team (question 42).
+**Result:** 3 December 2026, the user's counts (step 1 only): Premier League 20, LaLiga EA SPORTS 20, Bundesliga 20, Sky Bet Championship 24, LaLiga Hypermotion 22, Roshn Saudi League 14, ADNOC Pro League 14 (first typed as 1; the user, 3 December: "last one is 14 not 1"). Steps 2 to 4 have no file: the country number did not move a pool team (question 42).
 
 ---
 
