@@ -624,6 +624,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   (`COMP_SLOT`), the built-in files and any other option file's own files (`compSlots`). Team files have no such index: a team
   is found by its code alone. *Why:* 2026-11-19, a new league built on the built-in Premier League file (slot 9) replaced the
   Premier League's logo in the game. *Where:* `CED.SLOT`, `COMP_SLOT`, `compSlots`, `cedSetCode`, `cedProblemD`.
+  - **A team file names its own team code in six places, and a change of code writes all six** (2026-12-03, the user's import
+    of the ADNOC Pro League: every team file, built on the generic template, was refused, "doesn't exist or prohibited", and
+    SHARJAH and other AFC clubs changed instead). All 679 team files of the option file agree: the team block (80), the squad
+    block (756), the tactics block (1040), three team references at 128, 132 and 136 (code × 16384 plus a small number), and
+    each kit record that is set (1668 + 132 × kit, same form). The studio wrote only 80 and 756, so the files still named
+    SHARJAH (71212). *Where:* `tedSetTeamId` (every `TED.build` with `teamId`), `tedTeamIdOff`; the export check's "Team file
+    names another team inside".
   - **A file the studio made is made again when its code changes** (`needsCompFile`, 2026-11-24). ADNOC Pro League's file
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55

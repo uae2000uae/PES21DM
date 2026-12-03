@@ -352,6 +352,21 @@ def check_team(R, p, d, teams, named, codes, info, base_codes):
     if num(d, A, 4) != code:
         R.add("must", "Team code differs between the team block and the squad block",
               "Both hold the team ID (bytes 80 and 756); TED.build writes both.", "%s: squad block says %d" % (who, num(d, A, 4)))
+    # every team file of the option file names its own code in six places (3 December 2026: files built on the generic template
+    # kept SHARJAH's 71212 at 128-136 and 1040, and the game refused them: "doesn't exist or prohibited")
+    other = []
+    if num(d, 1040, 4) != code:
+        other.append("tactics block (1040) says %d" % num(d, 1040, 4))
+    for off in [128, 132, 136] + [1668 + 132 * k for k in range(5)]:
+        v = num(d, off, 4)
+        if v and v != 0xFFFFFFFF and v >> 14 != code:
+            other.append("byte %d names team %d" % (off, v >> 14))
+    if other:
+        R.add("must", "Team file names another team inside",
+              "Besides bytes 80 and 756, a team file names its own code at 1040 (tactics), 128, 132, 136 and in each kit record "
+              "that is set (code << 14). A file still naming the team it was built from is refused by the game (\"doesn't exist or "
+              "prohibited\") and changes that team instead. TED.build writes all of them (tedSetTeamId).",
+              "%s: %s" % (who, "; ".join(sorted(set(other)))))
     fn = os.path.basename(p)
     if not re.fullmatch(r"%d\.ted" % code, fn, re.I):
         R.add("note", "Team file not named <team code>.ted",

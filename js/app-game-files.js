@@ -224,9 +224,21 @@ let _usedPid={at:0,set:null};function usedPlayerIds(){if(_usedPid.set&&Date.now(
 // Write a studio team into a team file. Players keep their game IDs; a player from another known file brings his record along;
 // with baseRec, players no file knows are created from that record. generic: the template belongs to another club, so its
 // banners, sponsor boards and manager photo are cleared and the team ID is replaced.
+/* A team file names its own team code in six places, not two (the user's import of 3 December 2026: every ADNOC Pro League file,
+   built on the generic template, still named SHARJAH (71212) at bytes 128-136 and 1040; the game refused them all, "doesn't
+   exist or prohibited", and SHARJAH and the other AFC clubs changed instead). All 679 team files of the option file agree:
+   the team block (80), the squad block (756), the tactics block (1040), three team references at 128, 132 and 136 (code << 14
+   plus a small number kept as it is), and each kit record that is set (1668 + 132 k, the same form). Every change of a file's
+   team code goes through here. */
+const TED_REF14=[128,132,136],TED_KITREF=[0,1,2,3,4].map(k=>1668+132*k);
+function tedSetTeamId(d,id){id=+id;const T=TED.TEAM,A=TED.ASSIGN;TED.writeNum(d,T,4,id);TED.writeNum(d,A,4,id);TED.writeNum(d,TED.TACT,4,id);
+  const ref=o=>{const v=TED.readNum(d,o,4);if(!v||v===0xFFFFFFFF)return;TED.writeNum(d,o,4,((id*16384)+(v%16384))>>>0)};TED_REF14.forEach(ref);TED_KITREF.forEach(ref)}
+// the places of a team file that name another team than its own (empty when it is whole)
+function tedTeamIdOff(d){const id=TED.readNum(d,TED.TEAM,4);const bad=[];if(TED.readNum(d,TED.ASSIGN,4)!==id)bad.push(TED.ASSIGN);if(TED.readNum(d,TED.TACT,4)!==id)bad.push(TED.TACT);
+  [...TED_REF14,...TED_KITREF].forEach(o=>{const v=TED.readNum(d,o,4);if(v&&v!==0xFFFFFFFF&&Math.floor(v/16384)!==id)bad.push(o)});return bad}
 TED.build=async(team,tpl,opts={})=>{
   const raw=TED.unb64(tpl.b64);const d=TED.decrypt(raw);const T=TED.TEAM,A=TED.ASSIGN;const warn=[],created=[];const sch=tpl.scheme||'srafols';
-  if(opts.teamId){TED.writeNum(d,T,4,opts.teamId);TED.writeNum(d,A,4,opts.teamId)}
+  if(opts.teamId)tedSetTeamId(d,opts.teamId);
   if(opts.generic){d.fill(0,439,503);d.fill(0,569,668);d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN)}
   if(opts.teamInfo!==false){TED.writeStr(d,T+104,70,team.name);if(team.short)TED.writeStr(d,T+174,4,String(team.short).toUpperCase().slice(0,3));if(team.stadium)TED.writeStr(d,T+178,120,team.stadium)}
   if(opts.emblemFile)TED.writeStr(d,TED.IMG.emblem,TED.IMGLEN,opts.emblemFile);

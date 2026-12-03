@@ -360,6 +360,10 @@ file no competition), so it cannot be changed. The rules that follow:
    import) carries a team's league change only when it is the league of its code, or a cup for a team in no league; any
    other is dropped and named in the batch's notes (`batchFromData`). A team filed elsewhere before this rule
    is still listed by the health check (*Game IDs → Teams*, "is a code of …").
+6b. **A team file's code is written in six places** (3 December 2026): bytes 80, 756 and 1040, the three team references at
+   128, 132 and 136, and each kit record that is set (1668 + 132 × kit); the references are code × 16384 plus a small number,
+   kept as it is. `tedSetTeamId` writes them all whenever `TED.build` is given a `teamId`. Files that named their template's
+   team (SHARJAH, 71212) there were refused by the game and changed SHARJAH instead.
 7. **A club's own team file follows its code when it takes one in a replaced league** (the user, 3 December 2026). A
    club imported from a package keeps that package's file (`S.teds[id]`), which names the code it was made for. When the
    club takes a code by replacing a league (Apply, Apply all, Install: the new clubs' codes, or the *Clubs you already
