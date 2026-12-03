@@ -33,11 +33,11 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Closed for the "---" rows (the user, 1 December 2026: "you know everything about this, no more tests"). New IDs: three files refused on 1 December; the lock stays |
 | 26 | Can a team file change a team's emblem, licensed or not? | Answered (the user, 1 December 2026: "we did that 19th and 22nd"): emblems go with team names. The crest tests of 1 December decide nothing |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026). Open: can another club take a Classic Teams place with its own name, and can a third Classic team exist? |
-| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Partly answered (1 December 2026): a player added from his club's record shows by name. Open (the user, 2 December 2026): can a national team's players be changed, and can it use a player of another team "using only his ID"? |
+| 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Mostly answered (3 December 2026): a national team takes a club player whose record is in its file, and he stays at his club; an ID with no record is refused; a national player renamed in the national team's file showed "---" there and the new name at his club |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
-| 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Open (the user, 2 December 2026) |
-| 42 | How does a team get into a pool, and what does its country number decide? | Open (the user, 2 December 2026) |
-| 43 | AFC Champions League: can its title, logo and teams be changed? | Open: the four waiting cells of its row (logo, name, which teams, number of teams) |
+| 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Mostly answered (3 December 2026): a club loses exactly the players another club takes; a club left under 11 is back at 11. Which players fill it: not seen |
+| 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
+| 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
 
 ---
 
@@ -45,7 +45,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 
 Folder: `D:\PES21-local-test\final-exports\game-tests-new\WEPES` (21 team files). Built by
 `D:\PES21-local-test\baseline-compare\all_tests\build_new.py`; results page `docs/game-test-run-2026-12-02.html`, published as
-"Game tests of 2 December: 11 players, pools, AFC, national teams". **Not run yet.**
+"Game tests of 2 December: 11 players, pools, AFC, national teams". **Run on 3 December 2026**; results on questions 15, 30, 41, 42 and 43.
 
 - One import (batch 1, eight files, *Apply player and squad data* on), then the restores (batch 2: `zz` for the teams
   changed, `zzz` for the clubs that lost players).
@@ -348,7 +348,7 @@ user, 2 December 2026; run it with question 42)
 | 2: one fewer, 3: no change | A league can shrink but not grow: ✕ for growing; a new club must take a code of the league. |
 | Neither changes | Number of teams ✕ for these leagues too: the code alone decides. |
 
-**Result:**
+**Result:** 3 December 2026, the user's counts (step 1 only): Premier League 20, LaLiga EA SPORTS 20, Bundesliga 20, Sky Bet Championship 24, LaLiga Hypermotion 22, Roshn Saudi League 14, ADNOC Pro League 1. Steps 2 to 4 have no file: the country number did not move a pool team (question 42).
 
 ---
 
@@ -673,6 +673,8 @@ can use a player who plays in another team using only his ID."
 2. A national team's file that lists a club player by his ID with **no record** for him in the file, his club's file already in the game. Does he show by name? Is his club one short?
 3. The same with his record copied into the national team's file. Compare with 2.
 
+**Result (3 December 2026), the user's answers:** 1 (`b01_q30a_49_own_player.ted`, one of URUGUAY's own players renamed): accepted; in URUGUAY he shows as a "\"---\" row"; at his club he shows as "T30 RENAMED". 2 (`b01_q30b_47_id_only.ted`, an ID with no record): "Refused". 3 (`b01_q41c_46_nat_takes_1.ted`, the record copied in): accepted, "By name", "he's in both teams".
+
 ---
 
 ## 32. What do the other fields of a competition file do (bytes 106 to 113 and 840)?
@@ -741,7 +743,7 @@ players are listed elsewhere, an export can wreck a squad without a word.
 | A drops to 11 whatever was taken | Taking any player resets the club: the export must never list a player in two club files, and the check becomes Must fix. |
 | A is filled back up to 11 with other players | The game keeps every team at 11: say so where a squad is emptied. |
 
-**Result:**
+**Result:** 3 December 2026, PS5, the files of the 2 December run. The user's answers, in their words: `b01_q41a_4002_takes_3.ted` accepted: CINCINNATI has "23 (lost the 3)"; BOLÍVAR shows the 3 "All by name"; "bolivar has 31". `b01_q41b_4032_takes_16.ted` (neither Accepted nor Refused pressed): INDEPENDIENTE DEL VALLE, left with 8 by the file, has "11"; players new to it: "Can't tell". `b01_q41c_46_nat_takes_1.ted` accepted: A. VALERA in PERU "By name"; UNIVERSITARIO "Another number"; "he's in both teams".
 
 ---
 
@@ -768,7 +770,7 @@ no league, *Allocate a slot*.
 | 2 changes nothing | The pool is fixed by the code; find what unlinked those codes (compare the package's files with the option file's). |
 | 4 leaves the league | The country number can also take a team out of a league: guard it in the export. |
 
-**Result:**
+**Result:** 3 December 2026, PS5, the files of the 2 December run. The user's answers, in their words: `b01_q42a_4031_country.ted` (a Latin America pool team given England's number) accepted; listed in "Other Teams (Latin America)"; country in Edit: "noy in edit, cant te[ll]". `b01_q42b_5189_country.ted` (a Europe pool team given a Latin American number) accepted; "cant find it anywhere". Look only: "ARSENAL FC in other, and MANCHESTER UNITED in both like before". The four Saudi clubs on AFC Champions League codes: "none of them in other, all in AFC".
 
 ---
 
@@ -791,4 +793,4 @@ tested, but I don't remember the results."
 | 3 puts the other club in | Which teams ✓, by taking a code, as in a league. |
 | 4 allows adding | Number of teams ✓; record the limit. |
 
-**Result:**
+**Result:** 3 December 2026, PS5, the files of the 2 December run. The user's answers, in their words: `b01_q43c_71205_other_club.ted` (another club's whole file on an AFC Champions League code): "Refused". Its restore file (the team's own, same code) was accepted. Look only: the group lists "32" teams; "they can swap teams. logo and name not editable in the game"; can the game export it: "no".
