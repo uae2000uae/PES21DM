@@ -1077,6 +1077,15 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     hand-over never skips silently: if the background squad check hasn't reached the club, its players with no record
     are worked out on the spot (`pcTeamTake`). The Saudi league on MLS's codes: 408 players took MLS's freed records,
     none shared with another club.
+  - **Replacing a league writes each club's own team file at its new code, and asks about clubs the project already has**
+    (2026-12-03, the user: "fix in replacing, also add a step if teams are found in the app, offer to create new file from
+    existing IDs (recommended), or to use the available team ID (mentioning the league it's in) to replace the available
+    team file (warning, it might not show in the new league)"). A package club's file kept the code it was made for (AL
+    NASSR on 2399 exported a file of 101, Arsenal's); now `teamFileToCode` rewrites it at the code the club takes, with the
+    code's image names and no stale stadium or manager name. A club already in the project on a code of another league
+    is asked (*Clubs you already have*): a free code of the new league, a new file there (recommended), or keep its code,
+    named with its league, and replace the file there, with the warning that it might not show in the new competition.
+    DATABASE_RULES 3, rules 7 and 8. *Where:* `teamFileToCode`, `filesToCodes`, `foundPlaceAsk` (`js/app-comp-add.js`).
   - **A club name is matched with its country** (2026-11-22, the user: "UAE has teams with similar names"). Two names
     are the same club when they are equal, or equal once "Al", "FC", "SC", "Club" and country words ("Saudi", "Dubai")
     are left out; then both countries known and equal → the same club (updated in place, keeping its code); known and

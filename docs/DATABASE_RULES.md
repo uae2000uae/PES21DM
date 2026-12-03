@@ -360,6 +360,20 @@ file no competition), so it cannot be changed. The rules that follow:
    import) carries a team's league change only when it is the league of its code, or a cup for a team in no league; any
    other is dropped and named in the batch's notes (`batchFromData`). A team filed elsewhere before this rule
    is still listed by the health check (*Game IDs → Teams*, "is a code of …").
+7. **A club's own team file follows its code when it takes one in a replaced league** (the user, 3 December 2026). A
+   club imported from a package keeps that package's file (`S.teds[id]`), which names the code it was made for. When the
+   club takes a code by replacing a league (Apply, Apply all, Install: the new clubs' codes, or the *Clubs you already
+   have* step), the file is written again at that code (`teamFileToCode`, through `TED.build`: the team code in both
+   blocks, the code's image names for the pictures the club holds, and the stadium, manager and sponsor names cleared where
+   it holds none; the squad as it is). The record's `tedTeamId` becomes the new code and `was` keeps the old code, file and
+   blob, which is not deleted (undo and snapshots). An option-file club is never rewritten (its file is the option file's;
+   a moved one is exported as a new one, `codeMoved`). Before this, AL NASSR on 2399 still carried a file of 101
+   (Arsenal's code).
+8. **A club of the new competition that the project already has is asked where it goes** (the user, 3 December 2026): when
+   it holds a code of another league, *Clubs you already have* offers a free code of the new competition's league, a new
+   team file there (recommended, its players keep their IDs), or keeping its code and replacing the team file the game has
+   there, with the warning that it stays in its code's league and might not show in the new competition
+   (`foundPlaceAsk`, `fpFound`). A licensed team, or one whose new league has no free code, can only keep its code.
 
 ## 4. Saving changes
 

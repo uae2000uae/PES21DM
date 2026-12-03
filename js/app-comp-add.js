@@ -101,22 +101,83 @@ async function teamPlaceAsk(list,newComps){const rows=(list||[]).filter(x=>S.tea
     histLabel(t.name+' joins '+csLeagueName(r.key)+' on code '+r.code,'Edit',()=>{const c=slotComp(r.key,S.settings.ofPkg&&S.settings.ofPkg.id);t.compId=c.id;delete t.fileTeamId;codeAssign('team',t,r.code)});await pcTeamTake(t);n++}
   const left=rows.length-n;toast(n+' new club'+(n===1?'':'s')+' placed with '+(n===1?'its':'their')+' code'+(left?'; '+left+' without a code wait in the Health check':''),'ok')}
 
+/* ================= A club's own team file follows its code (the user, 2026-12-03) =================
+   "fix in replacing": a club imported from a package keeps that package's team file, and the file names the code it was made
+   for. When the club takes a code of the replaced league, the file kept naming the old one (AL NASSR on 2399 with a file of
+   101, Arsenal's code), and its stadium and manager picture names were the old file's, pictures the project doesn't have.
+   So when a club takes a code here, its own file is written again at that code (TED.build: the team code in both blocks),
+   with the image names the code has for the pictures the club holds, and the stadium, manager and sponsor names cleared
+   where it holds none. The squad is left as it is (keepSquad). An option-file club is not rewritten: its file is the option
+   file's, and a moved one is exported as a new one (codeMoved). The old file stays stored, so undo and snapshots keep it. */
+const tfcNeeds=t=>{const r=t&&S.teds[t.id];const id=t&&+t.gameId;return !!(r&&!r.generated&&r.ref&&!isOfRef(r.ref)&&!t.of&&!t.sameAs&&!t.noCode&&id&&+r.tedTeamId&&+r.tedTeamId!==id)};
+async function teamFileToCode(t){if(!tfcNeeds(t))return false;const r=S.teds[t.id];const id=+t.gameId;
+  const has=x=>!!(x&&S.images[x]);const nm=(k,i)=>{const y=codeImgName(t,k,i);return y&&y.name?y.name:undefined};
+  const kits=[0,1,2,3,4].map(i=>{const k=(t.kits||[]).find(z=>z.slot===OF_KIT_SLOT[i]);return k&&has(k.img)?nm('kit',i):undefined});
+  const b64=await tedTemplateBytes(r);
+  const o=await TED.build(t,{b64,teamId:+r.tedTeamId,scheme:r.scheme},{teamId:id,keepSquad:true,
+    emblemFile:has(t.emblem)?nm('emblem',0):undefined,managerFile:has(t.managerPhoto)?nm('manager',0):undefined,kitFiles:kits,
+    stadiumFile:has(t.stadiumImg)?nm('stadium',0):'',sponsorFiles:[0,1,2].map(i=>has((t.sponsorImgs||[])[i])?nm('sp'+(i+1),0):''),
+    clearImgs:has(t.managerPhoto)?[]:['manager']});
+  const nb=TED.b64(o.bytes);const d=TED.decrypt(o.bytes);if(TED.readNum(d,TED.TEAM,4)!==id)throw new Error(t.name+': its team file could not be written at code '+id);
+  const ref=await Store.putBlob(new Blob([nb],{type:'text/plain'}),'text/plain');TED_CACHE.set(ref,nb);
+  const rec=Object.assign({},r,{tedTeamId:id,file:id+'.ted',ref,emblemFile:TED.readStr(d,TED.IMG.emblem,TED.IMGLEN),at:Date.now(),was:{code:+r.tedTeamId,file:r.file,ref:r.ref}});
+  S.teds[t.id]=rec;Store.put('teds',rec);return true}
+// every club of the competitions this apply placed, and the clubs given codes here: their own files follow their codes
+async function filesToCodes(ids,newComps){const cs=new Set((newComps||[]).map(g=>g.id));const L=teamsArr().filter(t=>(cs.has(t.compId)||(ids||[]).includes(t.id))&&tfcNeeds(t));
+  let n=0;const bad=[];for(const t of L){try{if(await teamFileToCode(t))n++}catch(e){bad.push(t.name+' ('+(e.message||e)+')')}}
+  if(n)toast(n+' team file'+(n===1?'':'s')+' now carr'+(n===1?'ies its club\'s':'y their clubs\'')+' code: '+L.filter(t=>!bad.some(b=>b.startsWith(t.name+' '))).map(t=>t.name+' '+t.gameId).slice(0,6).join(', ')+(n>6?' …':''),'ok');
+  if(bad.length)toast('Team file not moved to its code: '+bad.join('; ')+'. Its club keeps its code; try Apply again or give the code on Game codes.','err');return n}
+
+/* ================= Clubs the project already has (the user, 2026-12-03) =================
+   "if teams are found in the app, offer to create new file from existing IDs (recommended), or to use the available team ID
+   (mentioning the league it's in) to replace the available team file (warning, it might not show in the new league)."
+   A club of the new competition that the project already has (the update goes to it) holds a code of another league. The game
+   places a team by its code alone, so it plays where that code is. Each one is asked: take a free code of the new
+   competition's league, a new team file there (recommended), or keep its code and replace the team file the game has there. */
+const fpFound=bs=>[...new Set(bs.flatMap(b=>(b.items||[]).filter(it=>it.accept&&it.kind==='team'&&it.op==='update'&&S.teams[it.teamId]).map(it=>it.teamId)))];
+async function foundPlaceAsk(ids,newComps){const cs=new Map((newComps||[]).map(g=>[g.id,S.comps[g.id]]).filter(x=>x[1]&&x[1].gameLeague));if(!cs.size||!(ids||[]).length)return[];
+  const rows=ids.map(id=>S.teams[id]).filter(t=>t&&cs.has(t.compId)&&!t.sameAs&&!isNationalTeam(t)&&+t.gameId&&!t.noCode&&slotLeagueOf(t.gameId)!==cs.get(t.compId).gameLeague)
+    .map(t=>{const key=cs.get(t.compId).gameLeague;const why=teamMoveWhy(t);return{id:t.id,key,why,free:why?[]:leagueFreeCodes(key),code:0}});
+  if(!rows.length)return[];
+  const taken=new Set();rows.forEach(r=>{const c=r.free.find(x=>!taken.has(x.id));r.code=c?c.id:0;r.pick=c?'new':'keep';if(c)taken.add(c.id)});
+  const lname=id=>{const k=slotLeagueOf(id);return k?csLeagueName(k):'no league'};
+  const row=r=>{const t=S.teams[r.id],c=S.comps[t.compId];
+    return `<div class="rev-item"><b>${esc(t.name)}</b> <span class="small muted">· code ${esc(t.gameId)}, in the game in ${esc(lname(t.gameId))}</span>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><select data-fp="${r.id}" style="max-width:100%" aria-label="Where ${esc(t.name)} goes in the game">
+       ${r.free.length?`<optgroup label="New team file on a free code of ${esc(c.name)} (recommended)">${r.free.map(x=>`<option value="new|${x.id}" ${r.pick==='new'&&r.code===x.id?'selected':''}>Code ${x.id}${x.from?' · was '+esc(x.from):''}${x.may?' · the game may keep the old name':''}</option>`).join('')}</optgroup>`:''}
+       <option value="keep" ${r.pick==='keep'?'selected':''}>Keep code ${esc(t.gameId)} (${esc(lname(t.gameId))}): replace its team file there</option></select></div>
+      ${r.free.length?'':`<div class="small muted" style="margin-top:4px">${esc(r.why||('Every code of '+c.name+' is held'))}: it can only keep its code.</div>`}
+      <div class="warnbox small" style="margin-top:6px" data-fpw="${r.id}" ${r.pick==='keep'?'':'hidden'}>Keeping code ${esc(t.gameId)}: the game places a team by its code, so ${esc(t.name)} stays in ${esc(lname(t.gameId))} and might not show in ${esc(c.name)}.</div></div>`};
+  const res=await new Promise(res=>{S.ui.askRes=res;modal(`<div class="mhead"><h2>Clubs you already have</h2></div>
+    <p class="small" style="margin-top:0">These clubs of the new competition are already in your project, on codes of another league. A club plays in the league of its code. <b>Recommended:</b> a new team file on a free code of the new competition (its players keep their IDs). Or keep its code and replace the team file the game has there.</p>
+    <div style="display:grid;gap:8px;max-height:440px;overflow-y:auto;overflow-x:hidden">${rows.map(row).join('')}</div>
+    <div class="row end" style="margin-top:12px"><button data-act="fpLater">Decide later</button><button class="primary" data-act="fpOk">Use these</button></div>`)});
+  if(!res){toast(rows.length+' club'+(rows.length===1?' keeps its':'s keep their')+' code for now: change it on its page (Change competition) or on Game codes','');return[]}
+  const out=[];let nNew=0,nKeep=0;for(const x of res){const t=S.teams[x.id];if(!t)continue;if(x.pick!=='new'){nKeep++;continue}
+    const r=rows.find(y=>y.id===x.id);if(!r||!leagueFreeCodes(r.key).some(c=>c.id===x.code))continue;
+    histLabel(t.name+' takes code '+x.code+' ('+csLeagueName(r.key)+')','Edit',()=>codeAssign('team',t,x.code));await pcTeamTake(t);out.push(t.id);nNew++}
+  toast((nNew?nNew+' club'+(nNew===1?'':'s')+' moved to a new code of the new competition':'')+(nNew&&nKeep?'; ':'')+(nKeep?nKeep+' kept '+(nKeep===1?'its code':'their codes')+' (they might not show in the new competition)':''),'ok');return out}
+ACT.fpLater=()=>{const r=S.ui.askRes;S.ui.askRes=null;closeModal();r&&r(null)};
+ACT.fpOk=el=>{const sel=[...document.querySelectorAll('select[data-fp]')];const pick=sel.map(s=>{const [m,c]=s.value.split('|');return{id:s.dataset.fp,pick:m,code:+c||0}});
+  const codes=pick.filter(x=>x.pick==='new').map(x=>x.code);if(new Set(codes).size!==codes.length){toast('Two clubs have the same code: give each its own','err');return}askAnswer(el,pick)};
+document.addEventListener('change',e=>{const s=e.target&&e.target.closest&&e.target.closest('select[data-fp]');if(!s)return;const w=document.querySelector('[data-fpw="'+s.dataset.fp+'"]');if(w)w.hidden=s.value!=='keep'});
+
 // Process and Review's Apply, Apply all, and Import / Export's Install go through the gate, after their own confirmation
-{const _a=ACT.revApply;ACT.revApply=async el=>{const b=S.pending[el.dataset.b];if(!b)return;if(!await caSameGate([b])){rerender();return}const g=await compAddGate([b]);if(g===null){rerender();return}const tp=teamAddPrep([b]);saveBatch(b);
-  await _a(el);compAddFinish(g);await actProg(3,4);await teamPlaceAsk(tp,g);await actProg(4,4);rerender()}}
+{const _a=ACT.revApply;ACT.revApply=async el=>{const b=S.pending[el.dataset.b];if(!b)return;if(!await caSameGate([b])){rerender();return}const g=await compAddGate([b]);if(g===null){rerender();return}const tp=teamAddPrep([b]),fd=fpFound([b]);saveBatch(b);
+  await _a(el);compAddFinish(g);await actProg(3,4);await teamPlaceAsk(tp,g);await filesToCodes(await foundPlaceAsk(fd,g),g);await actProg(4,4);rerender()}}
 ACT.revApplyAll=async()=>{const bs=Object.values(S.pending).sort((a,b)=>a.createdAt-b.createdAt);const n=bs.reduce((a,b)=>a+b.items.filter(i=>i.accept).length,0);
   if(!await ask('Apply all batches',`Apply the ticked changes in all ${bs.length} batches (${n} changes)? One snapshot is saved first so you can restore it.`,'Apply all'))return;
-  if(!await caSameGate(bs)){rerender();return}const g=await compAddGate(bs);if(g===null){rerender();return}const tp=teamAddPrep(bs);bs.forEach(saveBatch);
+  if(!await caSameGate(bs)){rerender();return}const g=await compAddGate(bs);if(g===null){rerender();return}const tp=teamAddPrep(bs),fd=fpFound(bs);bs.forEach(saveBatch);
   // the button fills as it goes: the snapshot, each batch, then placing new clubs (progress steps: bs.length + 2)
   const P=bs.length+2;await actProg(0,P);await takeSnapshot('Before applying '+bs.length+' batches',true);await actProg(1,P);let t=0,sk=0,fx=0;
   for(let i=0;i<bs.length;i++){const r=applyBatch(bs[i]);t+=r.n;sk+=r.skipped;fx+=r.fixed||0;await actProg(i+2,P)}
-  compAddFinish(g);toast('Applied '+(t-sk)+' changes'+(sk?' ('+sk+' skipped'+(fx?', '+fx+' of them left out because the game keeps its own there':'')+')':''),'ok');await teamPlaceAsk(tp,g);await actProg(P,P);rerender()};
+  compAddFinish(g);toast('Applied '+(t-sk)+' changes'+(sk?' ('+sk+' skipped'+(fx?', '+fx+' of them left out because the game keeps its own there':'')+')':''),'ok');await teamPlaceAsk(tp,g);await filesToCodes(await foundPlaceAsk(fd,g),g);await actProg(P,P);rerender()};
 ACT.impInstall=async()=>{const P=S.ui.impPlan;if(!P)return;const n=impPlanCount(P);if(!n)return;
   if(!await ask('Install '+n+' change'+(n===1?'':'s')+'?','They go into your project now. A snapshot is saved first, so you can go back from Compare &amp; versions.','Install'))return;
-  if(!await caSameGate(P.batches)){rerender();return}const g=await compAddGate(P.batches);if(g===null){rerender();return}const tp=teamAddPrep(P.batches);
+  if(!await caSameGate(P.batches)){rerender();return}const g=await compAddGate(P.batches);if(g===null){rerender();return}const tp=teamAddPrep(P.batches),fd=fpFound(P.batches);
   await takeSnapshot('Before import',true);let t=0,sk=0,fx=0;for(const b of P.batches){const r=applyBatch(b);t+=r.n;sk+=r.skipped;fx+=r.fixed||0}
   let k=0;for(const d of P.deferred)if(d.on){try{await d.fn();k++}catch(e){toast(d.label+': '+e.message,'err')}}
-  compAddFinish(g);const keepSrc=impSourceCapture();impDropImages(P.images);S.ui.impPlan=null;ACT.impClear();toast('Installed '+(t-sk+k)+' change'+(t-sk+k===1?'':'s')+(sk?' ('+sk+' skipped: '+(fx?fx+' left out because the game keeps its own there, the rest ':'')+'already there)':''),'ok');await teamPlaceAsk(tp,g);await impKeepSource(keepSrc);rerender()};// step 1 is on Live Update: the Competitions page's Add competition opens it at A new competition's name (there is no hand-made competition any more)
+  compAddFinish(g);const keepSrc=impSourceCapture();impDropImages(P.images);S.ui.impPlan=null;ACT.impClear();toast('Installed '+(t-sk+k)+' change'+(t-sk+k===1?'':'s')+(sk?' ('+sk+' skipped: '+(fx?fx+' left out because the game keeps its own there, the rest ':'')+'already there)':''),'ok');await teamPlaceAsk(tp,g);await filesToCodes(await foundPlaceAsk(fd,g),g);await impKeepSource(keepSrc);rerender()};// step 1 is on Live Update: the Competitions page's Add competition opens it at A new competition's name (there is no hand-made competition any more)
 ACT.addComp=()=>{S.ui.aiTab='comps';S.ui.aiPrefill=null;location.hash='ai';setTimeout(()=>{const i=$('#ai-comp');if(i){i.scrollIntoView({block:'center'});i.focus()}},120)};
 // Step 1's "Will provide my own file" (the user, 2026-11-22): step 2 is then the Competitions page's Updates card commands for
 // this one competition, the web-search command (a Claude chat with web search returns a .json update file) and Import update
