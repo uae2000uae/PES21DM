@@ -2176,7 +2176,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   `ioSummaryHTML`; the user, 2026-11-20), Export Option File (First install / Changes
   only, the confirmation that PES imported it, and the layout rule), Partial Export (chosen teams and competitions). Partial Export
   starts with nothing selected and has filters (search, competition, all / changed since the baseline / not in the option file /
-  selected only) that narrow the list, never the selection; *Select all* ticks every team and competition whatever the filters show. The old `#import` and `#export` addresses
+  selected only) that narrow the list, never the selection; *Select all* ticks every team and competition whatever the filters show. Under the list, the selection is collected
+  whatever the filters show (2026-12-03, the user: "collect the selected items in a list below, with ability to remove each
+  or all"): grouped by competition, a competition's file and each team with *Remove*, and *Remove all* beside the counts
+  (`expPickedHTML`, `ACT.expDrop`; the first 500, then "and N more"). Removing a competition removes its file only; its
+  teams stay. Only the selection changes. The old `#import` and `#export` addresses
   open their tabs. *Why:* 2026-11-19, the user asked to move the Option file page and Export to USB into one import/export page; the same day: tabs without numbers, renamed, and Partial Export with filters and nothing selected by default.
 - **The PES 2021 kit sheet (`KIT_UV`, 2048 px), as the user set out from a real kit on 2026-11-20.** Middle column: the back
   above the neck opening (upside down, hem at the top) and the front below it. The band left and right of the neck opening is

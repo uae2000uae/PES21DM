@@ -24,6 +24,23 @@ ACT.expComp=el=>{const e=scopeState();const id=el.dataset.id;const g=expVisible(
   const on=id.startsWith('__')?!(ts.length&&ts.every(t=>e.it.has(t.id))):!e.ic.has(id);// a group that is no competition: its teams only
   if(!id.startsWith('__')){if(on)e.ic.add(id);else e.ic.delete(id)}ts.forEach(t=>on?e.it.add(t.id):e.it.delete(t.id));setTimeout(rerender,0)};
 ACT.expTeam=el=>{const e=scopeState();const id=el.dataset.id;if(e.it.has(id))e.it.delete(id);else e.it.add(id);setTimeout(rerender,0)};
+// The selection, collected under the list (the user, 2026-12-03): every ticked competition and team, whatever the filters
+// show, grouped by competition, each with Remove; Remove all clears it, like Clear selection. Only the selection changes.
+const EXP_PICK_MAX=500;
+function expPickedHTML(){const e=scopeState(),sc=exportScope();const n=sc.teams.length+sc.comps.length;
+  if(!n)return '<div class="infobox small" style="margin-top:10px"><b>Nothing selected yet.</b> Tick the competitions or teams to export.</div>';
+  const pl=(k,w)=>k+' '+w+(k===1?'':'s');const nPl=sc.teams.reduce((a,t)=>a+(t.players||[]).length,0),nOf=sc.teams.filter(t=>t.of).length;
+  const by=new Map();sc.teams.forEach(t=>{const k=e.ck(t);(by.get(k)||by.set(k,[]).get(k)).push(t)});
+  const rm=(k,id,name)=>`<td style="width:1%"><button class="sm" data-act="expDrop" data-k="${k}" data-id="${esc(id)}" aria-label="Remove ${esc(name)} from the export">Remove</button></td>`;
+  const rows=[];let shown=0;
+  for(const [id,name] of [...compsArr().map(c=>[c.id,c.name]),['__none','Unassigned teams'],['__game','Classic Teams']]){if(shown>=EXP_PICK_MAX)break;
+    const ts=by.get(id)||[],cf=sc.comps.some(c=>c.id===id);if(!cf&&!ts.length)continue;
+    if(cf){rows.push(`<tr><td><b>${esc(name)}</b> <span class="muted">competition file</span></td>${rm('c',id,name)}</tr>`);shown++}
+    else rows.push(`<tr><td colspan="2"><b>${esc(name)}</b></td></tr>`);
+    for(const t of ts){if(shown>=EXP_PICK_MAX)break;rows.push(`<tr><td style="padding-left:22px">${esc(t.name)}</td>${rm('t',t.id,t.name)}</tr>`);shown++}}
+  return `<div class="infobox small" style="margin-top:10px"><div class="row" style="align-items:baseline"><span>Selected: <b>${pl(sc.teams.length,'team')}</b> · <b>${pl(sc.comps.length,'competition')}</b> · <b>${pl(nPl,'player')}</b>${nOf?` · ${nOf} from the option file`:''}</span><span class="spacer"></span><button class="sm ghost" data-act="expAll" data-v="0">Remove all</button></div>
+    <div class="tw" style="max-height:260px;margin-top:8px"><table><tbody>${rows.join('')}</tbody></table></div>${n>shown?`<p class="small muted" style="margin:6px 0 0">and ${n-shown} more: Remove all clears them too</p>`:''}</div>`}
+ACT.expDrop=el=>{const e=scopeState();(el.dataset.k==='c'?e.ic:e.it).delete(el.dataset.id);setTimeout(rerender,0)};
 IN.expQ=el=>{scopeState().f.q=el.value;clearTimeout(S.ui.eq);S.ui.eq=setTimeout(()=>{rerender();const i=$('[data-in=expQ]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)};
 CH.expF=el=>{scopeState().f[el.dataset.k]=el.value;rerender()};
 ACT.expPart=el=>{const P=S.ui.exp.parts;const k=el.dataset.k;P[k]=(k==='stadium'||k==='sponsor')?P[k]===false:!P[k];setTimeout(rerender,0)};

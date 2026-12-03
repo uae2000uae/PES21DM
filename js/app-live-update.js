@@ -724,7 +724,7 @@ VIEWS.export=()=>{
   const groups=[...compsArr().map(c=>[c.id,c.name,teamsArr().filter(t=>t.compId===c.id)]),['__none','Unassigned teams',teamsArr().filter(inNoComp)],['__game','Classic Teams',teamsArr().filter(gameNoLeague)]].filter(g=>g[2].length||S.comps[g[0]]);
   const scope=exportScope();const inf=scope.teams.map(teamFileInfo);const vis=expVisible();const nVis=vis.reduce((a,g)=>a+g.ts.length,0);
   const nT=inf.filter(Boolean).length,nG=inf.filter(x=>x&&x.kind==='generic').length,nC=scope.comps.filter(compFileInfo).length;
-  const nPl=scope.teams.reduce((a,t)=>a+(t.players||[]).length,0);const nOf=scope.teams.filter(t=>t.of).length;
+  const nOf=scope.teams.filter(t=>t.of).length;
   const chk=(k,label,dis,extra='')=>`<label class="c"><input type="checkbox" data-act="expPart" data-k="${k}" ${P[k]?'checked':''} ${dis?'disabled':''}> <span>${label}</span></label>${extra}`;
   const sub=(k,label,dis)=>`<label class="c" style="margin-left:24px"><input type="checkbox" data-act="expPart" data-k="${k}" ${P[k]?'checked':''} ${dis?'disabled':''}> <span>${label}</span></label>`;
   const exp=tag=>` <span class="tag t-mov">${tag}</span>`;
@@ -740,7 +740,7 @@ VIEWS.export=()=>{
     <div class="tree" style="max-height:440px;overflow:auto">${vis.map(g=>{const nOn=g.all.filter(t=>e.it.has(t.id)).length;const on=g.id.startsWith('__')?g.ts.length&&g.ts.every(t=>e.it.has(t.id)):e.ic.has(g.id);
       return `<details ${vis.length<4||e.f.q||e.f.show!=='all'?'open':''}><summary><input type="checkbox" data-act="expComp" data-id="${g.id}" ${on?'checked':''} aria-label="Include ${esc(g.name)}"> <b>${esc(g.name)}</b> <span class="muted small">${nOn}/${g.all.length} teams${!g.id.startsWith('__')&&e.ic.has(g.id)?' · competition file':''}</span></summary>
      <div class="teams">${g.ts.map(t=>`<label class="c small"><input type="checkbox" data-act="expTeam" data-id="${t.id}" ${e.it.has(t.id)?'checked':''}> ${esc(t.name)}${changed&&changed.has(t.id)?' <span class="tag t-upd">changed</span>':''}</label>`).join('')}</div></details>`}).join('')||`<p class="muted">${teamsArr().length?'No teams match these filters.':'No teams yet.'}</p>`}</div>
-    <div class="infobox small" style="margin-top:10px">${scope.teams.length||scope.comps.length?`Selected: <b>${scope.teams.length}</b> teams · <b>${scope.comps.length}</b> competitions · <b>${nPl}</b> players${nOf?` · ${nOf} from the option file`:''}`:'<b>Nothing selected yet.</b> Tick the competitions or teams to export.'}</div></div>
+    ${expPickedHTML()}</div>
    <div class="card"><h3>2 · What goes in</h3>${aiPurpose('Choose the files: game files carry names, players and ratings; images carry crests, logos, kits and photos.')}
     <div class="expgrp"><b>Game files</b>
      ${chk('ted',`Team files (.ted) for <b>Import Team</b>: names, players, numbers, ratings, skills, with the crest, kits and manager photo named inside${exp('experimental')} <span class="muted small">${nT} of ${scope.teams.length} teams${nG?', '+nG+' on the generic template':''}</span>`,!nT)}
