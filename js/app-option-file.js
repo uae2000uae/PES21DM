@@ -209,6 +209,7 @@ const ofPlaceReady=()=>!!(PES21_TEAMS&&PES21_TEAMS.length)&&!codeOptBase().loadi
 // so their files, names and folders are exactly what Export Option File writes for them; it then lists no code as removed.
 async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const pk=S.settings.ofPkg,only=opt.only||null;if(!pk&&!only)throw new Error('no option file in this project');
   await ensureGameFiles();await pes21Teams().catch(()=>{});
+  await ofTeamFilesWarm(teamsArr().filter(t=>!t.sameAs&&codeMoved(t)).map(t=>+t.gameId));// moved option-file clubs: their new code's file
   // team files whose squad the game can't show whole are written again, never copied (Health check → Squads the game can't show whole)
   const BAD=await ofRead().then(R=>ofBadCodes(R)).catch(()=>new Set());
   const full=mode==='full',inst=ofInstalledState(),kitPx=S.settings.kitExport==='1024'?1024:0,W='WEPES/';

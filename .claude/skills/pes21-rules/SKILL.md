@@ -664,6 +664,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     stadium setting, team settings and kit records stay; the club's name, players and image names are written. Built-in
     templates only when the option file has no file for the code; a file made from one before is made again once.
     *Where:* `genTeamFile`, `ofTeamFileFor`, `teamFileStale`, `teamFileInfo`.
+    The same for an option-file club given another code (`codeMoved`: AL AIN of the AFC Champions League on 2494 of the ADNOC
+    Pro League, 2026-12-03): it is written from the option file's file for its new code, never its old code's file, whose
+    manager the game still gives to the club there (the game kept the old club on 2494). *Where:* `teamFileInfo`,
+    `ofTeamFilesWarm` (the package's file when that code's option-file club is no longer in the project).
   - **A competition the studio makes is the option file's own file for its slot, with only the name and logo changed**
     (2026-12-03, the user, after comparing ADNOC Pro League and UAE President's Cup with MLS and MLS Cup: "yes, find where
     else this is needed. applying a code from free codes in game codes is one of them"). Both had been copies of the built-in

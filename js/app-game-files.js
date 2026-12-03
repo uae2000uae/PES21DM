@@ -324,8 +324,20 @@ function biScheme(x){if(!BI_SCHEME.has(x.teamId))BI_SCHEME.set(x.teamId,TED.pars
 function biTeamFor(t){const gid=+t.gameId||0;const L=builtinTeams();if(gid)return L.find(x=>x.teamId===gid)||null;
   const nat=isNationalTeam(t);return L.find(x=>!!x.national===nat&&[t.name,t.gameSlot].some(n=>n&&nameScore(x.name,n)===1))||null}
 // sync: says where the file comes from; load() fetches the bytes (base64)
+// the option file's team files for codes the export needs them for, read once from the package (teamFileInfo is synchronous)
+const OF_TFC=new Map();
+async function ofTeamFilesWarm(codes){for(const c of new Set((codes||[]).map(Number).filter(Boolean))){if(OF_TFC.has(c))continue;
+  try{const f=typeof ofTeamFileFor==='function'?await ofTeamFileFor(c):null;if(f)OF_TFC.set(c,Object.assign({scheme:TED.parse(TED.unb64(f.b64)).scheme},f))}catch(e){console.warn('option file team file',c,e)}}}
 function teamFileInfo(t){
   if(t.sameAs)return null;// a cup copy of a team is written once, as its league copy: never a file of its own
+  // an option-file club given another code (codeMoved: AL AIN of the AFC Champions League on 2494 of the ADNOC Pro League): its
+  // own file is another code's, with that club's manager, which the game still gives to the club there; the game kept the old
+  // club on the new code (the user's import of 3 December 2026). It is written from the option file's file for its new code,
+  // as a club without a file is (genTeamFile), with its own name, players and pictures.
+  {const own=S.teds[t.id];if(own&&!own.generated&&typeof codeMoved==='function'&&codeMoved(t)&&typeof ofTeamFileSync==='function'){const of=ofTeamFileSync(t.gameId);
+    if(of)return{kind:'option file',label:'the option file’s file for its new code ('+of.name+')',teamId:+t.gameId,scheme:of.rec.scheme,key:of.rec.ref,load:()=>tedTemplateBytes(of.rec)};
+    const f=OF_TFC.get(+t.gameId);// read from the package when the option-file club of that code is no longer in the project (ofTeamFilesWarm)
+    if(f)return{kind:'option file',label:'the option file’s file for its new code ('+f.name+')',teamId:+t.gameId,scheme:f.scheme,key:f.ref,load:async()=>f.b64}}}
   const own=S.teds[t.id];if(own)return{kind:'own',generated:!!own.generated,label:(own.generated?'generated team file':'imported team file')+(own.file?' '+own.file:''),teamId:own.tedTeamId,scheme:own.scheme,key:own.ref,load:()=>tedTemplateBytes(own)};
   // the option file's own file for its code before any built-in template (the user, 2026-12-03)
   {const of=+t.gameId&&!t.noCode&&typeof ofTeamFileSync==='function'?ofTeamFileSync(t.gameId):null;if(of)return{kind:'option file',label:'the option file’s file for its code ('+of.name+')',teamId:+t.gameId,scheme:of.rec.scheme,key:of.rec.ref,load:()=>tedTemplateBytes(of.rec)}}
