@@ -324,6 +324,10 @@ function biScheme(x){if(!BI_SCHEME.has(x.teamId))BI_SCHEME.set(x.teamId,TED.pars
 function biTeamFor(t){const gid=+t.gameId||0;const L=builtinTeams();if(gid)return L.find(x=>x.teamId===gid)||null;
   const nat=isNationalTeam(t);return L.find(x=>!!x.national===nat&&[t.name,t.gameSlot].some(n=>n&&nameScore(x.name,n)===1))||null}
 // sync: says where the file comes from; load() fetches the bytes (base64)
+// a club whose own file was made for another code than its own: an option-file club moved (codeMoved), and also a club the
+// project made apart that took over an option-file club's file (AL AIN, AL WAHDA, SHABAB AL AHLI DUBAI and SHARJAH of the ADNOC
+// Pro League, 3 December 2026: each kept its AFC Champions League club's file, with that club's manager, on its PLA code)
+const teamFileOtherCode=t=>{const r=t&&!t.sameAs&&S.teds[t.id];return !!(r&&!r.generated&&+r.tedTeamId&&+t.gameId&&!t.noCode&&+r.tedTeamId!==+t.gameId)};
 // the option file's team files for codes the export needs them for, read once from the package (teamFileInfo is synchronous)
 const OF_TFC=new Map();
 async function ofTeamFilesWarm(codes){for(const c of new Set((codes||[]).map(Number).filter(Boolean))){if(OF_TFC.has(c))continue;
@@ -334,7 +338,7 @@ function teamFileInfo(t){
   // own file is another code's, with that club's manager, which the game still gives to the club there; the game kept the old
   // club on the new code (the user's import of 3 December 2026). It is written from the option file's file for its new code,
   // as a club without a file is (genTeamFile), with its own name, players and pictures.
-  {const own=S.teds[t.id];if(own&&!own.generated&&typeof codeMoved==='function'&&codeMoved(t)&&typeof ofTeamFileSync==='function'){const of=ofTeamFileSync(t.gameId);
+  {const own=S.teds[t.id];if(own&&!own.generated&&teamFileOtherCode(t)&&typeof ofTeamFileSync==='function'){const of=ofTeamFileSync(t.gameId);
     if(of)return{kind:'option file',label:'the option file’s file for its new code ('+of.name+')',teamId:+t.gameId,scheme:of.rec.scheme,key:of.rec.ref,load:()=>tedTemplateBytes(of.rec)};
     const f=OF_TFC.get(+t.gameId);// read from the package when the option-file club of that code is no longer in the project (ofTeamFilesWarm)
     if(f)return{kind:'option file',label:'the option file’s file for its new code ('+f.name+')',teamId:+t.gameId,scheme:f.scheme,key:f.ref,load:async()=>f.b64}}}
