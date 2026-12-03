@@ -648,8 +648,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     exports kept a stale crest, manager or stadium name from an imported file: 11 such names in the ADNOC Pro League export,
     34 in the Roshn one. Now a name is written only for a picture the club holds; otherwise the name is cleared (an
     option-file club keeps its own names). *Where:* `teamFileNames`, the `clearImgs` of `genTeamFile` and `ofPlan`.
-  - **No stadium picture: the stadium stays none (65535)** (2026-12-03, the user: "if needed, make the system use 65535").
-    The game's own files say 65535; the studio's said 0 because a stadium picture name was written without a picture.
+  - **No picture: only the name is cleared; the default image code stays** (2026-12-03, the user: "there is a code for default
+    images. the default image code must stay"). The crest number (88) and stadium number (92) keep the starting file's value
+    when the club has no crest or stadium picture; the stadium was 0 only because a stadium picture name was written without a
+    picture. *Where:* `clearImgs` 'emblemName' in `TED.build`.
   - **A file built on a built-in template gets a manager of its own** (2026-12-03, the user: "make the system set one at
     random"): drawn from the managers of the option file's team files whose code no team holds now, the same one for the same
     club every time; never one a club in the game has. The template's own (SHARJAH's 102246) is no longer written.

@@ -68,7 +68,7 @@ async function genTeamFile(t,used){
   const names=teamFileNames(t,id);const m=await teamPlayersFor(t,src,g.b64);
   const o=await TED.build(Object.assign({},t,{players:m.players}),{b64:g.b64,teamId:id,scheme},
     {emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,stadiumFile:isNationalTeam(t)?undefined:names.stadium,sponsorFiles:names.sponsors,teamId:own||ofc?0:id,generic:!own&&!ofc,baseRec:m.baseRec,emptySquad:!own&&!m.players.length,
-     clearImgs:[...(names.manager?[]:['manager']),...(names.stadium||isNationalTeam(t)?[]:['stadium'])],coachId:!own&&!ofc?await freeCoachFor(t):0});
+     clearImgs:names.manager?[]:['manager'],coachId:!own&&!ofc?await freeCoachFor(t):0});
   // a file made again is written as a new record: the old blob stays for undo and snapshots (tedSaveTemplate deletes it otherwise)
   const prev=S.teds[t.id];if(prev&&prev.generated)delete S.teds[t.id];
   const P=TED.parse(o.bytes);const rec=await tedSaveTemplate(t.id,P,TED.b64(o.bytes),String(id).padStart(6,'0')+'.ted');

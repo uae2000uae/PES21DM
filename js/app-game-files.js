@@ -253,7 +253,10 @@ TED.build=async(team,tpl,opts={})=>{
     if(m){const o=1766+132*+m[1];d.fill(0,o,o+TED.IMGLEN);d.fill(0,o-20,o)}
     else if(k==='emblem'){d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN);TED.writeNum(d,T+8,2,0xFFFF)}
     else if(k==='manager')d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN);
-    else if(k==='stadium')TED.writeNum(d,T+12,2,0xFFFF)});// the stadium and sponsor names themselves are blanked by their own writer
+    else if(k==='stadium')TED.writeNum(d,T+12,2,0xFFFF)
+    // the name only: the default image code (crest number at 88, stadium number at 92) stays as the file has it (the user,
+    // 2026-12-03: "there is a code for default images. the default image code must stay")
+    else if(k==='emblemName')d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN)});// the stadium and sponsor names themselves are blanked by their own writer
   if(opts.emptySquad)for(let i=0;i<40;i++){const o=TED.PSTART+i*TED.PLEN;d.fill(0,o,o+TED.PLEN);TED.writeNum(d,A+4+i*4,4,0);TED.writeNum(d,A+164+i*2,2,0)}
   if(opts.keepSquad||opts.emptySquad)return{bytes:await TED.encrypt(d,raw),warn,created};// no team in the studio: a team-info file, imported with player and squad data off
   const teamId=opts.teamId||tpl.teamId;const keep=[],incoming=[],pids=new Set();
