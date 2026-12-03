@@ -643,6 +643,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55
     (PIALA INDONESIA's place, slot 44). The export already wrote 55 and slot 44, but the stored file kept 194 and slot 9.
+  - **A team file's squad order table lists only the places that hold a player, and byte 14816 is 0** (2026-12-03, the user's
+    six rounds of PS5 tests: the studio's squad of 38 was refused, "doesn't exist or prohibited", with all 40 places listed
+    and byte 14816 at 1, and accepted with only the 38 filled places listed and the byte at 0; GAME_TESTS 44). Which of the
+    two the game minds is still open. *Where:* `TED.build` (the order table), `TED_ORDFLAG`; the export check warns on a file
+    that lists empty places.
   - **A team file the studio makes is the option file's own file for its code** (2026-12-03, the user: "I thought you fixed
     that!", after the ADNOC Pro League's files built on the built-in SHARJAH file were refused). The code's own manager,
     stadium setting, team settings and kit records stay; the club's name, players and image names are written. Built-in

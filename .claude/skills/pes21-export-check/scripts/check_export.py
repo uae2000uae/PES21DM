@@ -396,6 +396,12 @@ def check_team(R, p, d, teams, named, codes, info, base_codes):
     elif gaps:
         R.add("should", "Gap in the squad places", "Places are filled from 1 with no gaps.", "%s: empty places %s" % (who, gaps))
     listed = [v for v in order if v < 40]
+    emptylisted = [v + 1 for v in listed if v not in filled]
+    if emptylisted:
+        R.add("should", "Squad order table lists empty places",
+              "The game refused the studio's squad of 38 with all 40 places listed (and byte 14816 at 1) and took it with only the "
+              "filled places listed (3 December 2026, tests Y1 and Y2). Many option-file files list empty places and are taken, so "
+              "this is a warning; TED.build lists only filled places.", "%s: places %s%s" % (who, emptylisted, ", byte 14816 = %d" % d[14816] if d[14816] else ""))
     miss = [i + 1 for i in filled if i not in listed]
     if miss:
         R.add("must", "Player not in the squad order table",

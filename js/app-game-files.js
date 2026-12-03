@@ -230,6 +230,7 @@ let _usedPid={at:0,set:null};function usedPlayerIds(){if(_usedPid.set&&Date.now(
    the team block (80), the squad block (756), the tactics block (1040), three team references at 128, 132 and 136 (code << 14
    plus a small number kept as it is), and each kit record that is set (1668 + 132 k, the same form). Every change of a file's
    team code goes through here. */
+const TED_ORDFLAG=14816;// 0 on every team file the game accepted in the 3 December tests (see the squad order table below)
 const TED_REF14=[128,132,136],TED_KITREF=[0,1,2,3,4].map(k=>1668+132*k);
 function tedSetTeamId(d,id){id=+id;const T=TED.TEAM,A=TED.ASSIGN;TED.writeNum(d,T,4,id);TED.writeNum(d,A,4,id);TED.writeNum(d,TED.TACT,4,id);
   const ref=o=>{const v=TED.readNum(d,o,4);if(!v||v===0xFFFFFFFF)return;TED.writeNum(d,o,4,((id*16384)+(v%16384))>>>0)};TED_REF14.forEach(ref);TED_KITREF.forEach(ref)}
@@ -301,8 +302,11 @@ TED.build=async(team,tpl,opts={})=>{
     // it, so the list keeps its shape (the new goalkeeper in the old one's place stays where the goalkeeper was)
     tplOrd.filter(v=>v<40).forEach((v,k)=>{const pid=tplPid[k];let i=pid?place.get(pid):undefined;if(i===undefined&&v<n)i=v;if(i!==undefined&&!ord.includes(i))ord.push(i)});
     for(let i=0;i<n;i++)if(!ord.includes(i))ord.push(i);
-    if(tplAll)for(let i=n;i<40;i++)ord.push(i);// a file that listed all 40 places keeps doing so
-    for(let i=0;i<40;i++)d[ORD+i]=i<ord.length?ord[i]:0xFF}
+    // only the places that hold a player, never an empty one, and byte 14816 at 0 (the user's PS5 tests of 3 December 2026: the
+    // same squad of 38 was refused, "doesn't exist or prohibited", with all 40 places listed and byte 14816 at 1 (test Y2), and
+    // accepted with the 38 filled places listed and the byte at 0 (Y1); every file the game took that day was written that way.
+    // Which of the two the game minds is not known yet: game test 58)
+    for(let i=0;i<40;i++)d[ORD+i]=i<ord.length?ord[i]:0xFF;d[TED_ORDFLAG]=0}
   return{bytes:await TED.encrypt(d,raw),warn,created};
 };
 

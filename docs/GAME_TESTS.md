@@ -796,3 +796,25 @@ tested, but I don't remember the results."
 | 4 allows adding | Number of teams ✓; record the limit. |
 
 **Result:** 3 December 2026, PS5, the files of the 2 December run. The user's answers, in their words: `b01_q43c_71205_other_club.ted` (another club's whole file on an AFC Champions League code): "Refused". Its restore file (the team's own, same code) was accepted. Look only: the group lists "32" teams; "they can swap teams. logo and name not editable in the game"; can the game export it: "no".
+
+---
+
+## 44. Why did the game refuse the ADNOC Pro League's team files ("doesn't exist or prohibited")?
+
+**Why it matters.** Every team file of the studio's ADNOC Pro League export was refused on 3 December 2026, after the team
+code was written in all six places. The user split the files in six rounds of PS5 tests the same day (folders
+`D:\PES21-local-testinal-exports\game-tests-2026-12-03-teams` to `-teams-6`, each with a RUN SHEET).
+
+**Result:** 3 December 2026, PS5, the user's answers. T1-T4 (the studio's files with one or all of: the code's own manager,
+stadium none, kit records, the unknown team bytes): all refused. U1-U4 (the option file's own MLS file with one part changed:
+name, kit pictures, the squad with option-file data, the squad with the studio's data, doubtful players left out): "all
+worked". V1-V4 (one doubtful player added with the option file's record: an AFC club's edit-ID player, another edit-ID player,
+two players of other leagues): "all imported". W1-W3 (the same with the studio's record): good; W4 (T4 again, on the option
+file's file): rejected, and rejected again later. X1-X4 (W4 split: the 38 players alone; name and pictures with 36; each
+alone): "all imported". **Y1** (W4 with only the 38 filled places in the squad order table and byte 14816 at 0): accepted.
+**Y2** (X1 with all 40 places listed and byte 14816 at 1): refused.
+
+**What it means for the app:** TED.build lists only the places that hold a player, never an empty one, and writes byte 14816
+as 0. Still open: which of the two the game minds (Y2 changed both), and why 347 of the option file's own team files list all
+40 places with byte 14816 at 1 and are taken. A test that changes only one of them would settle it.
+
