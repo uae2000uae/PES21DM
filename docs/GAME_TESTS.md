@@ -25,7 +25,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 2 | One player ID in two club files: what does the game end with? | Answered again (1 December 2026): the club imported last lists him, the other is one player short |
 | 7 | Do the studio's "PES default image" markers work in the game, both ways? | Run on 1 December 2026; not settled (no test showed the picture its file named) |
 | 8 | What does a team-info file do when *Apply player and squad data* is on? | Answered for ON (1 December 2026): the name changes and every squad place shows "---". OFF: nothing seen to change; not confirmed |
-| 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Mostly answered: code and slot must be the competition's own pair (tests 21 to 23). 13a to 13d open (13c's answer of 24 November withdrawn). 13c: tested many times (the user, 1 December 2026); the game's own leagues do not take a title or logo (the user's table, 2 December 2026) |
+| 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Run on 3 December 2026. Own code and slot: the title shows. The game's own competitions (KONAMI Cup and League): title and logo do not show. A code and a slot of two competitions: two different results (13a second file, 13b), not settled |
 | 15 | Can a competition take more teams than it has, and how many? | Waiting for leagues with a competition file (the user's table, 2 December 2026); new test, run with question 42. Settled for the other kinds |
 | 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Partly answered (1 December 2026): a "name may be fixed" team took the file's name. The licensed team's other fields could not be judged |
 | 18 | What does the game keep of a team the studio deletes? | Partly answered (1 December 2026): two new players on another club's IDs show by name, that club is two shorter. 18a not looked at |
@@ -34,7 +34,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 26 | Can a team file change a team's emblem, licensed or not? | Answered (the user, 1 December 2026: "we did that 19th and 22nd"): emblems go with team names. The crest tests of 1 December decide nothing |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026). Open: can another club take a Classic Teams place with its own name, and can a third Classic team exist? |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Mostly answered (3 December 2026): a national team takes a club player whose record is in its file, and he stays at his club; an ID with no record is refused; a national player renamed in the national team's file showed "---" there and the new name at his club |
-| 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Open (a downloaded league changes them; the option file does not tie 108-109 to a league and its cups) |
+| 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Run on 3 December 2026: all accepted; no field could be judged (the page had no before-values). Seen: the logo was lost on the second file imported for a league |
 | 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Mostly answered (3 December 2026): a club loses exactly the players another club takes; a club left under 11 is back at 11. Which players fill it: not seen |
 | 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
@@ -309,6 +309,8 @@ For each: accepted or refused, and the title and emblem shown in the competition
 | 13c accepted | Every competition of the game can be retitled; the studio can write files for the 22 it has none for. |
 | 13c refused | Those competitions are fixed; say so on the competition's page. |
 | 13d: only names change | A competition file is title and emblem only; format and teams come from the game. |
+
+**Result:** 3 December 2026, PS5, batches 7, 8, 9 and 12 of the 30 November run (folder `game-tests-left`). The user's answers, in their words: every file accepted. **13a**, own code and slot (`b07_q13_a_own_pair.ced`): the Championship shows T13A ONE: "Yes". Then another code on the same slot (`b08_q13_a_other_code.ced`, code 83 on slot 66): T13A TWO shows on "Neither"; "game reset the league to origin logo and team name". **13b**, the Championship's code on the Playoffs' slot (`b09_q13_b_other_slot.ced`; neither Accepted nor Refused pressed): T13B SAME CODE shows on "The Playoffs"; "also lost the logo". **13c**, the game's own KONAMI Cup and KONAMI League (`b07_q13_c_konami_cup.ced`, `b07_q13_c_konami_league.ced`): accepted; title "Does not show"; logo "Does not show". **13d**, a league title on a cup and a cup title on a league (`b07_q13_d_cup_slot.ced`, `b07_q13_d_league_slot.ced`): accepted; what changed: "Nothing"; "cups dont have teams to check". All eight restore files: "Done".
 
 **Result (13c):** withdrawn. The results recorded on 24 November 2026 are not trusted (the user, 24 November: "I don't trust the
 tests I did … after t60 … I'll have to test them again"). They are in the git history of this file (commit fb2b056) for
@@ -717,7 +719,7 @@ the competition's name and logo in menus, the match presentation (entrance, boar
 | The cups played with a league change | The user's idea holds: the field ties cups to a league. |
 | Nothing changes | The field is not read on import; the rule stays as it is. |
 
-**Result:**
+**Result:** 3 December 2026, PS5, batches 7, 8, 9 and 12 of the 30 November run (folder `game-tests-left`). The user's answers, in their words: every file accepted. 32a (`b07_q32a_b108.ced`): no note. 32d, the version stamp (`b07_q32d_version.ced`): "no idea what was before". 32b (`b08_q32b_b110.ced`): "no idea. logo reset though." 32c (`b08_q32c_b106.ced`): "no idea. tag added, logo rest (roshn logo disappeared)". 32e (`b09_q32e_three.ced`): "no idea." The page gave no description of how each league looked before, so no field could be judged; the only thing seen is that the logo went on the second file imported for a league.
 
 ---
 
