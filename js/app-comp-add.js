@@ -109,19 +109,38 @@ async function teamPlaceAsk(list,newComps){const rows=(list||[]).filter(x=>S.tea
    with the image names the code has for the pictures the club holds, and the stadium, manager and sponsor names cleared
    where it holds none. The squad is left as it is (keepSquad). An option-file club is not rewritten: its file is the option
    file's, and a moved one is exported as a new one (codeMoved). The old file stays stored, so undo and snapshots keep it. */
-const tfcNeeds=t=>{const r=t&&S.teds[t.id];const id=t&&+t.gameId;return !!(r&&!r.generated&&r.ref&&!isOfRef(r.ref)&&!t.of&&!t.sameAs&&!t.noCode&&id&&+r.tedTeamId&&+r.tedTeamId!==id)};
-async function teamFileToCode(t){if(!tfcNeeds(t))return false;const r=S.teds[t.id];const id=+t.gameId;
+// the code a club's stored file should carry: its own game code when it has one (not an option-file club: a moved one is exported
+// as a new one, codeMoved), else the file's own. Only a stored file that is not the option file's own (isOfRef) is written.
+const tfcFile=t=>{const r=t&&!t.sameAs&&S.teds[t.id];return r&&r.ref&&!isOfRef(r.ref)&&+r.tedTeamId?r:null};
+const tfcTarget=t=>{const r=tfcFile(t);if(!r)return 0;return !t.of&&!t.noCode&&+t.gameId?+t.gameId:+r.tedTeamId};
+const tfcNeeds=t=>{const r=tfcFile(t);return !!r&&tfcTarget(t)!==+r.tedTeamId};
+// (2026-12-03, the user: "make any created updated or imported team do the same ... within the competition update ... and when
+// applying a new code for a team in Game Codes page"): also a file whose code is right but which names another team inside
+// (tedTeamIdOff: the tactics block and the team references, a file built on a template before that day) is written again
+async function tfcInnerOff(t){const r=tfcFile(t);if(!r)return false;try{const d=TED.decrypt(TED.unb64(await tedTemplateBytes(r)));return tedTeamIdOff(d).length>0}catch(e){return false}}
+async function teamFileToCode(t){const r=tfcFile(t);if(!r)return false;const id=tfcTarget(t);const move=id!==+r.tedTeamId;if(!move&&!await tfcInnerOff(t))return false;
   const has=x=>!!(x&&S.images[x]);const nm=(k,i)=>{const y=codeImgName(t,k,i);return y&&y.name?y.name:undefined};
   const kits=[0,1,2,3,4].map(i=>{const k=(t.kits||[]).find(z=>z.slot===OF_KIT_SLOT[i]);return k&&has(k.img)?nm('kit',i):undefined});
   const b64=await tedTemplateBytes(r);
-  const o=await TED.build(t,{b64,teamId:+r.tedTeamId,scheme:r.scheme},{teamId:id,keepSquad:true,
+  // a new code brings its image names and clears the old file's stale ones; the same code changes nothing but the team code inside
+  const o=await TED.build(t,{b64,teamId:+r.tedTeamId,scheme:r.scheme},move?{teamId:id,keepSquad:true,
     emblemFile:has(t.emblem)?nm('emblem',0):undefined,managerFile:has(t.managerPhoto)?nm('manager',0):undefined,kitFiles:kits,
     stadiumFile:has(t.stadiumImg)?nm('stadium',0):'',sponsorFiles:[0,1,2].map(i=>has((t.sponsorImgs||[])[i])?nm('sp'+(i+1),0):''),
-    clearImgs:has(t.managerPhoto)?[]:['manager']});
-  const nb=TED.b64(o.bytes);const d=TED.decrypt(o.bytes);if(TED.readNum(d,TED.TEAM,4)!==id)throw new Error(t.name+': its team file could not be written at code '+id);
+    clearImgs:has(t.managerPhoto)?[]:['manager']}:{teamId:id,keepSquad:true,teamInfo:false});
+  const nb=TED.b64(o.bytes);const d=TED.decrypt(o.bytes);if(TED.readNum(d,TED.TEAM,4)!==id||tedTeamIdOff(d).length)throw new Error(t.name+': its team file could not be written at code '+id);
   const ref=await Store.putBlob(new Blob([nb],{type:'text/plain'}),'text/plain');TED_CACHE.set(ref,nb);
-  const rec=Object.assign({},r,{tedTeamId:id,file:id+'.ted',ref,emblemFile:TED.readStr(d,TED.IMG.emblem,TED.IMGLEN),at:Date.now(),was:{code:+r.tedTeamId,file:r.file,ref:r.ref}});
+  const rec=Object.assign({},r,{tedTeamId:id,file:move?id+'.ted':r.file,ref,emblemFile:TED.readStr(d,TED.IMG.emblem,TED.IMGLEN),at:Date.now(),was:{code:+r.tedTeamId,file:r.file,ref:r.ref}});
   S.teds[t.id]=rec;Store.put('teds',rec);return true}
+// any team saved (created, imported, updated, given a code on Game codes, moved, placed by a replaced competition): its stored
+// file follows, a moment later, so a batch is handled together. A pass over every team runs once after the project loads.
+const TFC={q:new Set(),t:0,run:false};
+function tfcSoon(id){if(id)TFC.q.add(id);clearTimeout(TFC.t);TFC.t=setTimeout(tfcRun,1200)}
+async function tfcRun(){if(TFC.run){tfcSoon();return}TFC.run=true;const ids=[...TFC.q];TFC.q.clear();let n=0;const bad=[];
+  try{for(const id of ids){const t=S.teams[id];if(!t)continue;try{if(await teamFileToCode(t))n++}catch(e){bad.push(t.name+' ('+(e.message||e)+')')}}}finally{TFC.run=false}
+  if(n)toast(n+' team file'+(n===1?' now names':'s now name')+' '+(n===1?'its':'their')+' own code inside','ok');
+  if(bad.length)toast('Team file not written at its code: '+bad.slice(0,4).join('; ')+(bad.length>4?' …':''),'err')}
+{const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&!TFC.run&&tfcFile(t))tfcSoon(t.id)}}
+{let done=false;const once=()=>{if(done||!teamsArr().length)return;done=true;teamsArr().forEach(t=>{if(tfcFile(t))TFC.q.add(t.id)});tfcSoon()};setTimeout(function w(){if(teamsArr().length)once();else if(!done)setTimeout(w,5000)},8000)}
 // every club of the competitions this apply placed, and the clubs given codes here: their own files follow their codes
 async function filesToCodes(ids,newComps){const cs=new Set((newComps||[]).map(g=>g.id));const L=teamsArr().filter(t=>(cs.has(t.compId)||(ids||[]).includes(t.id))&&tfcNeeds(t));
   let n=0;const bad=[];for(const t of L){try{if(await teamFileToCode(t))n++}catch(e){bad.push(t.name+' ('+(e.message||e)+')')}}

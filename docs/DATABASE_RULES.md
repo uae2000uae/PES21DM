@@ -364,6 +364,10 @@ file no competition), so it cannot be changed. The rules that follow:
    128, 132 and 136, and each kit record that is set (1668 + 132 × kit); the references are code × 16384 plus a small number,
    kept as it is. `tedSetTeamId` writes them all whenever `TED.build` is given a `teamId`. Files that named their template's
    team (SHARJAH, 71212) there were refused by the game and changed SHARJAH instead.
+   A club's stored file (any file that is not the option file's own) is kept that way on every save of the club (created,
+   imported, updated, given a code on Game codes, moved, placed by a replaced competition) and once after the project
+   loads: it is written again at its club's code, or at its own code when only the inside is wrong (`teamFileToCode`,
+   `tfcSoon`; the user, 3 December 2026: "make any created updated or imported team do the same").
 7. **A club's own team file follows its code when it takes one in a replaced league** (the user, 3 December 2026). A
    club imported from a package keeps that package's file (`S.teds[id]`), which names the code it was made for. When the
    club takes a code by replacing a league (Apply, Apply all, Install: the new clubs' codes, or the *Clubs you already

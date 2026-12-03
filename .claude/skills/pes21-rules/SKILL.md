@@ -631,6 +631,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     each kit record that is set (1668 + 132 × kit, same form). The studio wrote only 80 and 756, so the files still named
     SHARJAH (71212). *Where:* `tedSetTeamId` (every `TED.build` with `teamId`), `tedTeamIdOff`; the export check's "Team file
     names another team inside".
+    Every club's stored file follows on its own (2026-12-03, the user: "make any created updated or imported team do the
+    same. make sure this also happens within the competition update we fixed earlier, and when applying a new code for a team
+    in Game Codes page"): each save of a club, and one pass after the project loads, writes its file again at its code
+    (`teamFileToCode` through the save hook, `tfcSoon`); an option-file club keeps its own file's code.
   - **A file the studio made is made again when its code changes** (`needsCompFile`, 2026-11-24). ADNOC Pro League's file
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55
