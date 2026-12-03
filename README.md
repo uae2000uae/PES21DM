@@ -72,20 +72,22 @@ Fonts load from Google Fonts when online. Offline, the page uses system fonts.
 
 ## Game files for the USB drive (.ted / .ced)
 
-Partial Export writes real PES 2021 files next to the images they use, so the game links them on import:
-- **Team files (.ted)** for *Import Team*: name, short name, stadium, squad, numbers and ratings. The emblem (`E_…png`) and manager photo (`M_…png`) are named inside the file and sit in the same folder.
-- **Competition files (.ced)** for *Import Competition*: name and emblem (`C_…png`), linked the same way.
+Both exports, **Export Option File** and **Partial Export**, write real PES 2021 files, laid out the same way: `WEPES/<competition code> <competition>/<team code> <team>/`, with the team's images in `images/emblems|kits|manager|stadium|sponsors/` and a competition's logo in `Logo/`. The game links files only by the names inside them:
+- **Team files (`<team code>.ted`)** for *Import Team*: name, short name, stadium, squad, numbers and ratings, and the names of the crest, kits, manager photo, stadium image and sponsor boards.
+- **Competition files (`<competition code>.ced`)** for *Import Competition*: name and logo.
+
+**Partial Export** (Import / Export → Partial Export) is Export Option File for the teams and competitions you pick: the same plan and the same writer, so every file has the name, folder and bytes *First install* gives it (images under the names their team or competition file gives them; files you didn't edit byte for byte). You can leave whole kinds of files out (team files, competition files, crests, logos, kits, manager photos, stadium images, sponsor boards). `_Read me/` holds a README, the Update Sheet, CSVs and the Extras page's files. It doesn't move the baseline or record an install: *Changes only* still includes those teams until an Export Option File export is confirmed.
 
 Where each file comes from, in order:
 1. A file you imported (Import files page): exported from the game with Edit → Data Management → Import/Export → Export Team / Export Competition. Best results.
 2. A built-in file from `js/pes-templates.js`, when the team or competition matches it by name or in-game ID.
 3. The generic template, when you enter the in-game team or competition ID (Team → Details, or the competition form). Experimental: kit colours, coach and tactics come from the template.
 
-Every team carries a game file: its real PES 2021 team ID (from PES Master), or, for a club the game doesn't have, a free in-game slot it replaces (the game's fictional clubs first, then teams from leagues the project doesn't use; the team's *Replaces in-game team* field names it). Image files are renamed to serials from that ID (`E_000101.png`, `M_000101.png`). Competitions carry their game file where the ID is known (Premier League 17, FIFA World Cup 34); the rest have serial emblem names (`C_X01.png` …) until their .ced is imported. A team with no squad in the studio gets a team-info file (name starts with `I`), imported with *Apply player and squad data* off so the game keeps its own squad.
+Every team carries a game file: its real PES 2021 team ID (from PES Master), or, for a club the game doesn't have, a free in-game slot it replaces (the game's fictional clubs first, then teams from leagues the project doesn't use; the team's *Replaces in-game team* field names it). Images keep the option file's names, or the names the game has for the team's code; a new one is named by type and number (`E0001.png`, `K0012.png`). A team with no squad in the studio gets a team-info file, imported with *Apply player and squad data* off so the game keeps its own squad (the README in `_Read me` lists them).
 
-Players the game doesn't have are created as new edit players (their appearance is copied from a template player). A team with no players in the studio keeps the game's squad.
+Players no game file has are left out and listed in the export's notes: the studio writes no player under an ID the game doesn't already hold. A team with no players in the studio keeps the game's squad.
 
-Before you download, the **connection check** reads every file back (checksum, size, name, team/competition ID) and confirms that each image a file names is in the package, in the same folder, at the size PES expects. It blocks the export on problems, for example an unticked emblem or two files for the same in-game team. **Write to USB drive** (Chrome or Edge on a computer) writes the files straight to the drive's `WEPES` folder and reads them back.
+Both exports save as a ZIP, write to a folder (pick the USB drive itself: the files go in its `WEPES` folder; an export that stopped continues where it was) or, when the studio runs from this computer, *Save on this computer*. To check what was written the way the game reads it, run the export check (`.claude/skills/pes21-export-check`).
 
 ## eFootball database (current squads and ratings)
 

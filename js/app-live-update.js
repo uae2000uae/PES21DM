@@ -650,8 +650,8 @@ function impMarkAlready(){const st=impState();try{impGuessComps()}catch(e){}if(s
 function impTickAll(st){(st.teds||[]).forEach(x=>{x.already=false;x.on=true});(st.ceds||[]).forEach(x=>{x.already=false;x.on=true});
   st.images.forEach(i=>{i.already=false;i.on=true});st.tables.forEach(t=>{if(t.kind!=='unknown')t.on=true});(st.updates||[]).forEach(x=>x.on=true);(st.extras||[]).forEach(x=>x.on=true)}
 /* ---- Import / Export: one page in five tabs ----
-   Summary · Export Option File (First install / Changes only, at the option file's own paths) · Partial Export (an add-on
-   package for Import Team / Competition / Images) · Import Option File (the package and building the project from it) · Import files. */
+   Summary · Export Option File (First install / Changes only, at the option file's own paths) · Partial Export (the chosen teams and
+   competitions, written as Export Option File writes them) · Import Option File (the package and building the project from it) · Import files. */
 const IO_TABS=[['sum','Summary'],['ofexp','Export Option File'],['usb','Partial Export'],['of','Import Option File'],['import','Add to Option file']];
 /* ----- Import / Export → Summary: what you changed and what the export will do, before you export -----
    In one place: the changes since the baseline (teams, players, competitions), the files Changes only would write (the
@@ -715,57 +715,56 @@ ACT.ofTab=el=>{S.ui.ofTab=el.dataset.tab;if(el.dataset.tab==='sum'&&S.ui.tocSt)d
 {const _r=route;route=()=>{const h=location.hash;if(h==='#import'||h==='#export'){S.ui.ofTab=h==='#import'?'import':'usb';history.replaceState(null,'','#optionfile')}return _r()}}
 ACT.openImport=()=>{S.ui.ofTab='import';if(location.hash==='#optionfile')rerender();else location.hash='optionfile'};
 /* ================= Partial Export: one page, in the order you decide things =================
-   1 What to export (teams and competitions) · 2 What goes in (game files, images, extras) · 3 Folders and batches · Build.
-   A project built from an option file is pointed to Import / Export → Export Option File → First install / Changes only, which reproduce the
-   option file at its own paths; here, the option file's names are kept and the images it already has are left out. */
+   1 What to export (teams and competitions) · 2 What goes in (kinds of files, files for you) · 3 Export.
+   The files are planned and written by the Export Option File engine (pxPlan → ofPlan, ofWrite in app-option-file.js): the
+   same names and folders First install gives the selected teams and competitions. */
 VIEWS.export=()=>{
-  const e=scopeState();const E=ensureExp();const P=E.parts;const sz=S.settings.sizes;const pk=S.settings.ofPkg;
+  const e=scopeState();const E=ensureExp();const P=E.parts;const pk=S.settings.ofPkg;
   const base=dataFor('baseline');const changed=base?changedTeamIds(diffData(base,currentData())):null;
-  const groups=[...compsArr().map(c=>[c.id,c.name,teamsArr().filter(t=>t.compId===c.id)]),['__none','Unassigned teams',teamsArr().filter(inNoComp)],['__game','Classic Teams',teamsArr().filter(gameNoLeague)]].filter(g=>g[2].length||S.comps[g[0]]);
   const scope=exportScope();const inf=scope.teams.map(teamFileInfo);const vis=expVisible();const nVis=vis.reduce((a,g)=>a+g.ts.length,0);
-  const nT=inf.filter(Boolean).length,nG=inf.filter(x=>x&&x.kind==='generic').length,nC=scope.comps.filter(compFileInfo).length;
-  const nOf=scope.teams.filter(t=>t.of).length;
-  const chk=(k,label,dis,extra='')=>`<label class="c"><input type="checkbox" data-act="expPart" data-k="${k}" ${P[k]?'checked':''} ${dis?'disabled':''}> <span>${label}</span></label>${extra}`;
-  const sub=(k,label,dis)=>`<label class="c" style="margin-left:24px"><input type="checkbox" data-act="expPart" data-k="${k}" ${P[k]?'checked':''} ${dis?'disabled':''}> <span>${label}</span></label>`;
-  const exp=tag=>` <span class="tag t-mov">${tag}</span>`;
-  return `<h1>Partial Export</h1><p class="sub">Export only the teams and competitions you pick, as a package for PES 2021's <b>Import Team</b>, <b>Import Competition</b> and <b>Import Images</b>, with an Update Sheet for anything the game files can't carry. You see every file before you download it or write it to a drive.</p>
-  ${pk?`<div class="infobox small" style="margin-bottom:16px">Your project is built from <b>${esc(pk.name)}</b>. To install the whole option file, or everything you changed, at its own folders and file names, use <b>Export Option File</b>. A partial export keeps the option file's file names, so an edited image replaces the original, and leaves out images the option file already has. <button class="sm" data-act="ofTab" data-tab="ofexp">Open Export Option File</button></div>`:''}
+  const nT=inf.filter(Boolean).length,nC=scope.comps.filter(compFileInfo).length,any=scope.teams.length||scope.comps.length;
+  const chk=(k,label,dis,extra='')=>`<label class="c"><input type="checkbox" data-act="expPart" data-k="${k}" ${pxOn(k)?'checked':''} ${dis?'disabled':''}> <span>${label}</span></label>${extra}`;
+  const doc=(k,label,extra='')=>`<label class="c"><input type="checkbox" data-act="expPart" data-k="${k}" ${P[k]?'checked':''}> <span>${label}</span></label>${extra}`;
+  const px=S.ui.px&&S.ui.px.plan&&S.ui.px.plan.key===pxKey()?S.ui.px.plan:null;const sv=S.ui.pxSaved;
+  const optTxt=`<b>${S.settings.ofExtra===false?'leave out':'write'}</b> teams and competitions the option file doesn't have, and <b>${ofInGameOnly()?'leave out':'write'}</b> those with no place in the game`;
+  return `<h1>Partial Export</h1><p class="sub">Export only the teams and competitions you pick, written exactly as <b>Export Option File</b> writes them: the same file names (team files by team code, competition files by competition code, images under the names their files give) in the same folders (<code>WEPES/&lt;code&gt; &lt;competition&gt;/&lt;code&gt; &lt;team&gt;/images/&lt;type&gt;/</code>). Files for you (README, Update Sheet, data) go in <code>_Read me</code>. You see every file before you write it.</p>
+  <div class="infobox small" style="margin-bottom:16px">${pk?`Your project is built from <b>${esc(pk.name)}</b>. A partial export is the complete file set of what you pick, as First install writes it, files you didn't edit byte for byte. It doesn't move the baseline: <b>Changes only</b> on Export Option File still includes these teams until an export there is confirmed as imported. `:'This project isn\'t built from an option file: team and competition files come from the files you imported or the built-in ones. '}The options on Export Option File apply here too: now they ${optTxt}. <button class="sm" data-act="ofTab" data-tab="ofexp">Open Export Option File</button></div>
   <div class="grid g2">
-   <div class="card"><h3>1 · What to export</h3>${aiPurpose('Nothing is selected to start with: narrow the list with the filters, then tick the competitions and teams that go into the package.')}
+   <div class="card"><h3>1 · What to export</h3>${aiPurpose('Nothing is selected to start with: narrow the list with the filters, then tick the competitions and teams to export.')}
     <div class="row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap"><input type="search" data-in="expQ" value="${esc(e.f.q)}" placeholder="Search teams or competitions" aria-label="Search teams or competitions" style="flex:1;min-width:180px">
      <select data-ch="expF" data-k="comp" aria-label="Competition">${opts([['','All competitions'],...compsArr().map(c=>[c.id,c.name]),...(teamsArr().some(inNoComp)?[['__none','Unassigned teams']]:[])],e.f.comp)}</select>
      <select data-ch="expF" data-k="show" aria-label="Which teams">${opts([['all','All teams'],...(base?[['changed',`Changed since the baseline (${changed.size})`]]:[]),...(pk?[['new','Not in the option file']]:[]),['selected','Selected only']],e.f.show)}</select></div>
-    <div class="row" style="margin-bottom:8px"><button class="sm" data-act="expAll" data-v="all" ${teamsArr().length||compsArr().length?'':'disabled'} title="Every team and competition, whatever the filters show">Select all</button><button class="sm" data-act="expAll" data-v="1" ${nVis?'':'disabled'}>Select the ${nVis} team${nVis===1?'':'s'} shown</button><button class="sm ghost" data-act="expAll" data-v="0" ${scope.teams.length||scope.comps.length?'':'disabled'}>Clear selection</button>
+    <div class="row" style="margin-bottom:8px"><button class="sm" data-act="expAll" data-v="all" ${teamsArr().length||compsArr().length?'':'disabled'} title="Every team and competition, whatever the filters show">Select all</button><button class="sm" data-act="expAll" data-v="1" ${nVis?'':'disabled'}>Select the ${nVis} team${nVis===1?'':'s'} shown</button><button class="sm ghost" data-act="expAll" data-v="0" ${any?'':'disabled'}>Clear selection</button>
      <span class="small muted">Ticking a competition adds its competition file and the teams it shows.</span></div>
     <div class="tree" style="max-height:440px;overflow:auto">${vis.map(g=>{const nOn=g.all.filter(t=>e.it.has(t.id)).length;const on=g.id.startsWith('__')?g.ts.length&&g.ts.every(t=>e.it.has(t.id)):e.ic.has(g.id);
       return `<details ${vis.length<4||e.f.q||e.f.show!=='all'?'open':''}><summary><input type="checkbox" data-act="expComp" data-id="${g.id}" ${on?'checked':''} aria-label="Include ${esc(g.name)}"> <b>${esc(g.name)}</b> <span class="muted small">${nOn}/${g.all.length} teams${!g.id.startsWith('__')&&e.ic.has(g.id)?' · competition file':''}</span></summary>
      <div class="teams">${g.ts.map(t=>`<label class="c small"><input type="checkbox" data-act="expTeam" data-id="${t.id}" ${e.it.has(t.id)?'checked':''}> ${esc(t.name)}${changed&&changed.has(t.id)?' <span class="tag t-upd">changed</span>':''}</label>`).join('')}</div></details>`}).join('')||`<p class="muted">${teamsArr().length?'No teams match these filters.':'No teams yet.'}</p>`}</div>
     ${expPickedHTML()}</div>
-   <div class="card"><h3>2 · What goes in</h3>${aiPurpose('Choose the files: game files carry names, players and ratings; images carry crests, logos, kits and photos.')}
+   <div class="card"><h3>2 · What goes in</h3>${aiPurpose('Every kind of file is in, as Export Option File writes it. Untick a kind to leave its files out; nothing else changes.')}
     <div class="expgrp"><b>Game files</b>
-     ${chk('ted',`Team files (.ted) for <b>Import Team</b>: names, players, numbers, ratings, skills, with the crest, kits and manager photo named inside${exp('experimental')} <span class="muted small">${nT} of ${scope.teams.length} teams${nG?', '+nG+' on the generic template':''}</span>`,!nT)}
-     ${NEW_IDS_TESTED?`${sub('newPlayers','Also write players no game file has, under IDs the game already has (an unregistered player\'s, for example). Off: they are left out. The game never creates a player from a team file, and it refuses the whole team if one isn\'t in the game',!(nT&&P.ted))}${sub('realIds','Use their real game ID when known, so the existing game player is updated instead of copied'+exp('experimental'),!(nT&&P.ted&&P.newPlayers))}`:'<p class="small muted" style="margin:2px 0 0 24px">Players no game file has are left out and listed in the notes: the studio writes no player under an ID the game does not already hold.</p>'}
-     ${chk('ced',`Competition files (.ced) for <b>Import Competition</b>: name and logo${exp('experimental')} <span class="muted small">${nC} of ${scope.comps.length} competitions</span>`,!nC)}
-     <p class="small muted" style="margin:2px 0 0">A team or competition has a game file when it came from an option file, when you imported its .ted/.ced, or when it has an in-game ID (generic template).</p></div>
-    <div class="expgrp"><b>Images</b>
-     ${chk('emblem',`Team crests <span class="muted small">(${sz.emblem}×${sz.emblem})</span>`)}
+     ${chk('ted',`Team files (.ted) for <b>Import Team</b>, named by team code <span class="muted small">${nT} of ${scope.teams.length} teams have one</span>`)}
+     ${chk('ced',`Competition files (.ced) for <b>Import Competition</b>, named by competition code <span class="muted small">${nC} of ${scope.comps.length} competitions have one</span>`)}
+     <p class="small muted" style="margin:2px 0 0">${NEW_IDS_TESTED?'Players no game file has follow Export Option File\'s option "Also write players no game file has".':'Players no game file has are left out and listed in the notes: the studio writes no player under an ID the game does not already hold.'}</p></div>
+    <div class="expgrp"><b>Images</b> <span class="small muted">under the names the team and competition files give them</span>
+     ${chk('emblem','Team crests')}
      ${chk('comp','Competition logos')}
-     ${chk('kit','Kit textures','',`<label class="f" style="margin:4px 0 4px 24px;max-width:380px"><span class="sr">Kit texture size</span><select data-ch="kitExport" aria-label="Kit texture size" ${P.kit?'':'disabled'}>${opts([['keep','Full size (Strip L, up to 2048)'],['1024','Smaller: 1024 (Strip S)']],S.settings.kitExport)}</select></label>`)}
-     ${chk('manager','Manager photos <span class="muted small">(a placeholder for teams without one)</span>')}
-     <label class="c"><input type="checkbox" data-act="expPart" data-k="stadium" ${P.stadium!==false?'checked':''}> <span>Stadium images <span class="muted small">(drawn for teams without one)</span></span></label>
-     <label class="c"><input type="checkbox" data-act="expPart" data-k="sponsor" ${P.sponsor!==false?'checked':''}> <span>Sponsor &amp; press-room boards <span class="muted small">(drawn for empty slots)</span></span></label>
-     ${pk?sub('ofAll','Also include images your option file already has (normally left out)',false):''}</div>
-    <div class="expgrp"><b>Extras</b>
-     ${chk('sheet','Update Sheet: a readable checklist for names, players, ratings and kits','',`<label class="f" style="margin:4px 0 4px 24px;max-width:380px"><span class="sr">Update Sheet contents</span><select data-ch="expSheet" aria-label="Update Sheet contents" ${P.sheet?'':'disabled'}>${opts([['auto','Changes since the baseline (everything if none)'],['changes','Changes only'],['full','Everything']],E.sheetMode)}</select></label>`)}
-     ${chk('csv','CSV files: players, teams, competitions')}</div></div></div>
-  <div class="card" style="margin-top:16px"><h3>3 · Folders and batches</h3>${aiPurpose('How the package is laid out on the drive, and how many teams you import at a time.')}
-   <div class="grid g2" style="gap:10px;max-width:760px"><label class="f">Teams per batch<select data-ch="expBatch">${opts([[10,'10'],[20,'20'],[25,'25 (recommended)'],[40,'40'],[9999,'All in one']],E.batch)}</select></label>
-    <label class="f">Folder layout<select data-ch="expLayout">${opts([['prefix','One WEPES folder, files numbered by batch'],['stages','STAGE1, STAGE2 … each with its own WEPES']],E.layout)}</select></label></div>
-   <p class="small muted" style="margin:10px 0 0">${nOf?'Images of teams and competitions from the option file keep their option-file names. ':''}Other images get a short ASCII name from the in-game ID (E_000101.png, M_000101.png, K_000101_H.png), at most ${PES_NAME_MAX} characters, unique in the package and in the same folder as the game file that names them. Importing about 25 teams at a time avoids the errors option-file makers report with very large batches.</p>
-   <div class="row" style="margin-top:12px"><button class="primary" data-act="buildPkg" ${scope.teams.length||scope.comps.length?'':'disabled'}>Build package</button><span class="small muted">Nothing is downloaded until you choose to.</span></div></div>
-  ${S.ui.build?buildView():''}
+     ${chk('kit','Kits','',`<label class="f" style="margin:4px 0 4px 24px;max-width:380px"><span class="sr">Kit texture size</span><select data-ch="kitExport" aria-label="Kit texture size" ${pxOn('kit')?'':'disabled'}>${opts([['keep','Full size (Strip L, up to 2048)'],['1024','Smaller: 1024 (Strip S)']],S.settings.kitExport)}</select></label>`)}
+     ${chk('manager','Manager photos')}
+     ${chk('stadium','Stadium images')}
+     ${chk('sponsor','Sponsor &amp; press-room boards')}
+     <p class="small muted" style="margin:2px 0 0">A team or competition file still names the images you leave out: the game shows them only if it already has them, and the notes list the ones it doesn't.</p></div>
+    <div class="expgrp"><b>Files for you</b> <span class="small muted">in _Read me, with the README</span>
+     ${doc('sheet','Update Sheet: a readable checklist for names, players, ratings and kits',`<label class="f" style="margin:4px 0 4px 24px;max-width:380px"><span class="sr">Update Sheet contents</span><select data-ch="expSheet" aria-label="Update Sheet contents" ${P.sheet?'':'disabled'}>${opts([['auto','Changes since the baseline (everything if none)'],['changes','Changes only'],['full','Everything']],E.sheetMode)}</select></label>`)}
+     ${doc('csv','CSV files: players, teams, competitions')}
+     <p class="small muted" style="margin:2px 0 0">${typeof extrasArr==='function'&&extrasArr().length?(S.settings.exportExtras===false?'The Extras page\'s files are not written (Extras → "Write them with Partial Export" is off).':extrasArr().length+' file'+(extrasArr().length===1?'':'s')+' from the Extras page go in too.'):'Files on the Extras page go in too.'}</p></div></div></div>
+  <div class="card" style="margin-top:16px"><h3>3 · Export</h3>${aiPurpose('Check the file set, then write it: as a ZIP, to a folder or USB drive, or on this computer.')}
+   <p class="small" style="margin:0 0 8px">Laid out as Export Option File lays it out: one <b>WEPES</b> folder, a folder per competition (<code>&lt;code&gt; &lt;name&gt;/</code>, its competition file and <code>Logo/</code>), a folder per team inside its league's (<code>&lt;code&gt; &lt;name&gt;/</code>, its team file and <code>images/</code>). A selected team goes under its league's folder even when the league isn't selected. Only folders that get a file are made.</p>
+   <div class="row"><button data-act="pxCheck" ${any?'':'disabled'}>Check the file set</button><button class="gold" data-act="pxGo" data-how="zip" ${any?'':'disabled'}>Save as ZIP</button><button data-act="pxGo" data-how="dir" ${any?'':'disabled'} title="Choose a folder, or the USB drive itself: the files go in its WEPES folder">Write to a folder</button>${LOCAL_SAVE?`<button data-act="pxGo" data-how="local" ${any?'':'disabled'} title="The studio's own server writes the files into ${esc(LOCAL_SAVE.dir)}. Use it where the browser can't open a save dialog.">Save on this computer</button>`:''}</div>
+   ${any?'':'<p class="small muted" style="margin:8px 0 0">Select teams or competitions under 1 · What to export first.</p>'}
+   ${LOCAL_SAVE&&sv?`<p class="small" style="margin:8px 0 0">Last saved on this computer: <b>${sv.n} files</b> in <code style="word-break:break-all">${esc(sv.dir)}</code> (${fmtDate(sv.at)}).</p>`:''}
+   ${px?ofPlanHTML(px):''}</div>
   <div style="margin-top:16px">
-   <div class="card"><h3>Past exports</h3>${aiPurpose('The packages built here, newest first.')}${(S.settings.exports||[]).slice(-5).reverse().map(x=>`<div class="small">${fmtDate(x.at)} · ${x.teams} teams · ${x.files} files</div>`).join('')||'<p class="small muted">None yet.</p>'}</div></div>`};
+   <div class="card"><h3>Past exports</h3>${aiPurpose('The partial exports written here, newest first.')}${(S.settings.exports||[]).slice(-5).reverse().map(x=>`<div class="small">${fmtDate(x.at)} · ${x.teams} teams · ${x.files} files</div>`).join('')||'<p class="small muted">None yet.</p>'}</div></div>`};
 // a Claude request in progress: the busy bar says "waiting for Claude" only then; other work just says "working…"
 {const _gs=getSample;let W=null;getSample=async()=>{const s=await _gs();if(!s)return s;if(W&&W.base===s)return W.fn;
   const fn=async(p,o)=>{S.ui.ai.claudeBusy=(S.ui.ai.claudeBusy||0)+1;progRender();try{return await s(p,o)}finally{S.ui.ai.claudeBusy--;progRender()}};W={base:s,fn};return fn}}

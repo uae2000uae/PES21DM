@@ -205,13 +205,15 @@ function ofInstalledState(){const I=S.settings.ofInstalled;return I&&I.teams&&!A
 // left out by it, and the notes say so.
 const ofInGameOnly=()=>S.settings.ofInGameOnly!==false;
 const ofPlaceReady=()=>!!(PES21_TEAMS&&PES21_TEAMS.length)&&!codeOptBase().loading;
-async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const pk=S.settings.ofPkg;if(!pk)throw new Error('no option file in this project');
+// opt.only = {teams: Set of team ids, comps: Set of competition ids}: Partial Export (pxPlan) plans just those, by the same rules,
+// so their files, names and folders are exactly what Export Option File writes for them; it then lists no code as removed.
+async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const pk=S.settings.ofPkg,only=opt.only||null;if(!pk&&!only)throw new Error('no option file in this project');
   await ensureGameFiles();await pes21Teams().catch(()=>{});
   // team files whose squad the game can't show whole are written again, never copied (Health check → Squads the game can't show whole)
   const BAD=await ofRead().then(R=>ofBadCodes(R)).catch(()=>new Set());
   const full=mode==='full',inst=ofInstalledState(),kitPx=S.settings.kitExport==='1024'?1024:0,W='WEPES/';
   const files=[],notes=[],changed=[],marks={teams:{},comps:{},images:{},names:{}},seen=new Set(),imgBy=new Map();
-  const skip={off:[],noFile:[],noCode:[],notGame:[]};const inOnly=ofInGameOnly(),pReady=ofPlaceReady();
+  const skip={off:[],noFile:[],noCode:[],notGame:[],game:[]};const inOnly=ofInGameOnly(),pReady=ofPlaceReady();
   const put=(path,f)=>{const k=path.toLowerCase();if(seen.has(k))return;seen.add(k);files.push(Object.assign({path,out:path},f))};
   // an image: written when it differs from what the game has under that name (always, for a first install)
   const unchangedImg=(id,nm)=>{const im=S.images[id];if(!im)return true;const k=nm.toLowerCase();
@@ -223,9 +225,9 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const st=unchangedImg(id,nm)?'':known(k)?'edited':'added';
     if(isOfRef(im.ref)&&!resize)put(dir+nm,Object.assign({ref:im.ref,size:+im.size||0,why:'image',kind,st},O));
     else put(dir+nm,Object.assign({data:dry?EMPTY:await imgBlobFor(id,resize),size:+im.size||0,why:'image',kind,st},O))};
-  {const K=typeof ruleKept==='function'?ruleKept():{n:0};if(K.n)notes.push(K.n+' team'+(K.n===1?'':'s')+' or competition'+(K.n===1?'':'s')+' hold a name or crest the game keeps for itself (the ✕ marks on Game codes → What can change): '+[...K.T,...K.C].slice(0,12).map(x=>x[0].name).join(', ')+(K.n>12?' …':'')+'. They are written as the project has them; the game will show its own. Press "Leave these to the game" there to clear them')}
-  for(const t0 of teamsArr()){if(t0.sameAs)continue;const t=t0;// what the project holds: the export arranges files, it fixes nothing (the user, 2026-12-03)
-    if(t.noCode||!+t.gameId){if(!t.parked&&(t.players||[]).length&&!t.ruleKeepSquad)skip.noCode.push(t.name);continue}
+  {const K0=typeof ruleKept==='function'?ruleKept():{n:0,T:[],C:[]};const K=only?{T:K0.T.filter(x=>only.teams.has(x[0].id)),C:K0.C.filter(x=>only.comps.has(x[0].id))}:K0;if(only)K.n=K.T.length+K.C.length;if(K.n)notes.push(K.n+' team'+(K.n===1?'':'s')+' or competition'+(K.n===1?'':'s')+' hold a name or crest the game keeps for itself (the ✕ marks on Game codes → What can change): '+[...K.T,...K.C].slice(0,12).map(x=>x[0].name).join(', ')+(K.n>12?' …':'')+'. They are written as the project has them; the game will show its own. Press "Leave these to the game" there to clear them')}
+  for(const t0 of teamsArr()){if(only&&!only.teams.has(t0.id))continue;if(t0.sameAs)continue;const t=t0;// what the project holds: the export arranges files, it fixes nothing (the user, 2026-12-03)
+    if(t.noCode||!+t.gameId){if(only||!t.parked&&(t.players||[]).length&&!t.ruleKeepSquad)skip.noCode.push(t.name);continue}
     if(!t.of&&S.settings.ofExtra===false){skip.off.push(t.name);continue}
     if(inOnly&&pReady&&!codePlaced('team',t0)){skip.notGame.push(t.name+' (code '+t.gameId+')');continue}
     const src=teamFileInfo(t);if(!src){skip.noFile.push(t.name);continue}
@@ -263,7 +265,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
       teamId:+src.teamId!==code?code:(src.kind==='generic'?src.teamId:0),generic:src.kind==='generic',baseRec:S.settings.ofNewPlayers?m.baseRec:null,keepSquad:!m.players.length});
     if(o.warn.length)notes.push(t.name+': '+o.warn.slice(0,3).join('; ')+(o.warn.length>3?' (and '+(o.warn.length-3)+' more)':''));
     put(dir+file,{data:new Blob([o.bytes]),size:o.bytes.length,why:m.players.length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst})}
-  for(const c0 of compsArr()){const c=c0;if(ofGameComp(c))continue;if(c.noCode){if(!c.parked)skip.noCode.push(c.name);continue}if(!c.of&&S.settings.ofExtra===false){skip.off.push(c.name);continue}
+  for(const c0 of compsArr()){if(only&&!only.comps.has(c0.id))continue;const c=c0;if(ofGameComp(c)){if(only)skip.game.push(c.name);continue}if(c.noCode){if(only||!c.parked)skip.noCode.push(c.name);continue}if(!c.of&&S.settings.ofExtra===false){skip.off.push(c.name);continue}
     const src=compFileInfo(c);if(!src){skip.noFile.push(c.name);continue}
     if(inOnly&&!compPlaced(c0)){skip.notGame.push(c.name+(+c.gameId?' (code '+c.gameId+')':' (no code)'));continue}
     const code=+c.gameId||+src.compId;
@@ -278,16 +280,17 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
   // what the game has that this export no longer writes: by code, listed in CHANGES.txt (a First install simply leaves it out)
   const had=inst||{teams:Object.fromEntries(Object.keys((S.settings.ofBase||{}).teams||{}).map(k=>[k,1])),comps:Object.fromEntries(Object.keys((S.settings.ofBase||{}).comps||{}).map(k=>[k,1])),names:{}};
   const nm=(p,k)=>(inst&&(inst.names||{})[p+k])||((S.settings.ofBase||{})[p==='t'?'teams':'comps']||{})[k]||'';
-  const removed=[...Object.keys(had.teams||{}).filter(k=>!marks.teams[k]).map(k=>'Team code '+k+(nm('t',k)?' ('+nm('t',k)+')':'')),...Object.keys(had.comps||{}).filter(k=>!marks.comps[k]).map(k=>'Competition code '+k+(nm('c',k)?' ('+nm('c',k)+')':''))];
+  const removed=only?[]:[...Object.keys(had.teams||{}).filter(k=>!marks.teams[k]).map(k=>'Team code '+k+(nm('t',k)?' ('+nm('t',k)+')':'')),...Object.keys(had.comps||{}).filter(k=>!marks.comps[k]).map(k=>'Competition code '+k+(nm('c',k)?' ('+nm('c',k)+')':''))];
   {const say=(L,why)=>{if(L.length)notes.unshift(L.length+' '+why+': '+L.slice(0,12).join(', ')+(L.length>12?' (and '+(L.length-12)+' more)':''))};
    say(skip.noFile,'teams or competitions have no game file, so nothing is written for them (import their file, or give them a code on Game codes)');
    say(skip.noCode,'teams or competitions have no code (Game codes), so they aren\'t exported');
-   say(skip.off,'teams or competitions the option file doesn\'t have are NOT exported, because "Also write new files created by you" is unticked on this page');
-   say(skip.notGame,'teams or competitions have no place in the game, so their files are left out ("Leave out files not in the game" is ticked on this page; Game codes gives them a place)');
+   say(skip.off,'teams or competitions the option file doesn\'t have are NOT exported, because "Also write new files created by you" is unticked (Export Option File → Options)');
+   say(skip.game,'competitions are the game\'s own, with no competition file of their own, so nothing is written for them (their teams are written when you select them)');
+   say(skip.notGame,'teams or competitions have no place in the game, so their files are left out ("Leave out files not in the game" is ticked under Export Option File → Options; Game codes gives them a place)');
    if(inOnly&&!pReady)notes.unshift('The game\'s team list or the baseline was still loading, so teams with no place in the game were not left out this time: check again in a moment')}
   if(!full&&(files.length||removed.length)){const txt=ofChangesText(changed,files,removed);files.push({path:'_Read me/CHANGES.txt',out:'_Read me/CHANGES.txt',data:new Blob([txt]),size:txt.length,why:'list'})}
   const space=ofSpace(mode,files,inst);
-  return{mode,pkg:pk.id,files,removed,removedNow:removed,teams:changed,notes,left:skip.notGame,marks,space,dry,added:[],missing:[],orphans:[],replaced:files.filter(f=>f.data&&f.kind==='ted').length,scope:{main:'WEPES',others:[]},compMarks:[],size:files.reduce((a,f)=>a+(+f.size||0),0)}}
+  return{mode,pkg:pk?pk.id:'',files,removed,removedNow:removed,teams:changed,notes,left:skip.notGame,marks,space,dry,added:[],missing:[],orphans:[],replaced:files.filter(f=>f.data&&f.kind==='ted').length,scope:{main:'WEPES',others:[]},compMarks:[],size:files.reduce((a,f)=>a+(+f.size||0),0)}}
 // Image space in the game: each type has a store of its own, the game's own images take no space, and an image whose name the
 // game already has (the option file's, or one installed since) is overwritten in place
 function ofSpace(mode,files,inst){const K={};SPACE_KINDS.forEach(([k])=>K[k]={pkg:0,add:0,over:0,gone:0,newImgs:{}});
@@ -315,7 +318,7 @@ function spaceBase(k,pkg){const S2=S.settings.imgSpace||{};const I=S2.imp||{};if
 function imgSpaceRows(sp,full){const S2=S.settings.imgSpace||{};const F=S2.free||{},I=S2.imp||{};
   return SPACE_KINDS.map(([k,l])=>{const r=sp[k];const f=F[k];const known=spNum(f);const base=spaceBase(k,r.pkg);const cap=known?base+(+f):null;const room=full?cap:(known?+f:null);const over=room!=null&&r.add>room;
     return{k,l,r,known,f:known?+f:'',imp:spNum(I[k])?+I[k]:'',base,cap,room,over}})}
-function ofSpaceHTML(p){if(!p.space)return'';const full=p.mode==='full';const rows=imgSpaceRows(p.space,full);
+function ofSpaceHTML(p){if(!p.space)return'';const full=p.mode==='full'&&!p.partial;const rows=imgSpaceRows(p.space,full);
   return `<div class="card" style="margin-top:12px"><b>Image space in the game</b><p class="small muted" style="margin:6px 0 8px">The game keeps each type of image in a store of its own. Its own images don't take space; the option file's images and every image you import do, and once a store is full the game refuses the rest. An image whose name is already in the game is overwritten in place and takes no space. Enter what the game says for each type: how many are imported and about how many more it accepts (left empty, imported = the option file's images and the new ones confirmed since). Room = imported + free; a store can hold fewer than the option file has (Stadium Image: about 11 in all). Kits go to Strip (L) or Strip (S), as you choose on import: Strip (L) holds only about 70, so import kits as Strip (S) (kit texture size 1024 under Partial Export makes them small too); the kit row follows that setting. The game counts space by file size, so its number is approximate: it may take one or two more or fewer, and big files fill a store sooner. Confirming an export takes what it added off them. Keep the game's own images wherever they will do: every one you replace costs a space.${full?' <b>First install:</b> room = imported + free, after deleting every imported image in Edit first.':''}</p>
   <div class="tw"><table><thead><tr><th>Type</th><th>In the option file</th><th>Imported in the game</th><th>Free in the game</th><th>Room in all</th><th>This export adds</th><th></th></tr></thead><tbody>
   ${rows.map(x=>`<tr><td>${x.l}</td><td>${x.r.pkg}</td><td><input type="number" min="0" step="1" style="width:80px" data-in="imgFree" data-f="imp" data-k="${x.k}" value="${x.imp}" placeholder="${x.base}" aria-label="${x.l} imported in the game"></td><td><input type="number" min="0" step="1" style="width:80px" data-in="imgFree" data-k="${x.k}" value="${x.f}" placeholder="?" aria-label="Free ${x.l} in the game"></td><td>${x.cap==null?'<span class="muted">—</span>':x.cap}</td>
@@ -407,12 +410,12 @@ let LOCAL_SAVE=null;fetch('api/local/info').then(r=>r.ok?r.json():null).then(o=>
 async function ofWrite(plan,how){let done=0,bytes=0;const t0=Date.now();S.ui.ai.busyN=null;
   const all=+plan.size||plan.files.reduce((a,f)=>a+(+f.size||0),0);
   const tick=f=>{done++;const lbl='Writing '+done+' of '+plan.files.length+' files ('+kb(bytes)+(all?' of '+kb(all):'')+')';all?busyCount(bytes,all,lbl):busyCount(done,plan.files.length,lbl)};
-  if(how==='local'){const want=(pesName((S.settings.ofPkg||{}).name)||'option-file')+(plan.mode==='full'?'_full_':'_changes_')+new Date().toISOString().slice(0,16).replace('T','_').replace(':','');
+  if(how==='local'){const want=(pesName((S.settings.ofPkg||{}).name)||'option-file')+(plan.partial?'_partial_':plan.mode==='full'?'_full_':'_changes_')+new Date().toISOString().slice(0,16).replace('T','_').replace(':','');
     const H={'X-Studio':'1'};const b=await fetch('api/local/export/begin',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({name:want})});const bo=await b.json().catch(()=>({}));if(!b.ok)throw new Error(bo.error||'the local server refused ('+b.status+')');
     for await(const {f,u8} of ofContents(plan)){const r=await ofFetchRetry(()=>fetch('api/local/export/file?name='+encodeURIComponent(bo.name)+'&path='+encodeURIComponent(f.out||f.path),{method:'POST',headers:H,body:u8}),'Writing '+(f.out||f.path));
       if(!r.ok){const o=await r.json().catch(()=>({}));throw new Error(f.path+': '+(o.error||r.status))}bytes+=u8.length;tick(f)}
-    S.ui.ai.busy=null;S.ui.ai.busyN=null;progRender();S.ui.ofSaved={dir:bo.dir,n:plan.files.length,at:Date.now(),mode:plan.mode};toast(plan.files.length+' files written to '+bo.dir+' ('+kb(bytes)+', '+Math.round((Date.now()-t0)/1000)+' s)','ok');return true}
-  if(how==='zip'){const name=(pesName((S.settings.ofPkg||{}).name)||'option-file')+(plan.mode==='full'?'_full':'_changes_'+new Date().toISOString().slice(0,10))+'.zip';
+    S.ui.ai.busy=null;S.ui.ai.busyN=null;progRender();S.ui[plan.partial?'pxSaved':'ofSaved']={dir:bo.dir,n:plan.files.length,at:Date.now(),mode:plan.mode};toast(plan.files.length+' files written to '+bo.dir+' ('+kb(bytes)+', '+Math.round((Date.now()-t0)/1000)+' s)','ok');return true}
+  if(how==='zip'){const name=(pesName((S.settings.ofPkg||{}).name)||'option-file')+(plan.partial?'_partial_'+new Date().toISOString().slice(0,10):plan.mode==='full'?'_full':'_changes_'+new Date().toISOString().slice(0,10))+'.zip';
     if(window.showSaveFilePicker){let h;try{h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'ZIP',accept:{'application/zip':['.zip']}}]})}catch(e){if(e.name==='AbortError')return false;throw e}
       const w=await h.createWritable();const z=zipWriter(async u8=>{await w.write(u8)});
       try{for await(const {f,u8} of ofContents(plan)){await z.add(f.out||f.path,u8);bytes+=u8.length;tick(f)}await z.end();await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
@@ -458,12 +461,13 @@ VIEWS.optionfile=()=>{const pk=S.settings.ofPkg;const st=S.ui.of||(S.ui.of={});i
     ${ofSizeHTML('changes')}<div class="row"><button data-act="ofPlan" data-mode="changes">Check the changes</button><button class="gold" data-act="ofGo" data-mode="changes" data-how="zip">Save as ZIP</button><button data-act="ofGo" data-mode="changes" data-how="dir">Write to a folder</button>${LOCAL_SAVE?`<button data-act="ofGo" data-mode="changes" data-how="local" title="The studio's own server writes the files into ${esc(LOCAL_SAVE.dir)}. Use it where the browser can't open a save dialog.">Save on this computer</button>`:''}</div>${LOCAL_SAVE&&S.ui.ofSaved&&S.ui.ofSaved.mode==='changes'?`<p class="small" style="margin:8px 0 0">Last saved on this computer: <b>${S.ui.ofSaved.n} files</b> in <code style="word-break:break-all">${esc(S.ui.ofSaved.dir)}</code> (${fmtDate(S.ui.ofSaved.at)}).</p>`:''}</div>`)+(plan&&plan.mode===sub?ofPlanHTML(plan):'')})()}`:''}
   <h2>The rule</h2><div class="card small"><p>The studio reads an option file as files and their links: team files and competition files, and the images they name, found by name. One team per team code and one competition per competition code (where an option file has two files for one code, the last by file name, or the one you pick in the Health check); one picture per image name. Option files imported since are read again on every rebuild, in order, a later one's file for a code replacing an earlier one's. Installs are remembered by code and image name. The game imports all files of a kind at once and links them by the names inside them: Import Team with "Overwrite image files of the same name" and "Apply player and squad data", then Import Competition and the images.</p></div>`};
 function ofPlanHTML(p){const reps=p.files.filter(f=>f.data);const gone=p.removed||[];const nT=p.files.filter(f=>f.kind==='ted').length,nC=p.files.filter(f=>f.kind==='ced').length,nI=p.files.filter(f=>ofIsImg(f.path)).length;
-  return `<div class="card hl" style="margin-top:12px"><div class="row"><b>${p.mode==='full'?'First install':'Changes only'}: ${p.files.length} files · ${kb(p.size)}</b><span class="spacer"></span><span class="small">${nT} team files · ${nC} competition files · ${nI} images · ${p.teams.length} teams changed</span></div>
-  <p class="small" style="margin:8px 0 0">Laid out by competition and team in one <b>WEPES</b> folder; notes and CHANGES.txt in <b>_Read me</b>.</p>
+  return `<div class="card hl" style="margin-top:12px"><div class="row"><b>${p.partial?'Partial Export':p.mode==='full'?'First install':'Changes only'}: ${p.files.length} files · ${kb(p.size)}</b><span class="spacer"></span><span class="small">${nT} team files · ${nC} competition files · ${nI} images · ${p.teams.length} teams${p.partial?'':' changed'}</span></div>
+  <p class="small" style="margin:8px 0 0">Laid out by competition and team in one <b>WEPES</b> folder; ${p.partial?'README, Update Sheet, data and extra files':'notes and CHANGES.txt'} in <b>_Read me</b>.</p>
   ${(p.left||[]).length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">${p.left.length} team${p.left.length===1?'':'s'} or competition${p.left.length===1?'':'s'} left out: no place in the game <span class="muted">(Options: "Leave out files not in the game")</span></summary><div class="small muted" style="max-height:220px;overflow:auto">${p.left.slice(0,400).map(esc).join('<br>')}</div></details>`:''}
   ${gone.length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">${gone.length} code${gone.length===1?'':'s'} the game has that this export no longer writes${p.mode==='changes'?' (listed in CHANGES.txt)':''}</summary><div class="small muted" style="max-height:220px;overflow:auto">${gone.slice(0,400).map(esc).join('<br>')}</div></details>`:''}
   ${reps.length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">Rebuilt or new files (${reps.length})</summary><div class="small muted" style="max-height:220px;overflow:auto">${reps.slice(0,400).map(f=>esc(f.out||f.path)+' <i>('+esc(f.why)+')</i>').join('<br>')}</div></details>`:''}
-  ${p.notes.length?`<details class="warnbox" style="margin-top:8px"><summary>${p.notes.length} notes</summary>${p.notes.slice(0,100).map(esc).join('<br>')}</details>`:''}</div>${ofSpaceHTML(p)}`}ACT.ofRegister=async()=>{const v=($('#of-obj')||{}).value||'';try{await miniBusy('Reading the package…',async()=>{const o=await ofApi('register',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify({object:v.trim()})});toast('Package added: '+o.package.name+' ('+o.package.files+' files)','ok')});S.ui.of={};rerender()}catch(e){toast(e.message,'err')}};
+  ${p.notes.length?`<details class="warnbox" style="margin-top:8px"><summary>${p.notes.length} notes</summary>${p.notes.slice(0,100).map(esc).join('<br>')}</details>`:''}
+  ${p.partial?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer">Every file (${p.files.length})</summary><div class="tw" style="max-height:340px;margin-top:6px"><table><thead><tr><th>File</th><th>From</th><th class="num">Size</th></tr></thead><tbody>${p.files.slice(0,1500).map(f=>`<tr><td class="small" style="overflow-wrap:anywhere">${esc(f.out||f.path)}</td><td class="small muted">${f.ref?'the option file, as it is':esc(f.why||'')}</td><td class="num small">${kb(+f.size||0)}</td></tr>`).join('')}</tbody></table></div>${p.files.length>1500?`<p class="small muted">and ${p.files.length-1500} more</p>`:''}</details>`:''}</div>${ofSpaceHTML(p)}`}ACT.ofRegister=async()=>{const v=($('#of-obj')||{}).value||'';try{await miniBusy('Reading the package…',async()=>{const o=await ofApi('register',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify({object:v.trim()})});toast('Package added: '+o.package.name+' ('+o.package.files+' files)','ok')});S.ui.of={};rerender()}catch(e){toast(e.message,'err')}};
 // shown wherever a user uploads their own option file: import it into the game first, then export changes only
 const OF_IMPORT_FIRST=`<b>Important:</b> before you start editing your option file, make sure it is already imported into the game, to save time downloading. You will still be able to export the whole option file from this app when you finish editing, but it is better to export <b>changes only</b> while the rest of the files are already in the game.`;
 document.addEventListener('change',async e=>{if(e.target&&e.target.id==='of-file'&&e.target.files[0]){const f=e.target.files[0];
@@ -518,3 +522,81 @@ function ofPendingHTML(){const p=S.settings.ofPending,i=S.settings.ofInstalled;
   if(!p)return `<p class="small muted">Baseline: ${base}${i?', confirmed as imported in PES':''}. <b>Changes only</b> compares with it.</p>`;
   return `<div class="warnbox" style="margin-bottom:12px"><b>Waiting for your confirmation.</b> The ${p.mode==='full'?'first install':'changes'} exported ${fmtDate(p.at)} (${p.files} files${p.teams?', '+p.teams+' teams':''}) isn't the baseline yet: ${base} still is. Import it in PES 2021, check it, then confirm: the whole project is then rebased on it. Until you do, you can export <b>Changes only</b> again as often as you like; each export has every change since ${base} and replaces this one. Don't delete the previous option file or your installed copy before that.
     <div class="row" style="margin-top:8px"><button class="sm primary" data-act="ofConfirm">PES imported it: make it the baseline</button><button class="sm" data-act="ofDiscard">It didn't import: forget it</button></div></div>`}
+
+/* ---- Partial Export: the chosen teams and competitions, written by the Export Option File engine ---- */
+// The user, 2026-12-03: "partial export must use the exact same process as exporting option file, including renaming the
+// exported files and folder structure". The selection goes through ofPlan (opt.only, mode 'full': the complete set for what is
+// selected), so file names, folders, team and competition files and image names are exactly what First install writes for
+// them, option-file files go out byte for byte, and ofWrite writes them. On top: README, Update Sheet, CSVs and the Extras
+// under _Read me. A partial export records nothing: no waiting export, no install marks, no baseline. Confirming it would
+// replace what the game has for every code it doesn't hold (ofApplyInstall) and rebase the whole project on it.
+const PX_KINDS=[['ted','Team files'],['ced','Competition files'],['emblem','Team crests'],['comp','Competition logos'],['kit','Kits'],['manager','Manager photos'],['stadium','Stadium images'],['sponsor','Sponsor boards']];
+const pxOn=k=>{const P=ensureExp().parts;return k==='stadium'||k==='sponsor'?P[k]!==false:!!P[k]};
+// the selection as ofPlan takes it: a cup copy of a club is written once, on its league copy (as Export Option File does)
+function pxScope(){const {teams,comps}=exportScope();const T=new Set(),cups=[];
+  teams.forEach(t=>{if(!t.sameAs){T.add(t.id);return}const lc=leagueCopy(t);if(lc){T.add(lc.id);cups.push(t.name+' (written as '+lc.name+')')}else cups.push(t.name+' (its league club is not in the project: nothing written)')});
+  return{teams,comps,only:{teams:T,comps:new Set(comps.map(c=>c.id))},cups}}
+// what a checked plan was made from: shown only while the selection and the choices are the same
+function pxKey(){const e=scopeState(),E=ensureExp(),s=S.settings;return JSON.stringify([[...e.it].sort(),[...e.ic].sort(),PX_KINDS.map(([k])=>pxOn(k)),!!E.parts.sheet,!!E.parts.csv,E.sheetMode,s.kitExport||'',s.ofExtra!==false,ofInGameOnly(),s.exportExtras!==false,s.ofPkg&&s.ofPkg.id])}
+const PX_WHAT={emblem:'Team crest',comp:'Competition logo',kit:'Kit',manager:'Manager photo',stadium:'Stadium image',sponsor:'Sponsor board'};
+async function pxPlan(){const sc=pxScope();if(!sc.only.teams.size&&!sc.only.comps.size)throw new Error(sc.cups.length?'the selected teams are cup copies whose league club is not in the project, so there is nothing to write':'nothing is selected: tick the teams or competitions to export under 1 · What to export');
+  const key=pxKey();const plan=await ofPlan('full',{only:sc.only});plan.partial=true;plan.key=key;const E=ensureExp(),P=E.parts;
+  if(sc.cups.length)plan.notes.unshift(sc.cups.length+' selected team'+(sc.cups.length===1?' is a cup copy':'s are cup copies')+': a club is written once, on its league copy: '+sc.cups.slice(0,12).join(', ')+(sc.cups.length>12?' …':''));
+  // a kind unticked under 2 · What goes in is left out of the plan; nothing is built differently for it
+  const off=new Set(PX_KINDS.filter(([k])=>!pxOn(k)).map(([k])=>k));
+  if(off.size){const out=plan.files.filter(f=>off.has(f.kind));plan.files=plan.files.filter(f=>!off.has(f.kind));
+    const named=plan.files.some(f=>f.kind==='ted'||f.kind==='ced'),lost=out.filter(f=>ofIsImg(f.path)&&f.st==='added');
+    if(lost.length&&named)plan.notes.unshift(lost.length+' image'+(lost.length===1?' left out has a name':'s left out have names')+' the game doesn\'t have yet, and the team or competition files of this export name '+(lost.length===1?'it':'them')+': the game shows nothing there until '+(lost.length===1?'it is':'they are')+' imported. Tick '+[...new Set(lost.map(f=>(PX_KINDS.find(x=>x[0]===f.kind)||[0,f.kind])[1]))].join(', ')+' under 2 · What goes in to include '+(lost.length===1?'it':'them')+': '+lost.slice(0,8).map(f=>ofBase(f.path)).join(', ')+(lost.length>8?' …':''));
+    if(out.length)plan.notes.unshift(out.length+' file'+(out.length===1?' is':'s are')+' left out: '+PX_KINDS.filter(([k])=>off.has(k)).map(x=>x[1].toLowerCase()).join(', ')+(off.size===1?' is':' are')+' unticked under 2 · What goes in')}
+  // files for you, under _Read me: fed from the plan
+  const docs=[],seen=new Set(plan.files.map(f=>(f.out||f.path).toLowerCase()));
+  const doc=(path,data,why,type)=>{if(seen.has(path.toLowerCase()))return;seen.add(path.toLowerCase());const b=data instanceof Blob?data:new Blob([data],{type:type||'text/plain'});docs.push({path,out:path,data:b,size:b.size,why,kind:'doc'})};
+  const teds=plan.files.filter(f=>f.kind==='ted'),ceds=plan.files.filter(f=>f.kind==='ced');
+  if(P.sheet){const where=plan.files.filter(f=>ofIsImg(f.path)).map(f=>{const c=f.comp&&S.comps[f.comp];const g=c&&inGameComp(c);return{file:f.out||f.path,what:(PX_WHAT[f.kind]||'Image')+' → '+(f.owner||'')+(g&&g!==f.owner?' ('+g+')':''),kind:f.kind}});
+    const tedInfo=teds.map(f=>({team:f.owner,file:ofBase(f.path),batch:1,info:/team-info/.test(f.why||'')})),cedInfo=ceds.map(f=>({comp:f.owner,file:ofBase(f.path)}));
+    const base=dataFor('baseline');const d=base?diffData(base,currentData()):null;const m=E.sheetMode==='auto'?(d?'changes':'full'):E.sheetMode;
+    doc('_Read me/PES21_Update_Sheet.html',buildSheet(sc.teams,sc.comps,where,m==='changes'?d:null,{tedInfo,cedInfo,batches:[{n:1,teams:sc.teams.map(t=>t.name),teds:tedInfo.map(x=>x.file)}],mode:m}),'Update Sheet','text/html')}
+  if(P.csv){doc('_Read me/data/players.csv',playersCSV(sc.teams),'data','text/csv');doc('_Read me/data/teams.csv',teamsCSV(sc.teams),'data','text/csv');doc('_Read me/data/competitions.csv',compsCSV(sc.comps),'data','text/csv')}
+  doc('_Read me/README.txt',pxReadme(plan,sc),'README');
+  if(S.settings.exportExtras!==false&&typeof extrasArr==='function')for(const x of extrasArr()){try{const b=await Store.getBlob(x.ref);if(b)doc('_Read me/'+x.path,b,'extra file');else plan.notes.push('Extra file '+x.path+' is missing from storage, so it is not written (Extras)')}catch(e){plan.notes.push('Extra file '+x.path+' could not be read, so it is not written: '+e.message)}}
+  plan.files=plan.files.concat(docs);plan.size=plan.files.reduce((a,f)=>a+(+f.size||0),0);plan.replaced=plan.files.filter(f=>f.data&&f.kind==='ted').length;
+  // image space: what this export adds to what the game has now (an image name the game has is overwritten in place)
+  plan.space=ofSpace('changes',plan.files,ofInstalledState());return plan}
+function pxReadme(plan,sc){const F=plan.files;const teds=F.filter(f=>f.kind==='ted'),ceds=F.filter(f=>f.kind==='ced'),imgs=F.filter(f=>ofIsImg(f.path));const info=teds.filter(f=>/team-info/.test(f.why||''));const pk=S.settings.ofPkg;
+  return `PES 2021 OPTION STUDIO: PARTIAL EXPORT
+Option file: ${pk?pk.name:'(none: this project was not built from an option file)'}
+Season: ${S.settings.season||''}
+Created: ${new Date().toString()}
+Selected: ${sc.teams.length} teams, ${sc.comps.length} competitions
+Files: ${teds.length} team files, ${ceds.length} competition files, ${imgs.length} images
+
+These are the files Export Option File (First install) writes for the selected teams and competitions, with the
+same names and folders: WEPES/<competition code> <competition>/<team code> <team>/, team files named by team code
+(<code>.ted), competition files by competition code (<code>.ced), images under the names the team and competition
+files give them (images/emblems, kits, manager, stadium, sponsors; a competition's logo in Logo/).
+
+Copy the WEPES folder to the ROOT of the USB drive (USB:/WEPES), then in PES 2021:
+Edit > Data Management > Import/Export > Import Team (tick "Overwrite image files of the same name" and "Apply player and squad data"),
+then Import Competition and the images. The game links files only by the names inside them; the folders are for you.
+${info.length?`
+Team-info files (${info.length}): these teams have no players in the studio. Import them in a second pass with
+"Apply player and squad data" OFF so the game keeps its own players (ON empties the squad):
+${info.map(f=>(f.out||f.path)+'  ('+f.owner+')').join('\n')}
+`:''}
+This export does not change the studio's baseline: Export Option File > Changes only still includes these teams until
+an Export Option File export is confirmed as imported.
+${typeof csText==='function'?csText():''}
+${plan.notes.length?`Notes (${plan.notes.length}):\n${plan.notes.map(n=>'- '+n).join('\n')}\n`:''}
+Files (${F.length}):
+${F.map(f=>f.out||f.path).join('\n')}
+`}
+ACT.pxCheck=async()=>{try{await miniBusy('Checking the file set…',async()=>{S.ui.px={plan:await pxPlan()}});rerender()}catch(e){toast('The file set could not be worked out: '+e.message,'err')}};
+ACT.pxGo=async el=>{const how=el.dataset.how;let plan;try{await miniBusy('Preparing the files…',async()=>{plan=await pxPlan()})}catch(e){toast('Nothing was written: '+e.message,'err');return}
+  S.ui.px={plan};rerender();const game=plan.files.filter(f=>f.kind!=='doc').length;
+  if(!game){toast('Nothing to write for the selection: no team file, competition file or image. The notes under 3 · Export say why.','err');return}
+  const nT=plan.files.filter(f=>f.kind==='ted').length,nC=plan.files.filter(f=>f.kind==='ced').length;
+  if(!await ask('Write the partial export?',`<b>${plan.files.length}</b> files, <b>${kb(plan.size)}</b> (${nT} team file${nT===1?'':'s'}, ${nC} competition file${nC===1?'':'s'}, ${game-nT-nC} image${game-nT-nC===1?'':'s'}), in one <b>WEPES</b> folder laid out by competition and team, with the same names Export Option File gives them; README and the files for you in <b>_Read me</b>.${plan.notes.length?'<br><br>'+plan.notes.length+' note'+(plan.notes.length===1?'':'s')+': see the file set under 3 · Export.':''}<br><br>The baseline doesn't move: <b>Changes only</b> on Export Option File still includes these teams until an export there is confirmed as imported.`,how==='zip'?'Save ZIP':how==='local'?'Save on this computer':'Choose folder'))return;
+  try{const ok=await ofWrite(plan,how);
+    if(ok){S.settings.exports=(S.settings.exports||[]).concat([{at:Date.now(),teams:plan.teams.length,files:plan.files.length,partial:true}]).slice(-20);saveSettings();toast('Partial export written: '+plan.files.length+' files. Copy the WEPES folder to the USB drive and import it in PES 2021 (README in _Read me). The baseline stays as it was.','ok');rerender()}
+    else toast('Nothing was saved: the save dialog was closed, or it can\'t open in this browser.'+(LOCAL_SAVE?' Use "Save on this computer" instead.':' Try Chrome or Edge.'),'err')}
+  catch(e){S.ui.ai.busy=null;S.ui.ai.busyN=null;progRender();toast('Writing stopped: '+e.message+(how==='dir'?'. Press Write to a folder again and choose the same folder: the files already written are kept and it continues.':' Write to a folder can continue where an export stopped: choose it and the same folder each time.'),'err')}};

@@ -45,7 +45,7 @@ offers and never writes a player under an ID no game file already holds**: not a
 not an edit ID, not a number of its own. A team file lists only players a game file holds, his own record or a free one
 he was given (*Allocate free IDs*); anyone else is left out and named in the notes. The options that could do
 otherwise are not shown and are ignored if a saved setting has them on: *Also write players no game file has* (Export
-Option File and Partial Export) and *Use their real game ID*. The switch is `NEW_IDS_TESTED` in
+Option File; Partial Export follows it) and *Use their real game ID*. The switch is `NEW_IDS_TESTED` in
 `js/app-game-files.js` (false); it is set to true only when test 25 has passed and this rule says which IDs work. No
 new feature may add another way round it. *Evidence so far (2026-11-26):* a downloaded league imported on top of the
 option file brought 81 players on created IDs the option file had no record for, and all showed by name
@@ -137,10 +137,28 @@ Any new command that gives player IDs or frees them goes through the same check 
   - File names never change, because the game links files by the names inside team and competition files.
   - Export Option File writes every team and competition by its code in this layout too (no parts: with one file per
     code, import order decides nothing).
-  - Partial Export keeps its stages (`STAGE<n>/WEPES/…`).
+  - Partial Export writes this layout too, with the same names: it is Export Option File's plan of the teams and
+    competitions picked (no stages or batches since 2026-12-03; see the rule below).
   - The update file holds `update.json`, with `<competition>/<team>/images/emblems/` and `<competition>/Logo/` beside it.
-  - *Where:* `compFolder`, `teamFolder`, `teamCompOf` and `IMG_FOLDER` (app-core.js); `ofPlan`; `ACT.buildPkg`;
+  - *Where:* `compFolder`, `teamFolder`, `teamCompOf` and `IMG_FOLDER` (app-core.js); `ofPlan`; `pxPlan`;
     `revUpdateZip`.
+- **Partial Export is Export Option File for the teams and competitions you pick** (the user, 2026-12-03: "partial
+  export must use the exact same process as exporting option file, including renaming the exported files and folder
+  structure. see what else is missing."). The selection goes through the same plan (`ofPlan` with `opt.only`, mode
+  First install: the complete set for what is picked) and the same writer (`ofWrite`), so every file has the path, name
+  and bytes First install gives it: team files `<team code>.ted`, competition files `<code>.ced`, images under the names
+  their files give, option-file files fetched byte for byte, a team under its league's folder even when the league isn't
+  picked, a cup copy written once on its league copy. The Export Option File options (*Also write new files created by
+  you*, *Leave out files not in the game*, kit size) apply to it. What it adds, under `_Read me/` only: README (steps,
+  team-info files, notes, the file list), the Update Sheet, the CSVs and the Extras page's files. Ticks under *What goes
+  in* only leave whole kinds of files out of the plan (nothing is built differently), and the notes name the images left
+  out that the game doesn't have yet. Gone with the old engine: stages and batches, its own image names
+  (`E_000101.png`…), leaving out images the option file has, per-file ticks, the connection check (the export check
+  script reads the files the game's way), and setting the baseline after a download for a project without an option
+  file. **It records nothing**: no waiting export, no install marks, no baseline; confirming a partial set would replace
+  what the game has for every code it doesn't hold and rebase the whole project on it, so Changes only keeps these
+  teams until an Export Option File export is confirmed. *Where:* `pxPlan`, `pxScope`, `pxReadme`, `ACT.pxCheck`,
+  `ACT.pxGo` (app-option-file.js), `ofPlan` (`opt.only`), `ofWrite` (`plan.partial`), `VIEWS.export`.
 - **An option file is files and their links, never folders** (the user, 2026-11-23: "Option File export must not track
   installs by the option file's own paths, only using code. Baseline option file must not include folders in the first
   place. The system only reads files and their links").
@@ -164,7 +182,7 @@ Any new command that gives player IDs or frees them goes through the same check 
   - In PES the coded names are all new, so delete the imported images before installing it.
   - The game's own leagues have no known competition code (no file names one), so their folders carry the name only: never
     a made-up code.
-  - *Where:* `ofCodedCopy`, `ofNewCode`, `ofImgCode`, `ofPlan`, `ACT.buildPkg`; docs/DATABASE_RULES.md 5b.- **Option files imported since are read again on every rebuild** (the user, 2026-11-23: "redesign the system so in
+  - *Where:* `ofCodedCopy`, `ofNewCode`, `ofImgCode`, `ofPlan`, `pxPlan`; docs/DATABASE_RULES.md 5b.- **Option files imported since are read again on every rebuild** (the user, 2026-11-23: "redesign the system so in
   rebuilds imported option files as well").
   - Team and competition files installed through Import files (or sent to Process and Review), with the images they name,
     are kept as a package marked `source`, which is never the site's baseline (`settings.ofSources`, in order).
@@ -229,8 +247,9 @@ Any new command that gives player IDs or frees them goes through the same check 
   install marks of every team and competition it wrote (a First install: all of them) *and* the project's baseline snapshot,
   which is the project as it was exported. With no edits since, Changes only, Summary and Partial Export's "changed since the
   baseline" then show nothing; edits made after the export stay changes, and the confirmation says how many. A Partial Export
-  never moves the baseline of a project built from an option file. *Why:* 2026-11-22, the user. *Where:* `ofSetPending`
-  (`p.snap`), `ofMarks`, `ACT.ofConfirm`, `ofDropSnap`, `ACT.downloadPkg`.
+  never moves the baseline and records nothing (no waiting export, no install marks; since 2026-12-03 for every project,
+  with or without an option file). *Why:* 2026-11-22, the user. *Where:* `ofSetPending`
+  (`p.snap`), `ofMarks`, `ACT.ofConfirm`, `ofDropSnap`, `ACT.pxGo`.
 - **Game codes: every competition and team sits at a code** (competition ID, team ID). The *Game codes* page (menu), tabs
   Competitions and Teams, is one table: **Code · In PES · In Option File · Your Update · [Apply]**.
   - *In PES*: what PES 2021 has at that code (team codes: PES Master's list, with the league). *In Option File*: what the installed option
@@ -578,7 +597,7 @@ Any new command that gives player IDs or frees them goes through the same check 
 
 These are the game's own limits. Data that breaks them is cut, rejected or misread by the game, so the studio clamps or
 flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` (file formats), `normPlayer` (player values),
-`healthIssues` (what the health check flags), `genTeamFile` / `genCompFile` (IDs), the connection check on export.
+`healthIssues` (what the health check flags), `genTeamFile` / `genCompFile` (IDs), `TED.build` / `CED.build` on export, and the export check script (pes21-export-check).
 
 ### IDs
 - **Team IDs** (4 bytes, team-file offset 80, repeated in the squad block at 756). Real clubs keep PES 2021's own ID; an option
@@ -658,8 +677,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   in the game first (Edit), then written by their IDs. *Why:* 2026-11-19, PS5 tests 2 and 6: test 6's file was the one that
   imported in test 5 plus one new edit-ID player, and it was refused. **Both exports leave out every player no game file has**
   and list them in their notes ("left out, no game file has him"); the squad closes up around them. Only with *Also write
-  players no game file has* ticked (off by default: `settings.ofNewPlayers` on Import / Export → Export Option File, `E.parts.newPlayers` in
-  Partial Export) are they written under their edit IDs, for IDs the game already has, such as unregistered players.
+  players no game file has* ticked (off by default: `settings.ofNewPlayers` on Import / Export → Export Option File, which Partial Export
+  follows) are they written under their edit IDs, for IDs the game already has, such as unregistered players.
 - **(Replaced 2026-11-23: one file per team code, see "An option file is files and their links".)** Before, a team slot's second file got the same squad as its first. The 2026-27 option file has two files for 29 team slots, 9
   with different squads (some for a different club at the same slot: Sheriff / Le Mans at 4240, Jobazavar / Charlotte at 4040,
   Schalke 04 twice, Inter Miami twice, Republic of Korea twice). Both are written with the team's data, so a player whose
@@ -1519,8 +1538,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   holder's (kept in the studio after it lost the code: `codeOrigTeam`, `codeOrigComp`, `codeImgName`), at the old holder's
   paths, and its team or competition file names them; a slot the old holder left to the game's own image gets a new name only
   when the team has an image for it, and that counts as a new image. Paths written again are not listed as removed. Both
-  exports follow this (`ofPlan`, `pkgName` in Partial Export). **When the new images don't fit** the free space (the image space
-  table, or Partial Export's note), the user exports the complete option file (First install), deletes every imported image in
+  exports follow this (`ofPlan`, which Partial Export uses too). **When the new images don't fit** the free space (the image space
+  table on either export), the user exports the complete option file (First install), deletes every imported image in
   Edit on the PS (the game's own stay), and imports it all. *Why:* 2026-11-19, the user: "updated images can only replace
   files with the same name in the game, otherwise the import will fail".
 - **Image space is counted.** Room for a type = the images of that type imported in the game + the free spaces the game shows.
@@ -1532,7 +1551,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   imported image in Edit); *Changes only* compares its new names with the free spaces. Confirming an export takes what it
   added off the free spaces, adds it to an entered imported count, and records its new names as in the game
   (`settings.imgSpace`: `imp`, `free`, `inst`; `spaceBase`). Partial Export
-  counts its images by type and warns when one is over. *Where:* `SPACE_KINDS`, `ofSpace`, `imgSpaceRows`, `ofSpaceHTML`,
+  shows the same table for what it adds to what the game has (as Changes only counts it); it confirms nothing, so it
+  changes no count. *Where:* `SPACE_KINDS`, `ofSpace`, `imgSpaceRows`, `ofSpaceHTML`,
   `IN.imgFree`, `ofApplyInstall`.
 - **The studio draws crests, logos and kits only.** A team or competition without a crest or logo gets one drawn from its
   colours and short name (national teams: the flag), and kits are drawn at export in the 2048 px layout; generated images are

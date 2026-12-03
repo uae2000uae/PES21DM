@@ -599,13 +599,24 @@ files."
 7b. **Where it is written.** *Save as ZIP* and *Write to a folder* use the browser's save dialog; when the studio runs from
    this computer, *Save on this computer* has the local server write the folder itself (`LOCAL_EXPORT_DIR`, a new folder
    each time). Every file read and write is tried again when a connection drops.
-8. **The connection check reads every file back** before download and blocks on broken links, duplicate team IDs or
-   missing images.
+8. **Checking an export.** Game files are right by construction (`TED.build` / `CED.build`, one file per code); the export
+   check script (`.claude/skills/pes21-export-check/scripts/check_export.py`) reads a written export the game's way. The
+   old Partial Export connection check went with its engine (2026-12-03).
 8a. **Image space.** Each image type has its own store in the game; the game's own images take no space, imported ones do.
    An image whose name is already in the game is overwritten in place; a new name takes a space. The export card shows,
    per type, the option file's images, the free spaces entered from the game (`settings.imgSpace.free`), room in all, and
    what the export adds; confirming an export takes what it added off the free spaces and records its new names
    (`settings.imgSpace.inst`). No placeholder manager photo, stadium or sponsor board is drawn: the game shows its own.
+8b. **Partial Export is the same export for the teams and competitions you pick** (2026-12-03, the user: "partial export
+   must use the exact same process as exporting option file, including renaming the exported files and folder
+   structure"). `pxPlan` runs `ofPlan('full', {only: {teams, comps}})`: only the selected teams (a cup copy becomes its
+   league copy) and competition files are planned, by the same rules, so each file has the path, name and bytes First
+   install gives it, and `ofWrite` writes them (ZIP, folder or this computer; option-file files fetched by reference).
+   No code is listed as removed. Unticked kinds of files are taken out of the plan afterwards, never built differently.
+   `_Read me/` gets README, Update Sheet, CSVs and the Extras. **A partial export records nothing**: not
+   `settings.ofPending`, `ofInstalled`, `baseline` or the image-space counts (rule 6 is the only way they move), because
+   its marks cover only the selected codes and confirming rebases the whole project. Its image-space table counts what it
+   adds to what the game has now.
 9. **Game limits are enforced before writing:** 40 players at most, numbers 1–99 once each, ratings 40–99,
    names 60 bytes, shirt names 16 letters, short names 3 capitals, image sizes per kind.
 

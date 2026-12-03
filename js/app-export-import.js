@@ -47,105 +47,13 @@ ACT.expPart=el=>{const P=S.ui.exp.parts;const k=el.dataset.k;P[k]=(k==='stadium'
 CH.kitExport=el=>{S.settings.kitExport=el.value;saveSettings()};
 async function imgBlobFor(id,resize){const i=S.images[id];if(!i)return null;let b=await Store.getBlob(i.ref);if(!b)return null;
   if(resize&&(i.w!==resize||i.h!==resize)){const u=URL.createObjectURL(b);const img=await loadImage(u);URL.revokeObjectURL(u);b=await canvasBlob(await fitToCanvas(img,resize,resize,'stretch'))}return b}
-ACT.buildPkg=async el=>{
-  el.disabled=true;el.textContent='Building…';
-  try{
-    const {teams,comps}=exportScope();const P=S.ui.exp.parts;const files=[];const used=new Set();const where=[];// where: image file -> instruction
-    const uniq=p=>{let x=p,n=2;while(used.has(x.toLowerCase())){x=p.replace(/\.png$/,'_'+n+'.png');n++}used.add(x.toLowerCase());return x};
-    const imgMap={};// imageId -> path
-    const addImg=async(id,path,what,resize)=>{if(!id||!S.images[id])return;if(imgMap[id]){where.push({file:imgMap[id],what});return}
-      try{const b=await imgBlobFor(id,resize);if(!b)return;const p=uniq(path);imgMap[id]=p;files.push({path:p,data:b,size:b.size,include:true,kind:'image'});where.push({file:p,what})}catch(e){toast('Skipped '+imgName(id)+': '+e.message,'err')}};
-    for(const c of comps)if(P.comp)await addImg(c.emblem,`WEPES/C_${fileSafe(c.short||c.name).toUpperCase()}.png`,`Competition emblem → ${inGameComp(c)||c.name}`);
-    for(const t of teams){const sh=fileSafe(t.short||shortName(t.name)).toUpperCase();
-      if(P.emblem)await addImg(t.emblem,`WEPES/E_${sh}_${fileSafe(t.name).slice(0,18)}.png`,`Team emblem → ${t.name}`);
-      if(P.kit)for(const k of t.kits||[])await addImg(k.img,`WEPES/K_${sh}_${fileSafe(k.slot)}.png`,`Strip → ${t.name} ${k.slot} (Paste Image)`,S.settings.kitExport==='1024'?1024:0);
-      if(P.manager)await addImg(t.managerPhoto,`WEPES/M_${sh}.png`,`Manager photo → ${t.manager&&t.manager.name||t.name}`)}
-    const base=dataFor('baseline');const d=base?diffData(base,currentData()):null;
-    if(P.sheet){const html=buildSheet(teams,comps,where,d);files.push({path:'PES21_Update_Sheet.html',data:html,size:html.length,include:true,kind:'doc'})}
-    if(P.csv){const pc=playersCSV(teams),tc=teamsCSV(teams),cc=compsCSV(comps);files.push({path:'data/players.csv',data:pc,size:pc.length,include:true,kind:'csv'},{path:'data/teams.csv',data:tc,size:tc.length,include:true,kind:'csv'},{path:'data/competitions.csv',data:cc,size:cc.length,include:true,kind:'csv'})}
-    const rd=readme(teams,comps);files.push({path:'README.txt',data:rd,size:rd.length,include:true,kind:'doc'});
-    S.ui.build={files,teams:teams.length,at:Date.now(),warnings:exportWarnings(teams,comps,P)};rerender();
-  }catch(e){toast('Build failed: '+e.message,'err');el.disabled=false;el.textContent='Build package'}
-};
-function exportWarnings(teams,comps,P){const w=[];
-  if(P.emblem){const n=teams.filter(t=>!t.emblem).length;if(n)w.push(n+' team'+(n>1?'s have':' has')+' no emblem')}
-  if(P.comp){const n=comps.filter(c=>!c.emblem).length;if(n)w.push(n+' competition'+(n>1?'s have':' has')+' no emblem')}
-  if(P.kit){const n=teams.filter(t=>!(t.kits||[]).some(k=>k.img)).length;if(n)w.push(n+' team'+(n>1?'s have':' has')+' no kit textures (colours are still on the sheet)')}
-  const big=teams.filter(t=>(t.players||[]).length>40).length;if(big)w.push(big+' team'+(big>1?'s exceed':' exceeds')+' 40 players');
-  return w}
-function buildView(){const b=S.ui.build;const on=b.files.filter(f=>f.include);const total=on.reduce((a,f)=>a+f.size,0);const imgs=on.filter(f=>f.kind==='image').length;
-  return `<h2>Package contents</h2><div class="card hl"><div class="row"><div><b>${on.length} of ${b.files.length} files</b> · ${kb(total)} · ${imgs} images in WEPES</div><span class="spacer"></span>
-   <button class="sm" data-act="bfAll" data-v="1">Tick all</button><button class="sm" data-act="bfAll" data-v="0">Untick images</button><button class="gold" data-act="downloadPkg" ${on.length?'':'disabled'}>Download ZIP</button></div>
-   ${b.warnings.length?`<div class="warnbox" style="margin-top:10px">${b.warnings.map(esc).join('<br>')}</div>`:''}
-   <div class="tw" style="margin-top:10px;max-height:340px"><table><thead><tr><th></th><th>File</th><th>Type</th><th class="num">Size</th></tr></thead><tbody>
-   ${b.files.map((f,i)=>`<tr><td><input type="checkbox" data-act="bfOne" data-i="${i}" ${f.include?'checked':''} aria-label="Include ${esc(f.path)}"></td><td>${f.kind==='image'?`<img class="thumb" style="width:26px;height:26px;vertical-align:middle" src="${esc(f.url||(f.url=URL.createObjectURL(f.data)))}" alt=""> `:''}${esc(f.path)}</td><td class="small muted">${f.kind}</td><td class="num small">${kb(f.size)}</td></tr>`).join('')}</tbody></table></div>
-   <p class="small muted" style="margin:10px 0 0">Unzip, then copy the <b>WEPES</b> folder to the root of your USB drive. In PES 2021: Edit → Data Management → Import/Export → Import Images.</p></div>`}
-ACT.bfOne=el=>{const f=S.ui.build.files[+el.dataset.i];f.include=!f.include;setTimeout(rerender,0)};
-ACT.bfAll=el=>{S.ui.build.files.forEach(f=>{if(el.dataset.v==='1')f.include=true;else if(f.kind==='image')f.include=false});rerender()};
-ACT.downloadPkg=async el=>{
-  if(typeof JSZip==='undefined'){toast('The ZIP library did not load. Check your connection and reload.','err');return}
-  const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl){toast('Downloads aren\'t available here. Open the studio from start.bat or the website.','err');return}
-  el.disabled=true;el.textContent='Zipping…';
-  try{const z=new JSZip();S.ui.build.files.filter(f=>f.include).forEach(f=>z.file(f.path,f.data,{compression:f.kind==='image'?'STORE':'DEFLATE'}));
-    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});const name='PES21_Update_'+new Date().toISOString().slice(0,10)+'.zip';
-    await dl.save({filename:name,data:blob});S.settings.exports=(S.settings.exports||[]).concat([{at:Date.now(),teams:S.ui.build.teams,files:S.ui.build.files.filter(f=>f.include).length}]).slice(-20);saveSettings();
-    // with an option file in use the baseline moves only on Export Option File, when you confirm PES imported an export
-    // (ofConfirm rebases the whole project); a partial package doesn't move it
-    const go=!S.settings.ofPkg&&await ask('Package saved','Once you have imported and applied it in PES 2021, snapshot your data as the new baseline so the next export only flags new changes. Do it now?','Set new baseline');
-    if(go){const sn=await takeSnapshot('Exported '+new Date().toLocaleDateString());S.settings.baseline=sn.id;saveSettings()}rerender();
-  }catch(e){if(e&&e.code==='declined')toast('Download cancelled');else toast('Download failed: '+(e.message||e.code),'err')}finally{el.disabled=false;el.textContent='Download ZIP'}
-};
+// Partial Export is written by the Export Option File engine (pxPlan in app-option-file.js); the CSVs below feed its _Read me/data
 function playersCSV(teams){const head=['team','name','shirtName','number','pos','age','nat','height','weight','foot','ovr','style','wfUsage','wfAcc','form','injury','skills','comStyles','playables',...ATTRS.map(a=>a[1])];
   const rows=[head];teams.forEach(t=>(t.players||[]).forEach(p=>rows.push([t.name,p.name,p.shirtName,p.number,p.pos,p.age,p.nat,p.height,p.weight,p.foot,ovr(p),p.style,p.wfUsage,p.wfAcc,p.form,p.injury,p.skills.join('|'),p.comStyles.join('|'),Object.entries(p.playables).map(([k,v])=>k+':'+v).join('|'),...ATTR_KEYS.map(k=>p.attrs[k])])));
   return '﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')}
 function teamsCSV(teams){const rows=[['name','short','country','competition','stadium','manager','managerNat','managerAge','formation','playstyle','colour1','colour2','emblem','kits']];
   teams.forEach(t=>rows.push([t.name,t.short,t.country,compName(t.compId),t.stadium,t.manager&&t.manager.name,t.manager&&t.manager.nat,t.manager&&t.manager.age,t.formation,t.playstyle,t.colors&&t.colors[0],t.colors&&t.colors[1],imgName(t.emblem),(t.kits||[]).map(k=>`${k.slot}:${k.shirt}/${k.shorts}/${k.socks}${k.sponsor?' '+k.sponsor:''}`).join(' | ')]));return '﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')}
 function compsCSV(comps){const rows=[['name','short','gameSlot','country','type','season','emblem']];comps.forEach(c=>rows.push([c.name,c.short,c.gameSlot,c.country,c.type,c.season,imgName(c.emblem)]));return '﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')}
-function readme(teams,comps){return `PES 2021 OPTION STUDIO PACKAGE
-Season: ${S.settings.season}
-Created: ${new Date().toString()}
-Teams: ${teams.length}   Competitions: ${comps.length}
-
-HOW TO IMPORT ON PS5 / PS4
-1. Format a USB drive as exFAT (or FAT32).
-2. Copy the WEPES folder from this package to the ROOT of the drive (USB:/WEPES/...).
-3. Start PES 2021 > Settings > Edit > Data Management > Import/Export > Import Images.
-4. Pick the image type (Team Emblem, Competition Emblem, Strip, Manager), select your USB, tick the files, import.
-   File names start with: E_ team emblem, C_ competition emblem, K_ kit/strip, M_ manager photo.
-5. Open PES21_Update_Sheet.html on your phone or computer. It lists, team by team,
-   which image goes where and every name, player and rating change to enter in Edit mode.
-6. Save your edit data in-game when finished.
-
-OTHER FILES
-data/players.csv, teams.csv, competitions.csv  - spreadsheets of the exported data
-`}
-function buildSheet(teams,comps,where,d){
-  const css=`body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f4f6fa;color:#111}main{max-width:1000px;margin:auto;padding:20px}h1{font-size:26px;margin:0 0 4px}h2{margin:28px 0 8px;font-size:21px;border-bottom:3px solid #2e9bff;padding-bottom:4px}h3{margin:16px 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:#445}
-  table{border-collapse:collapse;width:100%;background:#fff;font-variant-numeric:tabular-nums;font-size:14px}td,th{border:1px solid #d9dee8;padding:4px 6px;text-align:left}th{background:#eef2f8;font-size:12px;text-transform:uppercase}
-  .sw{display:inline-block;width:14px;height:14px;border:1px solid #888;border-radius:3px;vertical-align:-2px}.box{background:#fff;border:1px solid #d9dee8;border-radius:8px;padding:12px;margin:8px 0}.chg{color:#0a7d4f}.neg{color:#c0293b}
-  label{display:flex;gap:8px;align-items:flex-start;padding:3px 0}input[type=checkbox]{width:18px;height:18px;flex:none;margin-top:2px}.muted{color:#667}.toc a{margin-right:10px}@media print{h2{break-before:page}}`;
-  const tdiff=t=>{if(!d)return'';const pl=d.players.filter(x=>(x.tA&&x.tA.id===t.id)||(x.tB&&x.tB.id===t.id));const tf=d.teams.find(x=>x.id===t.id);if(!pl.length&&!tf)return'<p class="muted">No changes since baseline.</p>';
-    return `<div class="box">${tf&&tf.fields?tf.fields.map(f=>`<label><input type="checkbox"> ${esc(LABEL[f.k]||f.k)}: ${esc(sheetVal(f.k,f.from))} → <b>${esc(sheetVal(f.k,f.to))}</b></label>`).join(''):tf&&tf.type==='added'?'<label><input type="checkbox"> New team: create or overwrite a team slot with this one</label>':''}
-    ${pl.map(x=>x.type==='added'&&x.tB.id===t.id?`<label><input type="checkbox"> <span class="chg">Add</span> <b>${esc(x.p.name)}</b> (${esc(x.p.pos)}, OVR ${ovr(x.p)})</label>`:x.type==='removed'?`<label><input type="checkbox"> <span class="neg">Remove</span> <b>${esc(x.p.name)}</b></label>`:x.type==='moved'?`<label><input type="checkbox"> ${x.tB.id===t.id?'<span class="chg">Sign</span>':'<span class="neg">Transfer out</span>'} <b>${esc(x.p.name)}</b> ${esc(x.tA.name)} → ${esc(x.tB.name)}</label>`:
-      x.tB&&x.tB.id===t.id?`<label><input type="checkbox"> <b>${esc(x.p.name)}</b>: ${x.fields.map(f=>`${esc(LABEL[f.k]||f.k)} ${esc(sheetVal(f.k,f.from))}→<b>${esc(sheetVal(f.k,f.to))}</b>`).join(', ')}</label>`:'').join('')}</div>`};
-  const tw=t=>where.filter(w=>w.what.includes(t.name));
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PES 2021 Update Sheet ${esc(S.settings.season)}</title><style>${css}</style></head><body><main>
-  <h1>PES 2021 Update Sheet</h1><p class="muted">Season ${esc(S.settings.season)} · ${teams.length} teams · ${comps.length} competitions · made ${esc(new Date().toLocaleString())}${d?' · changes shown against your baseline':''}. Tick items as you enter them; ticks are kept on this device.</p>
-  <h2>1. Import images</h2><div class="box"><p>USB root → <b>WEPES</b>. In PES 2021: <b>Settings → Edit → Data Management → Import/Export → Import Images</b>. Choose the type, select the files, import. Then assign each one:</p>
-  ${where.map(w=>`<label><input type="checkbox"> <code>${esc(w.file.replace('WEPES/',''))}</code> → ${esc(w.what)}</label>`).join('')||'<p class="muted">No images in this package.</p>'}
-  <p class="muted">Emblems: Edit → Teams / Competitions → Emblem. Kits: Edit → Teams → Strip → choose kit → Paste Image, then set the colours and collar listed below.</p></div>
-  ${comps.length?`<h2>2. Competitions</h2><table><tr><th>✓</th><th>In-game slot</th><th>New name</th><th>Short</th><th>Emblem file</th></tr>${comps.map(c=>`<tr><td><input type="checkbox"></td><td>${esc(inGameComp(c)||'—')}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.short)}</td><td>${esc((where.find(w=>w.what.includes(inGameComp(c)||c.name))||{}).file||'')}</td></tr>`).join('')}</table>`:''}
-  <h2>3. Teams</h2><p class="toc">${teams.map(t=>`<a href="#t-${t.id}">${esc(t.name)}</a>`).join('')}</p>
-  ${teams.map(t=>{const m=t.manager||{};const ps=(t.players||[]).slice().sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||ovr(b)-ovr(a));return `<section id="t-${t.id}"><h2>${esc(t.name)} <span class="muted" style="font-size:15px">${esc(t.short)} · ${esc(compName(t.compId))}</span></h2>
-   <table><tr><th>Manager</th><td>${esc(m.name)} ${m.nat?'('+esc(m.nat)+')':''} ${m.age?esc(m.age)+' yrs':''}</td><th>Formation</th><td>${esc(t.formation)} · ${esc(t.playstyle)}</td></tr><tr><th>Stadium</th><td>${esc(t.stadium)}</td><th>Colours</th><td>${(t.colors||[]).map(c=>`<span class="sw" style="background:${esc(hexOr(c,'#000'))}"></span> ${esc(c)}`).join(' ')}</td></tr></table>
-   <h3>Changes to make</h3>${d?tdiff(t):'<p class="muted">No baseline set: use the full team below.</p>'}
-   <h3>Images</h3>${tw(t).map(w=>`<label><input type="checkbox"> <code>${esc(w.file.replace('WEPES/',''))}</code> → ${esc(w.what)}</label>`).join('')||'<p class="muted">None</p>'}
-   <h3>Kits</h3><table><tr><th>Slot</th><th>Shirt</th><th>2nd</th><th>Shorts</th><th>Socks</th><th>Numbers</th><th>Collar</th><th>Sponsor</th><th>Texture</th></tr>${(t.kits||[]).map(k=>`<tr><td>${esc(k.slot)}</td>${['shirt','second','shorts','socks','numberColor'].map(c=>`<td><span class="sw" style="background:${esc(hexOr(k[c],'#fff'))}"></span> ${esc(k[c])}</td>`).join('')}<td>${esc(k.collar)}</td><td>${esc(k.sponsor)}</td><td>${esc((where.find(w=>w.what===`Strip → ${t.name} ${k.slot} (Paste Image)`)||{}).file||'—').replace('WEPES/','')}</td></tr>`).join('')}</table>
-   <h3>Players (${ps.length})</h3><table><tr><th>✓</th><th>#</th><th>Name</th><th>Shirt</th><th>Pos</th><th>Age</th><th>Nat.</th><th>Ht/Wt</th><th>Foot</th><th>OVR</th><th>Style</th><th>Key ratings</th></tr>
-   ${ps.map(p=>`<tr><td><input type="checkbox"></td><td>${esc(p.number)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.shirtName)}</td><td>${esc(p.pos)}</td><td>${esc(p.age)}</td><td>${esc(p.nat)}</td><td>${esc(p.height)}/${esc(p.weight)}</td><td>${esc(p.foot)}</td><td><b>${ovr(p)}</b></td><td>${esc(p.style)}</td>
-   <td style="font-size:12px">${ATTRS.filter(a=>p.pos==='GK'?a[2]==='gk':a[2]!=='gk').map(a=>`${a[1].replace('Awareness','Aw.').replace('Physical ','')} ${p.attrs[a[0]]}`).join(' · ')} · WF ${p.wfUsage}/${p.wfAcc} · Form ${p.form} · Inj ${p.injury}${p.skills.length?' · Skills: '+esc(p.skills.join(', ')):''}${Object.keys(p.playables).length?' · Also: '+esc(Object.entries(p.playables).map(([k,v])=>k+' '+v).join(', ')):''}</td></tr>`).join('')}</table></section>`}).join('')}
-  </main><script>try{const K='pes21sheet:'+document.title;const st=JSON.parse(localStorage.getItem(K)||'{}');document.querySelectorAll('input[type=checkbox]').forEach((c,i)=>{c.checked=!!st[i];c.addEventListener('change',()=>{st[i]=c.checked;localStorage.setItem(K,JSON.stringify(st))})})}catch(e){}<\/script></body></html>`;
-}
 function sheetVal(k,v){if(v==null||v==='')return'—';if(k==='compId')return compName(v);if(k==='emblem'||k==='managerPhoto')return imgName(v)||'image';if(k==='kits'&&Array.isArray(v))return v.map(x=>x.slot+' '+x.shirt+'/'+x.shorts).join(', ');if(k==='playables'&&typeof v==='object')return Object.entries(v).map(([a,b])=>a+':'+b).join(' ')||'—';if(Array.isArray(v))return v.join(', ');if(typeof v==='object')return JSON.stringify(v);return String(v)}
 
 /* ================= Import ================= */

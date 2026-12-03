@@ -451,9 +451,7 @@ ACT.exOn=el=>{S.settings.exportExtras=el.checked;saveSettings()};
 ACT.exDel=async el=>{const x=S.images[el.dataset.id];if(!x)return;if(!await ask('Remove '+x.name+'?','It is no longer written with exports.','Remove',true))return;delete S.images[x.id];Store.del('images',x.id);if(x.ref)Store.delBlob(x.ref);rerender()};
 document.addEventListener('change',async e=>{if(e.target&&(e.target.id==='ex-files'||e.target.id==='ex-dir')){const fs=[...(e.target.files||[])];e.target.value='';if(!fs.length)return;
   await miniBusy('Adding '+fs.length+' file'+(fs.length===1?'':'s')+'…',async()=>{let i=0;for(const f of fs){busyCount(i++,fs.length);await addExtra(f,f.webkitRelativePath||f.name)}});toast('Added '+fs.length+' file'+(fs.length===1?'':'s'),'ok');rerender()}});
-// Partial Export carries them at their path
-{const _b=ACT.buildPkg;ACT.buildPkg=async el=>{await _b(el);const b=S.ui.build;if(!b||S.settings.exportExtras===false)return;
-  for(const x of extrasArr()){try{const blob=await Store.getBlob(x.ref);if(blob)b.files.push({path:'_Read me/'+x.path,data:blob,size:blob.size,include:true,kind:'doc'})}catch(e){}}rerender()}}
+// Partial Export carries them at their path, under _Read me (pxPlan in app-option-file.js)
 // Import: files for people go to Extras (credits, help images, league-order sheets, text notes)
 const isExtraPath=p=>/(^|\/)(orden de ligas|im[aá]genes de ayuda|imagenes de ayuda|help|ayuda|credits?|creditos)(\/|\.|$)/i.test(p)||/^([^/]+\/)?[^/]+\.(txt|pdf|md)$/i.test(p)&&!/\.(csv|tsv)$/i.test(p);
 {const _in=impIntake;impIntake=async(blob,path)=>{if(/thumbs\.db$|desktop\.ini$/i.test(path))throw new Error('a Windows system file, not part of the game data');
