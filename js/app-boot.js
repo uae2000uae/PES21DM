@@ -529,7 +529,7 @@ const CR_GROUPS=[['file','Leagues with a competition file',['y','y','y','w','y',
   ['own','The game\'s own leagues (no competition file)',['n','n','n','n','n','n','y','y']],
   ['pool','Pools (not shown as leagues in the game)',['n','n','y','y','y','y','y','y']],
   ['wc','FIFA World Cup',['y','y','n','n','n','n','y','y']],
-  ['afc','AFC Champions League',['w','w','w','w','y','y','y','y']],
+  ['afc','AFC Champions League',['n','n','y','n','y','y','y','y']],// the user, 2026-12-03: 32 teams; teams can be swapped in the game; logo and name not editable; no export
   ['classic','Classic Teams (a pool of the game; no competition in the studio)',['n','n','n','n','y','y','y','y']],
   ['cup','Other cups',['y','y','na','na','na','na','na','na']]];
 const crKind=c=>c.worldCup?'wc':isOtherPool(c)?'pool':/afc champions league/i.test(c.name||'')?'afc':isCupComp(c)?'cup':ofGameComp(c)?'own':c.gameLeague==='pla-league'?'mls':'file';

@@ -1179,7 +1179,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     - The game's own leagues: ✕ ✕ ✕ ✕ ✕ ✕ ✓ ✓
     - Pools: ✕ ✕ ✓ ✓ ✓ ✓ ✓ ✓
     - World Cup: ✓ ✓ ✕ ✕ ✕ ✕ ✓ ✓
-    - AFC Champions League (a row of its own, `crKind` 'afc'): waiting waiting waiting waiting ✓ ✓ ✓ ✓
+    - AFC Champions League (a row of its own, `crKind` 'afc'): ✕ ✕ ✓ ✕ ✓ ✓ ✓ ✓ (the user, 3 December 2026: 32 teams,
+      "they can swap teams. logo and name not editable in the game"; the game cannot export it; game test 43)
     - Classic Teams: ✕ ✕ ✕ ✕ ✓ ✓ ✓ ✓
     - Other cups: ✓ ✓, the rest does not apply (a cup holds no teams of its own)
     A ✕ runs through the relay (`gameRule`, `ruleView`): editing is locked and the export leaves that part to the game.
@@ -1197,8 +1198,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     - **World Cup**: "This competition can change logo and title, but teams will always be all national teams." Players
       and number of players change (test 20; 1 December). Not known: "if we can change the players in those teams or if we
       can use a player who plays in another team using only his ID" (`docs/GAME_TESTS.md` 30).
-    - **AFC Champions League**: title and logo "Not sure yet"; its teams: "It was tested, but I don't remember the
-      results" (`docs/GAME_TESTS.md` 43).
+    - **AFC Champions League** (3 December 2026, game test 43): its title and logo cannot be changed, its teams can be
+      swapped in the game, and it has 32 teams. Another club's whole file on one of its codes was refused.
     - **Team emblems** were tested on 19 and 22 November ("we did that 19th and 22nd"). **Cups** have no teams of their
       own except the AFC Champions League group and the World Cup. **"---" rows** need no more tests ("you know everything
       about this, no more tests").
