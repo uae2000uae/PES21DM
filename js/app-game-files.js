@@ -238,7 +238,7 @@ function tedTeamIdOff(d){const id=TED.readNum(d,TED.TEAM,4);const bad=[];if(TED.
   [...TED_REF14,...TED_KITREF].forEach(o=>{const v=TED.readNum(d,o,4);if(v&&v!==0xFFFFFFFF&&Math.floor(v/16384)!==id)bad.push(o)});return bad}
 TED.build=async(team,tpl,opts={})=>{
   const raw=TED.unb64(tpl.b64);const d=TED.decrypt(raw);const T=TED.TEAM,A=TED.ASSIGN;const warn=[],created=[];const sch=tpl.scheme||'srafols';
-  if(opts.teamId)tedSetTeamId(d,opts.teamId);
+  tedSetTeamId(d,opts.teamId||TED.readNum(d,T,4));// every build: a stored file made before 3 December names its template's team inside
   if(opts.generic){d.fill(0,439,503);d.fill(0,569,668);d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN)}
   if(opts.teamInfo!==false){TED.writeStr(d,T+104,70,team.name);if(team.short)TED.writeStr(d,T+174,4,String(team.short).toUpperCase().slice(0,3));if(team.stadium)TED.writeStr(d,T+178,120,team.stadium)}
   if(opts.emblemFile)TED.writeStr(d,TED.IMG.emblem,TED.IMGLEN,opts.emblemFile);
