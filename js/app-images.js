@@ -58,14 +58,20 @@ async function genTeamFile(t,used){
     if(!id)return{skip:true}}// no free code of its own league: it waits with no ID, the health check says what to do
   if(!id)return{err:'no free team number left'};
   used.add(id);
-  const L=builtinTeams();const own=L.find(x=>x.teamId===id);const g=own||L.find(x=>x.teamId===(isNationalTeam(t)?1026:GENERIC_TEAM_ID))||L[0];
+  // (2026-12-03, the user, after the ADNOC Pro League's files were refused): the option file's own team file for this code comes
+  // first, as for competitions: its manager, stadium setting, team settings and kit records are the ones the game accepts there,
+  // and only the club's own name, players and image names change. The built-in templates only when the option file has none.
+  const ofc=await ofTeamFileFor(id);
+  const L=builtinTeams();const own=ofc?null:L.find(x=>x.teamId===id);const g=ofc?{b64:ofc.b64,teamId:id}:own||L.find(x=>x.teamId===(isNationalTeam(t)?1026:GENERIC_TEAM_ID))||L[0];
   if(!g)return{err:'the built-in team templates are not loaded'};
-  const scheme=biScheme(g);const src={kind:own?'builtin':'generic',teamId:id,scheme,key:'bi:'+g.teamId};
+  const scheme=ofc?TED.parse(TED.unb64(ofc.b64)).scheme:biScheme(g);const src={kind:ofc?'option file':own?'builtin':'generic',teamId:id,scheme,key:ofc?ofc.ref:'bi:'+g.teamId};
   const names=teamFileNames(t,id);const m=await teamPlayersFor(t,src,g.b64);
   const o=await TED.build(Object.assign({},t,{players:m.players}),{b64:g.b64,teamId:id,scheme},
-    {emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,stadiumFile:isNationalTeam(t)?undefined:names.stadium,sponsorFiles:names.sponsors,teamId:own?0:id,generic:!own,baseRec:m.baseRec,emptySquad:!own&&!m.players.length});
+    {emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,stadiumFile:isNationalTeam(t)?undefined:names.stadium,sponsorFiles:names.sponsors,teamId:own||ofc?0:id,generic:!own&&!ofc,baseRec:m.baseRec,emptySquad:!own&&!m.players.length});
+  // a file made again is written as a new record: the old blob stays for undo and snapshots (tedSaveTemplate deletes it otherwise)
+  const prev=S.teds[t.id];if(prev&&prev.generated)delete S.teds[t.id];
   const P=TED.parse(o.bytes);const rec=await tedSaveTemplate(t.id,P,TED.b64(o.bytes),String(id).padStart(6,'0')+'.ted');
-  Object.assign(rec,{generated:true,replaces,names,emblemFile:names.emblem});Store.put('teds',rec);
+  Object.assign(rec,{generated:true,replaces,names,emblemFile:names.emblem,base:ofc?'of':own?'builtin':'template',baseName:ofc?ofc.name:g.name||'',ofTried:id},prev&&prev.generated?{was:{ref:prev.ref,base:prev.base||'template'}}:{});Store.put('teds',rec);
   if(+t.gameId!==id)t.gameId=id;return{id,replaces}}
 async function genCompFile(c,usedC){const L=builtinComps();let id=+c.gameId||(c.ced&&+c.ced.compId)||0;let random=false;
   if(!id){const b=compFileInfo(c);if(b&&b.kind==='builtin')id=b.compId}
@@ -81,7 +87,16 @@ async function genCompFile(c,usedC){const L=builtinComps();let id=+c.gameId||(c.
   const bytes=await TED.encrypt(d,raw);
   c.ced=Object.assign(keepOwn?c.ced:{},{b64:TED.b64(bytes),compId:id,file:keepOwn?c.ced.file:'C_'+tag+'.ced',emblemFile:keepOwn?c.ced.emblemFile:logo,generated:!keepOwn,randomId:random,at:Date.now()});if(!keepOwn){c.ced.base=ofc?'of':'template';c.ced.baseName=ofc?ofc.name:g.name;c.ced.ofTried=id;if(was)c.ced.importedFrom=was}else if(c.ced.imported)c.ced.ofTried=id;delete c.ced.noSlot;c.gameId=String(id);return c.ced}
 // a club with no ID only when its league could give it one: otherwise it waits without a file, and nothing runs on every save
-const needsTeamFile=t=>!t.sameAs&&!t.noCode&&!S.teds[t.id]&&(+t.gameId>0||isNationalTeam(t)||!!(typeof teamLeagueKey==='function'&&teamLeagueKey(t)&&leagueFreeCodes(teamLeagueKey(t)).length));
+// the option file's own team file for a code: the option-file club built on it (kept in the project, with or without that code),
+// else the package's file for the code, read again (ofRead)
+function ofTeamFileSync(code){code=+code;if(!code)return null;const t=teamsArr().find(x=>x.of&&+x.of.code===code&&S.teds[x.id]&&isOfRef(S.teds[x.id].ref)&&+S.teds[x.id].tedTeamId===code);
+  return t?{rec:S.teds[t.id],name:S.teds[t.id].origName||t.name}:null}
+async function ofTeamFileFor(code){code=+code;if(!code)return null;const s=ofTeamFileSync(code);if(s)try{return{b64:await tedTemplateBytes(s.rec),ref:s.rec.ref,name:s.name}}catch(e){}
+  if(!S.settings.ofPkg)return null;try{const R=await ofRead();const L=R.T.get(code);if(!L||!L.length)return null;const f=ofPickOf(L,'ofPick');return f&&f.b64?{b64:f.b64,ref:f.ref,name:f.P.team.name}:null}catch(e){console.warn('option file team file',e);return null}}
+const ofHasTeamFile=code=>!!(+code&&(ofTeamFileSync(code)||((S.settings.ofBase||{}).teams||{})[+code]));
+// a file made from a built-in template before the option file's own was used is made again once (genTeamFile)
+const teamFileStale=t=>{const r=S.teds[t.id];return !!(r&&r.generated&&r.base!=='of'&&!t.sameAs&&!t.noCode&&+t.gameId&&+r.ofTried!==+t.gameId&&ofHasTeamFile(t.gameId))};
+const needsTeamFile=t=>(teamFileStale(t))||!t.sameAs&&!t.noCode&&!S.teds[t.id]&&(+t.gameId>0||isNationalTeam(t)||!!(typeof teamLeagueKey==='function'&&teamLeagueKey(t)&&leagueFreeCodes(teamLeagueKey(t)).length));
 // players and teams without an ID (a cup copy takes its league copy's)
 const needsIds=t=>!t.noCode&&(!+t.gameId||(t.players||[]).some(p=>!+p.gameId));
 // A cup copy links to its league club by id (sameAsId); sameAs is only the club's name for display. Older copies are linked by

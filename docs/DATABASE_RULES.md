@@ -382,6 +382,12 @@ file no competition), so it cannot be changed. The rules that follow:
    team file there (recommended, its players keep their IDs), or keeping its code and replacing the team file the game has
    there, with the warning that it stays in its code's league and might not show in the new competition
    (`foundPlaceAsk`, `fpFound`). A licensed team, or one whose new league has no free code, can only keep its code.
+8b. **A team file the studio makes starts from the option file's own file for its code** (the user, 3 December 2026, after
+   the ADNOC Pro League's files, built on the built-in SHARJAH file, were refused). `genTeamFile` takes the option-file club's
+   file built on that code (`ofTeamFileSync`), else the package's (`ofTeamFileFor`, through `ofRead`): its manager, stadium
+   setting, team settings and kit records stay, and the club's name, players and image names are written. The built-in
+   templates only when the option file has no file for the code. A file made from a template before is made again once
+   (`teamFileStale`, `base`, `ofTried`); the old blob is kept. `teamFileInfo` gives the exports the same file.
 9. **A competition the studio makes starts from the option file's own file for its slot** (the user, 3 December 2026).
    `genCompFile` takes the file of the option-file competition built on that code (`ofCompFileSync`: kept with no code, or
    holding it), else the package's file for the code (`ofCompFileFor`, through `ofRead`), and changes only the code and slot

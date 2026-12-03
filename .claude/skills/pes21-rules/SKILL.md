@@ -643,6 +643,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     was made on 2026-11-20, before made-up codes were banned: code 194, which the game doesn't have, so `cedSetCode` found no
     slot for it and the built-in template's slot 9 (the Premier League's) stayed. Game codes later gave the league code 55
     (PIALA INDONESIA's place, slot 44). The export already wrote 55 and slot 44, but the stored file kept 194 and slot 9.
+  - **A team file the studio makes is the option file's own file for its code** (2026-12-03, the user: "I thought you fixed
+    that!", after the ADNOC Pro League's files built on the built-in SHARJAH file were refused). The code's own manager,
+    stadium setting, team settings and kit records stay; the club's name, players and image names are written. Built-in
+    templates only when the option file has no file for the code; a file made from one before is made again once.
+    *Where:* `genTeamFile`, `ofTeamFileFor`, `teamFileStale`, `teamFileInfo`.
   - **A competition the studio makes is the option file's own file for its slot, with only the name and logo changed**
     (2026-12-03, the user, after comparing ADNOC Pro League and UAE President's Cup with MLS and MLS Cup: "yes, find where
     else this is needed. applying a code from free codes in game codes is one of them"). Both had been copies of the built-in

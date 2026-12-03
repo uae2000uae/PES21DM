@@ -322,6 +322,8 @@ function biTeamFor(t){const gid=+t.gameId||0;const L=builtinTeams();if(gid)retur
 function teamFileInfo(t){
   if(t.sameAs)return null;// a cup copy of a team is written once, as its league copy: never a file of its own
   const own=S.teds[t.id];if(own)return{kind:'own',generated:!!own.generated,label:(own.generated?'generated team file':'imported team file')+(own.file?' '+own.file:''),teamId:own.tedTeamId,scheme:own.scheme,key:own.ref,load:()=>tedTemplateBytes(own)};
+  // the option file's own file for its code before any built-in template (the user, 2026-12-03)
+  {const of=+t.gameId&&!t.noCode&&typeof ofTeamFileSync==='function'?ofTeamFileSync(t.gameId):null;if(of)return{kind:'option file',label:'the option file’s file for its code ('+of.name+')',teamId:+t.gameId,scheme:of.rec.scheme,key:of.rec.ref,load:()=>tedTemplateBytes(of.rec)}}
   const b=biTeamFor(t);if(b)return{kind:'builtin',label:'built-in file '+b.file,teamId:b.teamId,scheme:biScheme(b),key:'bi:'+b.teamId,load:async()=>b.b64};
   const g=builtinTeams().find(x=>x.teamId===GENERIC_TEAM_ID)||builtinTeams()[0];const gid=+t.gameId||0;
   if(gid&&g)return{kind:'generic',label:'generic template ('+g.file+') with game ID '+gid,teamId:gid,scheme:biScheme(g),key:'bi:'+g.teamId,load:async()=>g.b64};
