@@ -863,4 +863,10 @@ the second group is the cause. All eight of its IDs are held by no team file of 
 and Q2 came in). Next: R1-R8 in `D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli-2`, the 20 old players
 and one of the eight each (R1 Meshal Al Mutairi 398925, R2 Abdullah Radif 1073877558, R3 Salem Abdullah 1073871549, R4 Saeed
 Baattia 1073877577, R5 Naif Masoud 1073871525, R6 Wael Al Johani 1073864253, R7 Ziyad Mallah 391871, R8 Francisco Trincão
-64906, whose own game ID in the option file is 126673). R results: (not tested yet)
+64906, whose own game ID in the option file is 126673). R results: 3 December 2026, PS5: R1-R7 imported, **R8 refused** (FRANCISCO TRINCÃO on 64906). 64906 is not his game ID
+(126673 in the option file, at SPORTING CP and PORTUGAL): it came from the downloaded Roshn package, whose AlAhli.ted lists an
+empty placeholder there (no name, every rating 40, no callname). In the option file 64906 is the callname of ABDULLAH OTAYF's
+edit record (1073806730, V. Atangana Edoa in the export), so it is likely Otayf's own Konami ID. Next: T1 and T2 in
+`D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli-3` (one folder). T1 = R8 without the 1073806730 player; T2 = R8
+with that player's callname cleared. T1 or T2 in: a player whose callname is another listed player's ID clashes. Both
+refused: the game refuses 64906 itself, and a placeholder ID from a downloaded file is no free ID. T results: (not tested yet)
