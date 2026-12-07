@@ -225,8 +225,8 @@ ACT.selTeam=el=>{S.ui.teamId=el.dataset.id;rerender()};
 ACT.addTeam=async()=>{const name=await inputDialog('Add team','Team name');if(!name)return;const t=newTeam({name:name.trim(),short:shortName(name),compId:S.comps[S.ui.teamComp]?S.ui.teamComp:''});saveTeam(t);S.ui.teamId=t.id;S.ui.teamTab='info';rerender()};
 function teamDetail(t){
   const tabs=[['squad','Players ('+(t.players||[]).length+')'],['info','Team info'],['kits','Kits'],['images','Emblem & manager photo']];
-  return `<div class="card">${teamCompBar(t)}<div class="row" style="align-items:center">${slotThumb(t,'emblem',t.emblem,'lg')}<div><div style="font:700 28px/1 var(--font-display)">${esc(t.name)}</div><div class="muted">${esc(t.short)} · ${esc(t.formation)} · ${esc(t.manager&&t.manager.name||'no manager')}</div>
-    <div class="row" style="margin-top:6px">${(t.colors||[]).map(c=>`<span class="sw" style="background:${esc(hexOr(c,'#000'))}"></span>`).join('')}</div></div><span class="spacer"></span>
+  return `<div class="card">${teamCompBar(t)}<div class="row" style="align-items:center">${slotThumb(t,'emblem',t.emblem,'lg')}<div><div style="font:700 28px/1 var(--font-display)">${esc(t.name)}</div><div class="muted">${esc(t.short)}</div>
+    <div class="row" style="margin-top:6px">${typeof tdSwatches==='function'?tdSwatches(t):''}</div></div><span class="spacer"></span>
     ${teamDelBtn(t)}</div>
     <div class="tabs">${tabs.map(([k,l])=>`<button class="${S.ui.teamTab===k?'on':''}" data-act="teamTab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${S.ui.teamTab==='squad'?squadTab(t):S.ui.teamTab==='info'?infoTab(t):S.ui.teamTab==='kits'?kitsTab(t):imagesTab(t)}</div>`;
@@ -260,23 +260,16 @@ function infoTab(t){
   return `<div class="form" id="tf">
     <label class="f">Team name<input data-k="name" type="text" value="${esc(t.name)}"${nl?` disabled title="${esc(nl)}"`:''}>${nl?`<span class="small muted">Can't be changed: the game keeps its own name for this team.</span>`:guest?`<span class="small muted">Its code, ${esc(t.gameId)}, is fixed: the game keeps ${esc(guest)} there under its own name, so expect this team to play as ${esc(guest)}. Give it another code on Game codes.</span>`:''}</label>
     <label class="f">Short name (3)<input data-k="short" type="text" maxlength="3" value="${esc(t.short)}" title="3 capital letters or digits, shown on the scoreboard in the game"></label>
-    <label class="f">Country<input data-k="country" type="text" value="${esc(t.country)}"></label>
+    <label class="f">Country<input data-k="country" type="text" value="${esc(t.country)}" title="Kept in the studio to find the team in its sources. The game takes a team's country from its code"></label>
     <label class="f">Competition<input type="text" readonly value="${esc(compName(t.compId)||'Unassigned')}" title="A team's league in the game is its code: change it with Change competition"><button type="button" class="sm" data-act="teamComp" data-id="${t.id}" style="margin-top:4px;align-self:flex-start">Change competition…</button></label>
     <label class="f">Stadium<input data-k="stadium" type="text" value="${esc(t.stadium)}"></label>
     ${S.settings.ofPkg?`<label class="f">In the game as<input type="text" readonly value="${esc(inGameTeam(t))}" placeholder="not in the option file: a new team"></label>`
       :`<label class="f">Replaces in-game team<input data-k="gameSlot" type="text" value="${esc(t.gameSlot||'')}" placeholder="the team's name in your game"></label>`}
     <label class="f">In-game team ID<input type="number" value="${esc(t.gameId||'')}" placeholder="none yet" disabled title="A team's ID is its code: it is set on Game codes, never typed here"><span class="small muted">Set on <a href="#codes" data-act="codeOpen">Game codes</a>.</span></label>
-    <label class="f">Formation<select data-k="formation">${opts(FORMATIONS,t.formation)}</select></label>
-    <label class="f">Team playstyle<select data-k="playstyle">${opts(PLAYSTYLES,t.playstyle)}</select></label>
-    <label class="f">Manager<input data-k="manager.name" type="text" value="${esc(m.name)}"></label>
-    <label class="f">Manager nationality<input data-k="manager.nat" type="text" value="${esc(m.nat)}"></label>
-    <label class="f">Manager age<input data-k="manager.age" type="number" min="25" max="90" value="${esc(m.age)}"></label>
-    <label class="f">Colour 1<input data-k="colors.0" type="color" value="${esc(hexOr(t.colors&&t.colors[0],'#1f4fd1'))}"></label>
-    <label class="f">Colour 2<input data-k="colors.1" type="color" value="${esc(hexOr(t.colors&&t.colors[1],'#ffffff'))}"></label>
   </div>
-  <div style="margin-top:12px"><h3 style="margin:0 0 6px">Supporter banners</h3><div id="tf-ban" data-team="${esc(t.id)}" class="small muted">Reading the team file…</div></div>
+  ${typeof tdInfoHTML==='function'?tdInfoHTML(t):''}
   <label class="f" style="margin-top:12px">Notes<textarea data-k="notes" placeholder="Anything to remember for this team">${esc(t.notes)}</textarea></label>
-  ${gameFileNote(teamFileInfo(t),'team')}${(setTimeout(()=>tfBannersFill(t),0),'')}
+  ${gameFileNote(teamFileInfo(t),'team')}
   <div class="row end" style="margin-top:12px"><span class="muted small">Changes save automatically.</span></div>`;
 }
 // The four supporter banner texts the team's own file holds (TED.banners), shown read only. A generic template's banners are
@@ -292,7 +285,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.clo
   let v=el.value;const k=el.dataset.k;if(k.startsWith('colors.')){t.colors=t.colors||['#000000','#ffffff'];t.colors[+k.split('.')[1]]=v}else{if(NUMERIC.has(k))v=v===''?'':+v;if(k==='short'){v=shortClean(v).slice(0,3);el.value=v}setP(t,k,v)}
   saveTeam(t);if(['name','compId','short'].includes(k))rerender()});
 function kitsTab(t){const own=OF_KIT_SLOT.filter((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);return !(k&&S.images[k.img])&&ofOwnSlot(t,'kit:'+i)});
-  return `${own.length?`<p class="small" style="margin:0 0 8px">${pesOwnTag()} The option file names no kit texture for ${esc(own.join(', '))}, so PES 2021 shows the game's own kit${own.length>1?'s':''} there. Add a kit and choose a texture to replace one.</p>`:''}<p class="small muted">Kit textures import as <b>Strip</b> images (PNG, up to 2048×2048). Colours, collar and sponsor are noted on the Update Sheet so you can match the in-game kit settings.</p>
+  return `${own.length?`<p class="small" style="margin:0 0 8px">${pesOwnTag()} The option file names no kit texture for ${esc(own.join(', '))}, so PES 2021 shows the game's own kit${own.length>1?'s':''} there. Add a kit and choose a texture to replace one.</p>`:''}<p class="small muted">Kit textures import as <b>Strip</b> images (PNG, up to 2048×2048). The colours, collar and sponsor here are for a kit the studio draws and for the Update Sheet. A strip's base colour in the game is set in Team info → Detailed Settings.</p>
   <div class="grid g2">${(t.kits||[]).map((k,i)=>`<div class="card"><div class="row"><h3 style="margin:0">${esc(k.slot)}</h3><span class="spacer"></span><button class="sm ghost danger" data-act="delKit" data-i="${i}">Remove</button></div>
     <div class="row" style="margin:10px 0">${slotThumb(t,'kit:'+OF_KIT_SLOT.indexOf(k.slot),k.img,'lg')}<div class="grid" style="gap:6px"><button class="sm" data-act="pickImage" data-kind="kit" data-target="kit:${t.id}:${i}">Texture: choose or upload</button>${k.img?`<button class="sm ghost" data-act="clearKitImg" data-i="${i}">Remove texture</button>`:''}<button class="sm" data-act="openKitDesigner" data-team="${t.id}" data-i="${i}">Open in kit designer</button></div></div>${!S.images[k.img]&&ofOwnSlot(t,'kit:'+OF_KIT_SLOT.indexOf(k.slot))?pesOwnNote('kit texture'):''}
     <div class="form kitf" data-i="${i}">

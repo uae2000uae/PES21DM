@@ -1410,6 +1410,55 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
 
 ## 5. Teams, competitions and seasons
 
+- **Detailed Settings: a team's file is edited in the studio, and only what you set is written** (the user, 7 December
+  2026: "fine tune the system so that the team file can be edited in the system and provide exactly what the game looks
+  for"; "add all known customizations in the system in team edit in additional popup page called Detailed Settings").
+  - Teams → a team → Team info → *Detailed Settings* holds what the game's Edit → Teams menu sets and the studio knows the
+    place of in a team file: team colours 1 and 2, each strip's base colour, the starting eleven, captain and kick takers,
+    rival teams (up to 3) and banners (up to 4 texts of 15 letters). The places are `TED.DET` (app-team-files.js), read on
+    7 December 2026 from the user's own export of DEPORTIVO ALAVÉS beside a film of its Edit menu and checked on the 650
+    team files of the option file.
+  - **Any data the app does not provide stays as the base file has it** (the user, 7 December 2026: "any data that is not
+    provided by the app must remain as per the base file that the new team took over"). Every value shown is read from
+    the team's starting file (for a new team, the file of the code it took over); only what you change is kept
+    (`team.det`) and written over that file; a value set back to the file's own is dropped, and the team counts as
+    untouched again. Formation, tactics, manager, home ground and commentary name are not offered and stay the file's.
+  - **A colour is the game's: red, green and blue, each 0 to 63** (all 63 white, all 0 black; the user, 7 December 2026).
+    The studio sets team and strip colours with three bars of 0 to 63, never a web colour.
+  - **Team colour 1 is the base colour of the outfield 1st strip, team colour 2 that of the outfield 3rd strip** (the
+    user, 7 December 2026: "make changing those strip base color changes the team color. make updating a team color
+    actually update the strip base color"; most option files have them apart, "but what i told you is the right way").
+    One control sets both. A team without a 3rd strip has team colour 2 on its own. A file where they differ is left as
+    it is until you set the colour.
+  - **A team the game keeps the strips of keeps its colours** (the user, 7 December 2026: "they cannot change in the
+    game. the locked teams (fixed by PES) have some things that can change not the colors or the names"). Its file has
+    byte 14816 = 1 and no 1st, 2nd or goalkeeper strip record (412 of 650 files; the 238 others have 0 and all three).
+    Colours are not offered or written there. What else of such a team changes is `docs/GAME_TESTS.md` 47.
+  - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
+    give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
+    studio's placeholder blue and white is never written.
+  - **A team with any Detailed Setting is written again by the next export** (it is part of `ofHash`), First install and
+    Changes only alike; a team without one is not touched by this.
+  - *Where:* `TED.DET`, `TED.detail`, `TED.detWrite`, `teamDetKey` (app-team-files.js); `TED.build` (app-game-files.js);
+    `ofHash` (app-option-file.js); app-team-detail.js (`tdFile`, `tdSetCol`, `tdFromColours`, `ACT.teamDetailOpen`).
+- **The team sheet follows the squad** (7 December 2026). The squad order table's first 11 turns are the starting eleven
+  in the order of the formation's positions, and turn 0 is the goalkeeper. Captain and kick takers are squad places (ten
+  bytes at 1564). When a squad changes, `TED.build` keeps a goalkeeper in turn 0 (the first goalkeeper of the list, when
+  the player there is not one), and each role follows its player to his new place; where he left, the captain is the
+  starter with the Captaincy skill (else the oldest), a kick goes to the outfield starter with the best place kicking,
+  and a "joins the attack" place becomes none. *Why:* the user's own export showed a midfielder in goal; the studio's
+  ADNOC Pro League export of 3 December had an outfield player in goal in 9 of 10 files and another captain in 9. The
+  export check lists both ("Outfield player in goal on the team sheet", "Captain or kick taker on an empty squad place").
+- **A named picture carries its mark, and a new strip its ID** (7 December 2026, measured on the 650 files). A file that
+  names a crest has bit 7 of byte 103 set (196 of 196, none of the 454 without); one that names a manager photo has bit
+  2 of byte 676 set (96 of 96, none of 554). A strip record's first number is team code << 14 plus the strip's ID (0
+  outfield 1st, 1 outfield 2nd, 128 goalkeeper's 1st, 2 outfield 3rd, 3 outfield 4th): the ID says which strip it is,
+  not the record's place, and the team's list of strips (ten numbers at 128) names each. The studio writes the marks with
+  the names, gives a kit picture put into an unset record the settings of a working strip of the same kind, its ID and
+  its line in the list, and changes all ten list entries when a file's team code changes. *Not done yet:* the Kits tab
+  still names kits by the record's place (the fifth, "GK 2nd", is an outfield strip in every option-file file; in 28
+  files the first or second record is the 3rd or 4th strip). *Where:* the `TED.build` wrapper "PES default images"
+  (app-boot.js), `tedSetTeamId`.
 - **Never empty or remove a club a season leaves out.** A team absent from a season's data (relegated, left its competition,
   unknown to the source) is kept exactly as it is, with its players and memberships. PES has no team limit.
   *Why:* 2026-11-15. *Where:* `batchFromData` (zero-player source skips the club, logs "kept as is"), `compUnlisted`.

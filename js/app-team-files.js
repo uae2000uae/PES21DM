@@ -44,6 +44,55 @@ TED.unb64=s=>{const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.l
 // none. About 50 files carry a second copy of the same four 60 bytes earlier (379 to 438), left over from an older format: not read.
 TED.BANNER={at:439,len:16,n:4};
 TED.banners=d=>Array.from({length:TED.BANNER.n},(_,i)=>TED.readStr(d,TED.BANNER.at+i*TED.BANNER.len,TED.BANNER.len));
+/* ---- Detailed settings: what the game's Edit → Teams menu sets and where a team file holds it ----
+   Read on 7 December 2026 from the user's own export of DEPORTIVO ALAVÉS (code 4145) beside a film of its Edit menu, and
+   checked on the 650 team files of the option file. Colours are the game's: red, green, blue, each 0 to 63.
+   - Team colour 1: red byte 102 bits 2-7, green byte 103 bits 0-5, blue byte 110 bits 0-5. Team colour 2: red byte 110 bit 6
+     on (6 bits), green byte 104 bits 0-5, blue byte 104 bit 6 on. (Alavés: 4/16/41, the blue the game shows.)
+   - A strip (kit record, 132 bytes at 1668 + 132 k): its first number is team code << 14 plus the strip's ID, and the ID says
+     which strip it is, not the record's place: 0 outfield 1st, 1 outfield 2nd, 128 goalkeeper's 1st, 2 outfield 3rd, 3 outfield
+     4th. A record at 0 is not set. Base colour: red byte +23 bits 0-5, green byte +89 bits 0-5, blue byte +89 bit 6 on
+     (Alavés 1st strip: 4/16/41, its team colour 1; matches the kit picture's colour in 4 of 5 option-file strips).
+   - The team's list of strips: ten numbers at 128 (the same form; 0xFFFFC000 = none). Rival teams: three team codes at 168
+     (0x3FFFF = none; Alavés: Real Sociedad, Athletic Bilbao, CA Osasuna, as the game shows).
+   - Banners: four texts at 439 (TED.BANNER), and four bytes at 180 that count them (00 01 02 03 for four, 00 01 02 00 for
+     three, 00 01 00 00 for two, zeros for one or none; 621 of 650 files).
+   - The team sheet is the squad order table (40 bytes at 1524): its first 11 entries are the starting eleven, in the order of
+     the formation's positions (11 bytes at 1044; entry 0 is the goalkeeper), then the bench. Ten squad places at 1564: long
+     free kick, short free kick, second free kick taker, left corner, right corner, penalty, three players who join the attack
+     (0xFF = none), captain (Alavés: place 1, LAGUARDIA, who wears the armband in the film).
+   - Byte 14816 is 0 in every file that carries its own 1st, 2nd and goalkeeper strip records (238) and 1 in every file that
+     leaves them to the game (412): there the game keeps the team's colours, and they are not offered or written (the
+     user, 7 December 2026; what else of such a team can change is docs/GAME_TESTS.md 47).
+   The linked colours (the user, 7 December 2026): team colour 1 is the base colour of the outfield 1st strip, team colour 2
+   that of the outfield 3rd strip; setting one sets the other. */
+TED.DET={C1:[[102,2],[103,0],[110,0]],C2:[[110,6],[104,0],[104,6]],LIST:128,RIV:168,BANIDX:180,KIT:1668,KITLEN:132,KITNAME:98,SHEET:1524,FORM:1044,ROLES:1564,OWN:14816,NONE:0x3FFFF,
+  ROLE:['lfk','sfk','fk2','lck','rck','pk','j1','j2','j3','cap'],
+  ROLE_LBL:{cap:'Captain',pk:'Penalty taker',lfk:'Long free kick taker',sfk:'Short free kick taker',fk2:'Second free kick taker',lck:'Left corner taker',rck:'Right corner taker'},
+  STRIP:{0:'Outfield 1st',1:'Outfield 2nd',128:'Goalkeeper’s 1st',2:'Outfield 3rd',3:'Outfield 4th'}};
+TED.rgb=(d,L)=>L.map(([o,b])=>TED.readBits(d,o,b,6));
+TED.setRgb=(d,L,c)=>L.forEach(([o,b],i)=>TED.writeBits(d,o,b,6,c[i]));
+TED.stripBase=o=>[[o+23,0],[o+89,0],[o+89,6]];
+TED.stripName=id=>TED.DET.STRIP[id]||(id>=128?'Goalkeeper’s strip '+(id-127):'Outfield strip '+(id+1));
+// the strips a team file carries: record place k, strip ID, base colour, picture name
+TED.strips=d=>{const D=TED.DET,out=[];for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;out.push({k,id:v%16384,base:TED.rgb(d,TED.stripBase(o)),file:TED.readStr(d,o+D.KITNAME,33)})}return out};
+// everything Detailed Settings shows, as the file has it
+TED.detail=d=>{const D=TED.DET,A=TED.ASSIGN,ids=Array.from({length:40},(_,i)=>TED.readNum(d,A+4+i*4,4)),at=v=>v<40?ids[v]||0:0;
+  const roles={};D.ROLE.forEach((k,i)=>{roles[k]=at(d[D.ROLES+i])});
+  return{code:TED.readNum(d,TED.TEAM,4),own:d[D.OWN]===0,c1:TED.rgb(d,D.C1),c2:TED.rgb(d,D.C2),strips:TED.strips(d),
+    rivals:[0,1,2].map(i=>{const v=TED.readNum(d,D.RIV+4*i,4);return v&&v<D.NONE?v:0}),banners:TED.banners(d),
+    form:[...d.subarray(D.FORM,D.FORM+11)].map(v=>TED.POS[v]||''),sheet:[...d.subarray(D.SHEET,D.SHEET+40)].filter(v=>v<40).map(at),roles}};
+const detClean=c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(63,Math.round(+v)||0))):null;
+// a banner as the game writes one: capitals, 15 letters
+const banClean=s=>String(s||'').normalize('NFD').replace(/[^\x20-\x7e]/g,'').toUpperCase().trim().slice(0,15);
+// the team part of a team's Detailed Settings (team.det), written over the starting file; only what det holds is touched
+TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;
+  if(own){const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
+    for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c)}}
+  if(Array.isArray(det.rivals)){const me=TED.readNum(d,TED.TEAM,4),L=[...new Set(det.rivals.map(v=>+v||0).filter(v=>v>0&&v<D.NONE&&v!==me))].slice(0,3);for(let i=0;i<3;i++)TED.writeNum(d,D.RIV+4*i,4,L[i]||D.NONE)}
+  if(Array.isArray(det.banners)){const L=det.banners.map(banClean).filter(Boolean).slice(0,4);const B=TED.BANNER;
+    for(let i=0;i<B.n;i++)TED.writeStr(d,B.at+i*B.len,B.len,L[i]||'');for(let i=0;i<4;i++)d[D.BANIDX+i]=L.length>1&&i<L.length?i:0}};
+const teamDetKey=t=>t&&t.det&&Object.keys(t.det).length?JSON.stringify(t.det):'';
 // A player's appearance: the 72 bytes at 240 of his record, the game's appearance entry. EXPERIMENTAL, read only.
 // Layout from the reverse-engineering notes of GodotFootball (github.com/zocram4cc/GodotFootball, docs/re: pes-kit-assembly,
 // pes-re-physique, pes-re-face), which follow the Rigged Wiki's "PES 2021/Edit file". Checked 2026-11-26 on the 16,775 players
@@ -121,7 +170,8 @@ const HIST={ctx:null,buf:[],timer:null};
 function histLabel(label,src,fn){const prev=HIST.ctx;HIST.ctx={label,src};try{return fn()}finally{HIST.ctx=prev}}
 async function histLabelAsync(label,src,fn){const prev=HIST.ctx;HIST.ctx={label,src};try{return await fn()}finally{HIST.ctx=prev}}
 function histDiffTeam(a,b){const out=[];if(!a){out.push({k:'tadd',tid:b.id,name:b.name});return out}
-  diffObj(a,b,TEAM_PATHS).forEach(f=>out.push({k:'tf',tid:b.id,name:b.name,f:f.k,from:f.from,to:f.to}));
+  // 'det' (Detailed Settings) is recorded here only: it is not in TEAM_PATHS, so no update batch compares or replaces it
+  diffObj(a,b,TEAM_PATHS.concat('det')).forEach(f=>out.push({k:'tf',tid:b.id,name:b.name,f:f.k,from:f.from,to:f.to}));
   const ma=new Map((a.players||[]).map(p=>[p.id,p])),mb=new Map((b.players||[]).map(p=>[p.id,p]));
   mb.forEach((p,id)=>{const q=ma.get(id);if(!q){out.push({k:'padd',tid:b.id,pid:id,name:p.name,team:b.name});return}
     const fs=diffObj(q,p,PLAYER_PATHS);fs.forEach(f=>out.push({k:'pf',tid:b.id,pid:id,name:p.name,f:f.k,from:f.from,to:f.to}));

@@ -214,6 +214,24 @@ let _KIT_TPL;const kitTpl=()=>{if(_KIT_TPL!==undefined)return _KIT_TPL;_KIT_TPL=
 {const _b=TED.build;TED.build=async(team,tpl,opts={})=>{const o=await _b(team,tpl,opts);const raw=o.bytes;const d=TED.decrypt(raw);let ch=false;
   const named=off=>!!TED.readStr(d,off,TED.IMGLEN);const H=20,hdr=k=>1766+132*k-H,blank=(x,k)=>x.subarray(hdr(k),hdr(k)+H).every(v=>!v);
   if(named(OF_IMG.emblem)&&TED.readNum(d,TED.TEAM+8,2)===0xFFFF){TED.writeNum(d,TED.TEAM+8,2,0);ch=true}
+  // TED_MARK (7 December 2026, all 650 team files of the option file): a file that names a crest has bit 7 of byte 103 set (196
+  // of 196; none of the 454 without), and one that names a manager photo has bit 2 of byte 676 set (96 of 96; none of the 554
+  // without). The studio wrote the names without the marks; a named picture now carries its mark, as every working file does.
+  if(named(OF_IMG.emblem)&&!(d[103]&0x80)){d[103]|=0x80;ch=true}
+  if(named(OF_IMG.manager)&&!(d[676]&4)){d[676]|=4;ch=true}
+  /* A kit picture put into a strip record that is not set (its first number is 0): the record takes the settings of a working
+     strip of the same kind, its own strip ID, and a line in the team's list of strips at 128, as every strip of the option
+     file has (the ID says which strip it is: TED.DET). Records in the option file: place 2 is the goalkeeper's 1st (128), the
+     others outfield (0, 1, 2, 3). Only in a file that carries its own strips (byte 14816 = 0), or for a 3rd or 4th strip:
+     a file that leaves its main strips to the game has no record for them in any of the 412 such files. */
+  {const D=TED.DET,code=TED.readNum(d,TED.TEAM,4),rec=k=>D.KIT+D.KITLEN*k,idOf=k=>{const v=TED.readNum(d,rec(k),4);return v?v%16384:-1};
+    for(let k=0;k<5;k++){if(!named(rec(k)+D.KITNAME)||idOf(k)>=0)continue;const used=new Set([0,1,2,3,4].map(idOf));
+      const id=k===2?128:[[0,1,0,2,3][k],2,3].find(x=>!used.has(x));if(id===undefined||used.has(id)||(d[D.OWN]!==0&&id!==2&&id!==3))continue;
+      const src=[0,1,2,3,4].find(j=>j!==k&&idOf(j)>=0&&(idOf(j)>=128)===(id>=128));if(src===undefined)continue;
+      d.set(d.subarray(rec(src)+4,rec(src)+D.KITNAME),rec(k)+4);TED.writeNum(d,rec(k),4,code*16384+id);
+      const L=[...Array(10).keys()].map(i=>TED.readNum(d,D.LIST+4*i,4));
+      if(!L.some(v=>Math.floor(v/16384)!==D.NONE&&v%16384===id)){const i=L.findIndex(v=>Math.floor(v/16384)===D.NONE);if(i>=0)TED.writeNum(d,D.LIST+4*i,4,code*16384+id)}
+      ch=true}}
   if(named(OF_IMG.stadium)&&TED.readNum(d,TED.TEAM+12,2)===0xFFFF){TED.writeNum(d,TED.TEAM+12,2,0);ch=true}
   for(let k=0;k<5;k++){if(!named(1766+132*k)||!blank(d,k))continue;const fam=(k===2||k===4)?[2,4]:[0,1,3];
     let from=d,src=[...fam,0,1,2,3,4].find(j=>j!==k&&named(1766+132*j)&&!blank(d,j));

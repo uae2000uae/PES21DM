@@ -56,7 +56,7 @@ const NUMERIC=new Set(['gameId','number','age','height','weight','wfUsage','wfAc
 const LABEL={gameSlot:'Replaces in-game team',gameId:'In-game ID',efId:'eFootball team',tmId:'Transfermarkt team',wpTitle:'Wikipedia article',countryId:'Country code',ted:'Game record',src:'Source',name:'Name',shirtName:'Shirt name',number:'Kit no.',pos:'Position',age:'Age',nat:'Nationality',height:'Height (cm)',weight:'Weight (kg)',foot:'Foot',
  style:'Playing style',wfUsage:'Weak foot usage',wfAcc:'Weak foot accuracy',form:'Form',injury:'Injury resistance',skills:'Player skills',comStyles:'COM styles',
  playables:'Playable positions',ovrOverride:'Overall (manual)',short:'Short name',country:'Country',compId:'Competition',stadium:'Stadium','manager.name':'Manager',
- 'manager.nat':'Manager nationality','manager.age':'Manager age',formation:'Formation',playstyle:'Team playstyle',colors:'Team colours',emblem:'Emblem',
+ 'manager.nat':'Manager nationality','manager.age':'Manager age',formation:'Formation',playstyle:'Team playstyle',colors:'Team colours',det:'Detailed settings',emblem:'Emblem',
  managerPhoto:'Manager photo',kits:'Kits',notes:'Notes',gameSlot:'In-game slot',type:'Type',season:'Season',teams:'Participants'};
 ATTRS.forEach(([k,l])=>LABEL['attrs.'+k]=l);
 
@@ -347,6 +347,7 @@ function fmtVal(path,v,ctx){
   if(v==null||v==='')return'<span class="muted">—</span>';
   if(path==='compId')return esc((ctx&&ctx.comps&&ctx.comps[v]?ctx.comps[v].name:compName(v)));
   if(path==='emblem'||path==='managerPhoto'){const i=S.images[v];return i?`<img class="thumb" style="width:28px;height:28px;vertical-align:middle" src="${esc(Store.url(i.ref))}" alt=""> ${esc(i.name)}`:'image'}
+  if(path==='det'&&typeof detText==='function')return esc(detText(v));
   if(path==='colors'&&Array.isArray(v))return v.map(c=>`<span class="sw" style="background:${esc(hexOr(c,'#000000'))}"></span>`).join(' ');
   if(path==='kits'&&Array.isArray(v))return v.map(k=>`${esc(k.slot)} <span class="sw" style="background:${esc(hexOr(k.shirt,'#000'))}"></span><span class="sw" style="background:${esc(hexOr(k.shorts,'#000'))}"></span>${k.img?' +texture':''}`).join(' · ');
   if(path==='teams'&&Array.isArray(v)){const known=v.filter(id=>S.teams[id]).map(id=>S.teams[id].name),n=v.length-known.length;

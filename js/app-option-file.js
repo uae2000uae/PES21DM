@@ -75,8 +75,9 @@ function slotComp(key,pkg){let c=compsArr().find(c=>c.gameLeague===key)||compsAr
    code and one competition per competition code (the last in file-name order, unless you picked another in the Health check);
    one picture per image name (the first found, unless you picked another). Installs are tracked by code and image name. */
 // export-relevant state of a team: what its file would hold
+// Detailed Settings (team.det) are part of what a team's file holds: a team with any is written again (teamDetKey)
 function ofHash(t){const p=(t.players||[]).map(p=>[p.name,p.shirtName,p.number,p.pos,p.age,p.height,p.weight,p.foot,p.style,p.wfUsage,p.wfAcc,p.form,p.injury,p.skills,p.comStyles,p.playables,p.attrs,p.ted&&p.ted.pid]);
-  return String(fnv(JSON.stringify([t.name,t.short,t.stadium,t.manager&&t.manager.name,p,t.emblem,t.managerPhoto,(t.kits||[]).map(k=>[k.slot,k.img]),t.stadiumImg||'',spOf(t),...(t.of&&t.of.cleared&&Object.keys(t.of.cleared).length?[Object.keys(t.of.cleared).sort()]:[])])))}
+  return String(fnv(JSON.stringify([t.name,t.short,t.stadium,t.manager&&t.manager.name,p,t.emblem,t.managerPhoto,(t.kits||[]).map(k=>[k.slot,k.img]),t.stadiumImg||'',spOf(t),...(teamDetKey(t)?[teamDetKey(t)]:[]),...(t.of&&t.of.cleared&&Object.keys(t.of.cleared).length?[Object.keys(t.of.cleared).sort()]:[])])))}
 // (2026-12-03, the user: "the system has to export the untouched files exactly as they were ... Keep files as they were") A
 // club of the option file counts as untouched when its data is the file's, also when an update only filled in a stadium name the
 // file leaves blank (F.C. TOKYO's "Ajinomoto Stadium" and eleven more AFC Champions League clubs): such a club goes out as the

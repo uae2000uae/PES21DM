@@ -357,9 +357,10 @@ def check_team(R, p, d, teams, named, codes, info, base_codes):
     other = []
     if num(d, 1040, 4) != code:
         other.append("tactics block (1040) says %d" % num(d, 1040, 4))
-    for off in [128, 132, 136] + [1668 + 132 * k for k in range(5)]:
+    # the team's list of strips is ten numbers at 128 (0xFFFFC000 = none); a 3rd or 4th strip sits at 140 and 144
+    for off in [128 + 4 * i for i in range(10)] + [1668 + 132 * k for k in range(5)]:
         v = num(d, off, 4)
-        if v and v != 0xFFFFFFFF and v >> 14 != code:
+        if v and v >> 14 != 0x3FFFF and v >> 14 != code:
             other.append("byte %d names team %d" % (off, v >> 14))
     if other:
         R.add("must", "Team file names another team inside",
@@ -430,6 +431,22 @@ def check_team(R, p, d, teams, named, codes, info, base_codes):
         R.add("should", "Squad place with no player record in this file",
               "He shows only if the game has his record in another file; else the row is \"---\".",
               "%s: places %s" % (who, norec))
+    # the team sheet: the order table's first entry is the goalkeeper's turn (7 December 2026, the user's own export showed a
+    # midfielder in goal after his goalkeeper left); captain and kick takers are squad places (ten bytes at 1564)
+    if gk and listed and listed[0] in filled and listed[0] + 1 not in norec:
+        r = d[PSTART + listed[0] * PLEN:PSTART + (listed[0] + 1) * PLEN]
+        if bits(r, 32, 13, 4) != 0:
+            R.add("should", "Outfield player in goal on the team sheet",
+                  "The first turn of the squad order table is the goalkeeper's. TED.build puts the first goalkeeper of the "
+                  "list there; a file copied byte for byte from the option file keeps what the option file has.",
+                  "%s: %s" % (who, text(r, 54, 61)))
+    roles = ["long free kick", "short free kick", "second free kick", "left corner", "right corner", "penalty",
+             "join attack 1", "join attack 2", "join attack 3", "captain"]
+    lost = [roles[i] for i, v in enumerate(d[1564:1574]) if v != 0xFF and (v >= 40 or not places[v])]
+    if lost:
+        R.add("should", "Captain or kick taker on an empty squad place",
+              "These are squad places (bytes 1564-1573); TED.build moves each with its player.",
+              "%s: %s" % (who, ", ".join(lost)))
     if len(filled) < 15:
         R.add("should", "Squad under 15 players", "15 or more make a playable squad.", "%s: %d" % (who, len(filled)))
     if not gk and not norec:

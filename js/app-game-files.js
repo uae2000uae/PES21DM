@@ -231,12 +231,14 @@ let _usedPid={at:0,set:null};function usedPlayerIds(){if(_usedPid.set&&Date.now(
    plus a small number kept as it is), and each kit record that is set (1668 + 132 k, the same form). Every change of a file's
    team code goes through here. */
 const TED_ORDFLAG=14816;// kept as the starting file has it, with the squad order table's layout (see the squad order table below)
-const TED_REF14=[128,132,136],TED_KITREF=[0,1,2,3,4].map(k=>1668+132*k);
+// the team's list of strips is ten numbers at 128 (TED.DET.LIST): all ten name the team, not only the first three (a 3rd or
+// 4th strip sits at 140 and 144; 0xFFFFC000 = none, left as it is)
+const TED_REF14=[0,1,2,3,4,5,6,7,8,9].map(i=>128+4*i),TED_KITREF=[0,1,2,3,4].map(k=>1668+132*k);
 function tedSetTeamId(d,id){id=+id;const T=TED.TEAM,A=TED.ASSIGN;TED.writeNum(d,T,4,id);TED.writeNum(d,A,4,id);TED.writeNum(d,TED.TACT,4,id);
-  const ref=o=>{const v=TED.readNum(d,o,4);if(!v||v===0xFFFFFFFF)return;TED.writeNum(d,o,4,((id*16384)+(v%16384))>>>0)};TED_REF14.forEach(ref);TED_KITREF.forEach(ref)}
+  const ref=o=>{const v=TED.readNum(d,o,4);if(!v||Math.floor(v/16384)===0x3FFFF)return;TED.writeNum(d,o,4,((id*16384)+(v%16384))>>>0)};TED_REF14.forEach(ref);TED_KITREF.forEach(ref)}
 // the places of a team file that name another team than its own (empty when it is whole)
 function tedTeamIdOff(d){const id=TED.readNum(d,TED.TEAM,4);const bad=[];if(TED.readNum(d,TED.ASSIGN,4)!==id)bad.push(TED.ASSIGN);if(TED.readNum(d,TED.TACT,4)!==id)bad.push(TED.TACT);
-  [...TED_REF14,...TED_KITREF].forEach(o=>{const v=TED.readNum(d,o,4);if(v&&v!==0xFFFFFFFF&&Math.floor(v/16384)!==id)bad.push(o)});return bad}
+  [...TED_REF14,...TED_KITREF].forEach(o=>{const v=TED.readNum(d,o,4);if(v&&Math.floor(v/16384)!==0x3FFFF&&Math.floor(v/16384)!==id)bad.push(o)});return bad}
 TED.build=async(team,tpl,opts={})=>{
   const raw=TED.unb64(tpl.b64);const d=TED.decrypt(raw);const T=TED.TEAM,A=TED.ASSIGN;const warn=[],created=[];const sch=tpl.scheme||'srafols';
   tedSetTeamId(d,opts.teamId||TED.readNum(d,T,4));
@@ -251,13 +253,15 @@ TED.build=async(team,tpl,opts={})=>{
   // blank kit header)
   (opts.clearImgs||[]).forEach(k=>{const m=/^kit:(\d)$/.exec(k);
     if(m){const o=1766+132*+m[1];d.fill(0,o,o+TED.IMGLEN);d.fill(0,o-20,o)}
-    else if(k==='emblem'){d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN);TED.writeNum(d,T+8,2,0xFFFF)}
-    else if(k==='manager')d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN);
+    else if(k==='emblem'){d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN);TED.writeNum(d,T+8,2,0xFFFF);d[103]&=0x7F}// with its "own crest" mark (TED_MARK)
+    else if(k==='manager'){d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN);d[676]&=0xFB}
     else if(k==='stadium')TED.writeNum(d,T+12,2,0xFFFF)
     // the name only: the default image code (crest number at 88, stadium number at 92) stays as the file has it (the user,
     // 2026-12-03: "there is a code for default images. the default image code must stay")
     else if(k==='emblemName')d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN)});// the stadium and sponsor names themselves are blanked by their own writer
   if(opts.emptySquad)for(let i=0;i<40;i++){const o=TED.PSTART+i*TED.PLEN;d.fill(0,o,o+TED.PLEN);TED.writeNum(d,A+4+i*4,4,0);TED.writeNum(d,A+164+i*2,2,0)}
+  // Detailed Settings (team.det): colours, rival teams and banners, over what the starting file has; nothing else is touched
+  TED.detWrite(d,team.det);
   if(opts.keepSquad||opts.emptySquad)return{bytes:await TED.encrypt(d,raw),warn,created};// no team in the studio: a team-info file, imported with player and squad data off
   const teamId=opts.teamId||tpl.teamId;const keep=[],incoming=[],pids=new Set();
   (team.players||[]).forEach(p=>{
@@ -279,6 +283,7 @@ TED.build=async(team,tpl,opts={})=>{
   // the places their squad had and pad with 0xFF, so a squad that grew showed its new places empty (PS5, 2026-11-22: West
   // Bromwich Albion, 21 → 26, the last five places empty whoever sat there). So the table is written again below: each
   // player keeps his turn in the order (found by his ID), and every place not listed yet follows.
+  const tplIds=Array.from({length:40},(_,i)=>TED.readNum(d,A+4+i*4,4)),tplRoles=[...d.subarray(TED.DET.ROLES,TED.DET.ROLES+10)];
   const ORD=A+768,tplOrd=[...d.subarray(ORD,ORD+40)],tplAll=tplOrd.every(v=>v<40),tplPid=tplOrd.filter(v=>v<40).map(v=>TED.readNum(d,A+4+v*4,4));
   const slots=new Array(40).fill(null);
   keep.forEach(p=>{const s=p.ted.slot;if(s>=0&&s<40&&!slots[s])slots[s]=p;else incoming.push(p)});
@@ -306,6 +311,27 @@ TED.build=async(team,tpl,opts={})=>{
     // it, so the list keeps its shape (the new goalkeeper in the old one's place stays where the goalkeeper was)
     tplOrd.filter(v=>v<40).forEach((v,k)=>{const pid=tplPid[k];let i=pid?place.get(pid):undefined;if(i===undefined&&v<n)i=v;if(i!==undefined&&!ord.includes(i))ord.push(i)});
     for(let i=0;i<n;i++)if(!ord.includes(i))ord.push(i);
+    /* The team sheet (7 December 2026). The first 11 turns are the starting eleven in the order of the formation's positions,
+       and turn 0 is the goalkeeper: the user's own export showed M. LOUM, a midfielder, in goal, because the goalkeeper had
+       left and whoever sat in his place took his turn; the studio's own exports did the same (9 of the 10 ADNOC Pro League
+       files). So: the starters chosen in Detailed Settings (team.det.xi, by player) take their turns first, and a turn 0 that
+       is not a goalkeeper is swapped with the first goalkeeper of the list. */
+    const det=team.det||{},byId=new Map(),isGk=i=>!!slots[i]&&slots[i].pos==='GK';slots.forEach((p,i)=>{if(p)byId.set(p.id,i)});
+    (det.xi||[]).slice(0,11).forEach((id,k)=>{const i=id?byId.get(id):undefined,j=i===undefined?-1:ord.indexOf(i);if(j<0||k>=ord.length||j===k)return;ord[j]=ord[k];ord[k]=i});
+    if(ord.length&&!isGk(ord[0])){const j=ord.findIndex(isGk);if(j>0){const a=ord[0];ord[0]=ord[j];ord[j]=a}}
+    /* Captain and kick takers are squad places (ten bytes at 1564, TED.DET.ROLE), and the squad's places move when players come
+       and go: each role follows its player to his new place (found by his ID). Where he has left, the three "join the attack"
+       places become none, the captain is the starter with the Captaincy skill (else the oldest), and a kick is taken by the
+       outfield starter with the best place kicking. A role chosen in Detailed Settings (team.det.roles) comes first; a role the
+       file leaves at none stays none. */
+    {const D=TED.DET,xi=ord.slice(0,11),best=(L,f)=>L.reduce((b,i)=>b===undefined||f(slots[i])>f(slots[b])?i:b,undefined);
+      D.ROLE.forEach((name,r)=>{const o=D.ROLES+r,v=tplRoles[r],want=det.roles&&det.roles[name];let i;
+        if(want&&byId.has(want))i=byId.get(want);
+        else if(v>=40)return;
+        else if(tplIds[v]&&place.has(tplIds[v]))i=place.get(tplIds[v]);
+        else if(/^j/.test(name)){d[o]=0xFF;return}
+        else i=name==='cap'?best(xi,p=>((p.skills||[]).includes('Captaincy')?1000:0)+(+p.age||0)):best(xi.filter(i=>!isGk(i)),p=>+((p.attrs||{}).placeKick)||0);
+        if(i!==undefined)d[o]=i})}
     // the starting file's layout is kept (the user's imports of 3 December 2026): a file that listed all 40 places goes on doing
     // so, one that listed only its filled places too, and byte 14816 stays as the file has it. The game took every file written
     // in its code's own layout and refused each one written in another: MLS files (filled places, byte 0) refused with all 40

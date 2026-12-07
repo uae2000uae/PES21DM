@@ -870,3 +870,36 @@ edit record (1073806730, V. Atangana Edoa in the export), so it is likely Otayf'
 `D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli-3` (one folder). T1 = R8 without the 1073806730 player; T2 = R8
 with that player's callname cleared. T1 or T2 in: a player whose callname is another listed player's ID clashes. Both
 refused: the game refuses 64906 itself, and a placeholder ID from a downloaded file is no free ID. T results: (not tested yet)
+
+---
+
+## 47. Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file?
+
+**Why it matters:** on 7 December 2026 the studio began to write these into team files (rule book, "Detailed Settings").
+Their places were read from the user's own export of DEPORTIVO ALAVÉS and checked on the 650 files of the option file,
+and files written this way were checked with the export check, but none has been imported into the game yet.
+
+**Known already (the user, 7 December 2026):** a team fixed by PES (its file leaves the main strips to the game, byte
+14816 = 1) cannot change its colours or its name in the game: "they cannot change in the game. the locked teams (fixed
+by PES) have some things that can change not the colors or the names, keep that for later testing." The studio offers
+no colours there.
+
+**To test (one team with its own strips, such as an MLS or LaLiga team of the option file):**
+1. In Detailed Settings set team colour 1 (and so the 1st strip's base colour) to a colour far from its own, change one
+   rival, one banner, the goalkeeper of the starting eleven and the captain. Export *Changes only*, import the team file.
+2. Look at, in Edit → Teams: Team Colour 1 and Strip → Outfield 1st → Base Colour; Rival Clubs; Banner; Game Plan (who
+   is in goal, who wears the armband).
+3. A team with a "PES default" crest and manager photo: give it both, export, import with its images. Do they show?
+4. A team with no 3rd strip: add a 3rd kit picture, export, import. Does Strip list an Outfield 3rd with that picture?
+
+**Later, for a team fixed by PES:** which of rival teams, banners, the starting eleven and captain the game takes.
+
+| The game shows | What it means for the app |
+|---|---|
+| 1-2: every value as set | Record it as tested; the settings stay as built. |
+| 1-2: the file refused | Take the changed parts out one at a time (as in tests T to Y) to find which; that part leaves Detailed Settings until understood. |
+| 1-2: a value not as set | That setting is withdrawn (the top rule) until its place is read again from a new export of the game. |
+| 3: both pictures show | The marks (byte 103 bit 7, byte 676 bit 2) are what the earlier crest tests lacked (question 26). |
+| 4: no 3rd strip, or a wrong one | Adding a strip record needs more than its settings, ID and list entry: the Kits tab must not offer a kit in a place the file has no strip for. |
+
+**Result:** (not tested yet)
