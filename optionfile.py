@@ -173,6 +173,20 @@ def packages(scope=None):
     return out
 
 
+def _free_name(safe, taken):
+    """Two option files never share a name (the user, 7 December 2026: "don't allow a same name. make the system change
+    it if is"): a name already taken gets the date, then a number, so a new file is never read as an old one and never
+    replaces it. taken(name) says whether a package of that name is there."""
+    if not taken(safe):
+        return safe
+    day = time.strftime("%Y-%m-%d")
+    for n in range(1, 1000):
+        cand = ("%s %s" % (safe, day) if n == 1 else "%s %s (%d)" % (safe, day, n))[:100]
+        if not taken(cand):
+            return cand
+    raise ValueError("too many option files named " + safe)
+
+
 def register_object(obj, name="", scope=None, kind=""):
     """Online: register a ZIP already uploaded to the bucket (Cloud Storage console or gcloud). An account's own package
     must lie in that account's folder."""
@@ -222,6 +236,7 @@ def upload_part(up, n, total, data, name, scope=None, kind=""):
         if not cloud.object_meta(x):
             raise ValueError("A part of the upload is missing. Upload the file again.")
     safe = re.sub(r"[^\w .()-]+", "_", Path(str(name or "option-file")).stem)[:80].strip() or "option-file"
+    safe = _free_name(safe, lambda s: bool(cloud.object_meta(base + "%s.zip" % s)) or any(p.get("name") == s for p in _registry(scope)["packages"]))
     dest = base + "%s.zip" % safe
     made = []
     try:
@@ -236,6 +251,7 @@ def save_upload(name, stream, length, kind=""):
     """On this computer: store an uploaded ZIP in data/optionfiles/ (read straight from the request, never all in memory)."""
     LOCAL_DIR.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^\w .()-]+", "_", Path(str(name or "option-file")).stem)[:80] or "option-file"
+    safe = _free_name(safe, lambda s: (LOCAL_DIR / (s + ".zip")).exists())
     dest = LOCAL_DIR / (safe + ".zip")
     # written to a file of its own first: an upload that fails never touches a package already saved under the same name
     part = LOCAL_DIR / (safe + ".zip.uploading")
@@ -333,6 +349,7 @@ def derive(pid, name, copy, files, scope=None):
     have = {e["path"] for e in m}
     safe = re.sub(r"[^\w .()-]+", "_", str(name or "option-file"))[:80].strip() or "option-file"
     LOCAL_DIR.mkdir(parents=True, exist_ok=True)
+    safe = _free_name(safe, lambda s: (LOCAL_DIR / (s + ".zip")).exists())
     dest = LOCAL_DIR / (safe + ".zip")
     tmp = LOCAL_DIR / (safe + ".zip.part")
     seen = set()

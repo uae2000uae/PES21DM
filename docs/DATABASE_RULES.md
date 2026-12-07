@@ -281,7 +281,9 @@ How to read the links:
 
 `settings.ofFileCode` maps an option-file team file (by its reference, `o:<package>|<path>`) to the team code it is read
 at instead of the one inside it: set in Health check when two different teams are written on one code and one of them is
-given a free code of the league, or the code of a team it replaces. It is kept through a rebuild, with `ofPick` and `ofDrop`.
+given a free code of the league, or the code of a team it replaces. It is kept through a rebuild from the same baseline, with `ofPick`, `ofCPick`, `ofImgPick` and `ofDrop`; a project
+built from another baseline starts with all of them empty (rule book, "What Health check hid or picked belongs to the
+baseline option file").
 
 `settings.spNums` holds the number the studio gave a new sponsor board picture, by picture name in lower case (rule book,
 "A sponsor board is written with its name, a number and two marks"); a picture the option file already numbers keeps that.

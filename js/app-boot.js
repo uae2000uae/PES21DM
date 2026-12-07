@@ -317,7 +317,7 @@ const _CPAIR=new WeakMap();
 function compPairOk(x,id){const d=x.ced;if(!d||!d.b64)return !!x.codeSet;// no file yet: one is made from a template with the slot's pair at export
   let m=_CPAIR.get(d);if(!m)_CPAIR.set(d,m=new Map());const k=(x.codeSet?id:0)+'|'+d.b64;if(!m.has(k))m.set(k,!cedProblem(d.b64,x.codeSet?id:0));return m.get(k)}
 const compPlaced=x=>{if(!x)return false;if(ofGameComp(x))return true;const id=+x.gameId;return !!(id&&!x.noCode&&slotOf(id)&&compPairOk(x,id))};
-const codePlaced=(kind,x)=>{if(kind!=='team')return compPlaced(x);const P=placeOf(),id=+x.gameId;return !!(id&&!x.noCode&&(x.codeSet||P.T.has(id)))};
+const codePlaced=(kind,x)=>{if(kind!=='team')return compPlaced(x);const P=placeOf(),id=+x.gameId;return !!(id&&!x.noCode&&!notInGame(id)&&(x.codeSet||P.T.has(id)))};
 const codeHolder=(kind,x)=>`<button class="tocid" data-act="${kind==='team'?'tocTeam':'tocComp'}" data-id="${x.id}">${esc(x.name)}</button>${x.codeSet&&+x.gameId?' <span class="tag t-upd" title="Code set on this page">set</span>':''}${codePlaced(kind,x)?'':' <span class="tag t-mov" title="'+(+x.gameId?'A code the game does not have: it would come in as a new one':'No code')+'">no place in the game</span>'}`;
 // the table: Code · In PES · In Option File · Your Update · [Apply]. "Your Update" shows who holds the code in the studio now, and a
 // list of every competition or team without a code (or with one the game doesn't have) to give it to; choosing another shows Apply.
@@ -344,13 +344,14 @@ const codePreset=(kind,id)=>{const P=placeOf();return (kind==='team'?P.T:P.C).ha
    The game's team list the studio uses (pesmaster) and the option file can name a team code the user's game does not have: on
    3 December 2026, 2496 and 2497 (NEW YORK RED BULLS and TORONTO in the option file) did not exist in the user's PES 2021 at
    all, so every file on them was refused ("doesn't exist") and SHABAB AL AHLI DUBAI and SHARJAH never came in. A code marked
-   on Game codes → Teams ("Not in my game") is never offered as a free code, is no place in the game (placeSets: the export and
-   the health check treat a team holding it as not in the game), and the mark can be taken off again. */
+   on Game codes → Teams ("Not in my game") is never offered as a free code and is not a confirmed game ID: a team holding it
+   has the ID taken off (codeSweep, the one rule of 7 December 2026). The mark is about the game's list of codes, not a kind
+   of team, and can be taken off again. */
 const notInGame=id=>!!(((S.settings.notInGame||{}).team||{})[+id]);
 ACT.codeNIG=el=>{const id=+el.dataset.code;if(!id)return;const N=S.settings.notInGame||(S.settings.notInGame={team:{}});N.team=N.team||{};
   if(N.team[id])delete N.team[id];else N.team[id]=Date.now();saveSettings();
   const h=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId===id).map(t=>t.name);
-  toast(N.team[id]?'Code '+id+' is marked as not in your game: it is never offered as a free code'+(h.length?'; '+h.join(', ')+' hold'+(h.length===1?'s':'')+' it and need'+(h.length===1?'s':'')+' another code (Health check)':''):'Code '+id+' is in your game again','ok');rerender()};
+  toast(N.team[id]?'Code '+id+' is marked as not in your game: it is never offered as a free code'+(h.length?'; '+h.join(', ')+' hold'+(h.length===1?'s':'')+' it: not in the game now, until '+(h.length===1?'it gets':'they get')+' another game ID':''):'Code '+id+' is in your game again','ok');codeSweep();rerender()};
 function codeFreeAll(kind){const av=new Map(codeAvail(kind).filter(e=>!(kind==='team'&&notInGame(e.id))).map(e=>[e.id,e]));const out=[];const fx=id=>kind==='team'&&(nameFixed(id)===2||notInGame(id));
   codeRows(kind).forEach(r=>{if(r.none||r.held.length||!codePreset(kind,r.id)||fx(r.id))return;out.push(Object.assign({pes:kind==='team'?r.pes:'',opt:r.opt,league:r.league},av.get(r.id)||{id:r.id,from:'',names:null,unused:true}))});
   av.forEach((e,id)=>{if(!fx(id)&&!out.some(x=>x.id===id))out.push(e)});return out.sort((a,b)=>a.id-b.id)}
@@ -491,7 +492,7 @@ function codeKindHTML(tab,q){if(S.settings.ofPkg&&!pcReady())pcLoadAll();// whic
   return subs+`<div class="row" style="margin-bottom:8px;gap:10px;flex-wrap:wrap">${codeFind(tab,'Find a '+(tab==='comp'?'slot':'code')+' or name')}<select data-ch="codeShow" data-k="${sk}" aria-label="Which ${N}">${opts([['free','Free '+N+' ('+nFree+')'],['fixed','Fixed by PES ('+(nFixed+ownFixed)+')'],...(tab==='team'?[['mismatch','Mismatch ('+nMis+')']]:[]),['all','All '+(tab==='team'?'team codes':'slots'+(own.length?' and leagues':''))+' ('+(rows.length+own.length)+')']],show)}</select>${tab==='team'?codeCompSel():''}
     <span class="small muted">${rows.length} ${N} the game has · ${nFree} free · ${nFixed+ownFixed} fixed by PES${own.length?' · '+own.length+' leagues of the game\'s own, with no slot':''}</span></div>`
    +codeTable(tab==='comp'?['Slot','In Option File','Your Update','']:['Code','In PES','In Option File','Your Update',''],shown.slice(0,lim).map(r=>{const e=avail.get(r.id),fw=fwOf.get(r.id);return `<tr data-code="${r.id}"><td><b>${tab==='comp'?(slotOf(r.id)||'—'):r.id}</b></td>
-      ${tab==='comp'?'':`<td>${codeInPes(tab,r.id,r.pes,r.league)}${fw?' '+FIXED_TAG(fw):''}${notInGame(r.id)?` <span class="tag t-rem" title="Marked on this page: your game has no team on this code, so it is never offered and no file is written for it">not in my game</span> <button class="sm ghost" data-act="codeNIG" data-code="${r.id}" title="Your game has this code after all">It is in my game</button>`:` <button class="sm ghost" data-act="codeNIG" data-code="${r.id}" title="Your game has no team on this code (a file for it is refused: 'doesn't exist'): never offer it">Not in my game</button>`}</td>`}<td>${r.opt?esc(r.opt):'<span class="muted">—</span>'}</td>
+      ${tab==='comp'?'':`<td>${codeInPes(tab,r.id,r.pes,r.league)}${fw?' '+FIXED_TAG(fw):''}${notInGame(r.id)?` <span class="tag t-rem" title="Marked on this page: your game has no team on this code, so it is never offered and a team holding it loses it">not in my game</span> <button class="sm ghost" data-act="codeNIG" data-code="${r.id}" title="Your game has this code after all">It is in my game</button>`:` <button class="sm ghost" data-act="codeNIG" data-code="${r.id}" title="Your game has no team on this code (a file for it is refused: 'doesn't exist'): it is never offered, and a team holding it has the ID taken off">Not in my game</button>`}</td>`}<td>${r.opt?esc(r.opt):'<span class="muted">—</span>'}</td>
       <td>${fw&&tab==='comp'?`<b>${esc(r.held[0]?r.held[0].name:(r.opt||r.pes||'its team'))}</b> ${FIXED_TAG(fw)}`:`<select class="code-sel" data-kind="${tab}" data-code="${r.id}" data-cur="${r.held[0]?r.held[0].id:''}" aria-label="Who gets ${codeNo(tab,r.id)}">${optsFor(r)}</select>`}${tab==='team'&&fw?`${fxTag(r.pes,r.held[0])}`:''}${r.held.length>1?` <span class="sev err" title="${esc(r.held.map(x=>x.name).join(', '))}">held twice</span>`:''}${r.held[0]&&r.held[0].codeSet?' <span class="tag t-upd" title="Set on this page">set</span>':''}${isFree(r)?' '+FREE_TAG(e?'Freed from '+(e.from||'')+': '+codeNameList(e).length+' image names the game has':'No file holds it'):''}</td>
       ${fw&&tab==='comp'?'<td></td>':codeApplyTd('codeRowApply',`data-kind="${tab}" data-code="${r.id}"`)}</tr>`}).concat(lim>=1e9||shown.length<=lim?ownShown.map(ownTr):[]),(show==='free'?'No free '+N:show==='fixed'?'No '+N+' fixed by PES':show==='mismatch'?'No fixed code is held by a team other than the game\'s own':'No '+N+' match')+(fc?' in this competition':'')+(q?' for this search':'')+(show==='all'?'.':`. Choose "All ${tab==='team'?'team codes':'slots'+(own.length?' and leagues':'')}" to see every one.`))+codeMoreHTML(shown.length,lim)}
 // --- Images ---
@@ -897,7 +898,7 @@ ACT.codeRowApply=async el=>{const kind=el.dataset.kind,id=+el.dataset.code;const
   if(how)codeRetire(held,how);
   rerender()};
 // A place in the game: a code the game knows (PES 2021's team list, the option file's own team and competition files, the game's
-// known competition codes) or one you set on Game codes. The rest get "No place in the game" and "Allocate a slot", which opens
+// known competition codes) or one you set on Game codes. The rest are "Not in the game" (no confirmed game ID) with "Give a game ID", which opens
 // Game codes with the picker for it.
 function placeSets(){const T=new Set((PES21_TEAMS||[]).map(x=>+x.id));Object.values(S.teds||{}).forEach(r=>{if(!r.generated&&+r.tedTeamId)T.add(+r.tedTeamId)});
   // competitions: only the codes with a usable slot (the game's slot table), never just any ID a file carries
@@ -915,7 +916,25 @@ let _placeWait=null;function placeTag(kind,x){if(!x)return'';if(kind==='team'&&!
   // filed under one league but on a code of another: in the game it plays where its code is, so it is not a team of this league there
   if(ok&&kind==='team'){const key=teamLeagueKey(x),lk=slotLeagueOf(id);if(key&&lk&&lk!==key)return `<span class="tag t-mov" title="Team code ${id} belongs to ${esc(csLeagueName(lk))} in the game, so that is where this team plays. It is not one of ${esc(compName(x.compId))}'s teams in the game until it has a code of that league.">In the game in ${esc(csLeagueName(lk))} · ${no}</span>`}
   return ok?`<span class="tag t-add" title="${kind==='team'?'Team code '+id:'Slot '+no+' (code '+id+')'}: it has a place in the game${x.codeSet?' (set on Game codes)':''}">In the game · ${no}</span>${kind==='comp'?compFixedTag(x):''}`
-    :`<span class="tag t-mov" title="${x.noCode?'Its code went to another on Game codes':id?'Code '+id+' is not one the game has: the game would add it as a new '+(kind==='team'?'team':'competition'):'No code yet'}">No place in the game</span> <button class="sm" data-act="codeAlloc" data-kind="${kind}" data-x="${x.id}">Allocate a slot</button>`}
+    :`<span class="tag t-mov" title="No game ID: nothing is written to the game for it until it is given one on Game codes">Not in the game</span> <button class="sm" data-act="codeAlloc" data-kind="${kind}" data-x="${x.id}">Give a game ID</button>`}
+/* ONE RULE (the user, 7 December 2026: "the rule is any change that renders a file with no confirmed game ID is not
+   in-the-game. the ID must be removed from the file, it should be that simple. when it's given an ID the system writes it in
+   the file. no other rules apply. no other types of any kind"). A team or competition is in the game when it holds a confirmed
+   game ID (codePlaced: a code the game has), and not in the game when it holds none; there is nothing in between. So an ID
+   that is not confirmed is taken off its holder as soon as it is seen: a team code the game's list and the option file do not
+   have, a code marked "Not in my game" on Game codes, a competition code with no usable slot. Nothing is written to the game
+   for it until Game codes gives it a confirmed ID, which the next export writes into its file. Never run before the game's
+   code lists are read, and never when it would strip more than a fifth of the holders (the lists are not right then). */
+function codeSweep(){if(!S._booted||S._loadFailed||!S.settings.ofPkg||typeof ofPlaceReady!=='function'||!ofPlaceReady())return[];
+  const T=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId),C=compsArr().filter(c=>!ofGameComp(c)&&!c.noCode&&+c.gameId);
+  const bt=T.filter(t=>!codePlaced('team',t)),bc=C.filter(c=>!compPlaced(c));if(!bt.length&&!bc.length)return[];
+  if(bt.length*5>T.length||bc.length*5>C.length){console.warn('codeSweep: too many unconfirmed IDs, nothing changed',bt.length,bc.length);return[]}
+  const out=[];histLabel('Game IDs the game does not have taken off '+(bt.length+bc.length)+' file'+(bt.length+bc.length===1?'':'s'),'Game codes',()=>{
+    bt.forEach(t=>{out.push(t.name+' ('+t.gameId+')');t.gameId='';t.noCode=true;t.codeSet=true;saveTeam(t)});bc.forEach(c=>{out.push(c.name+' ('+c.gameId+')');c.gameId='';c.noCode=true;c.codeSet=true;saveComp(c)})});
+  toast(out.length+(out.length===1?' file is':' files are')+' not in the game now: '+out.slice(0,4).join(', ')+(out.length>4?' and '+(out.length-4)+' more':'')+'. The game ID was not one the game has, so it was removed. Give a game ID on Game codes.','err');return out}
+let _csT=null;const codeSweepSoon=()=>{clearTimeout(_csT);_csT=setTimeout(()=>{try{if(codeSweep().length)rerender()}catch(e){console.warn('codeSweep',e)}},2500)};
+{const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&!t.sameAs&&!t.noCode&&+t.gameId)codeSweepSoon()}}
+{const _eg=ensureGameFiles;ensureGameFiles=async(...a)=>{const r=await _eg(...a);codeSweepSoon();return r}}
 ACT.codeAlloc=el=>{const kind=el.dataset.kind,x=el.dataset.x;S.ui.codeTab=kind;location.hash='codes';setTimeout(()=>ACT.codeGive({dataset:{kind,x}}),80)};
 ACT.codeTab=el=>{S.ui.codeTab=el.dataset.tab;S.ui.codeAll=false;rerender()};
 CH.codeComp=el=>{(S.ui.codeF||(S.ui.codeF={})).comp=el.value;S.ui.codeAll=false;rerender()};

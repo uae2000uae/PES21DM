@@ -37,6 +37,26 @@ a team or competition the game always keeps can't be deleted; a competition is "
 (tests 21 to 23). *Where:* `teamMoveWhy`, `teamMoveTargets`, `teamMoveTo`, `teamFileUnder`, `leagueFreeCodes` (app-boot.js),
 `ACT.teamComp`, `ctLeagueOthers` (app-pages.js), `nlPlace` (app-sources-fixes.js).
 
+### In the game, or not: one rule
+
+**A team or competition is in the game when it holds a confirmed game ID, and not in the game when it holds none. There
+is nothing in between** (the user, 7 December 2026: "the rule is any change that renders a file with no confirmed game ID
+is not in-the-game. the ID must be removed from the file, it should be that simple. when it's given an ID the system
+writes it in the file. no other rules apply. no other types of any kind").
+- A confirmed game ID is a code the game has (`codePlaced`): for a team, one of the game's team codes or the option
+  file's, or one set on Game codes; for a competition, a code with a usable slot.
+- An ID that is not confirmed is **taken off its holder as soon as it is seen** (`codeSweep`): a team code neither list
+  has, a code marked *Not in my game* on Game codes, a competition code with no usable slot. The file then has no game ID.
+  The sweep says what it did, is in the history, never runs before the game's code lists are read, and never strips more
+  than a fifth of the holders at once.
+- One tag, **Not in the game**, with *Give a game ID*. Nothing is written to the game for such a file; when Game codes
+  gives it a confirmed ID, the next export writes that ID into its file.
+- The mark *Not in my game* on a code is about the game's list of codes, not a kind of team: a team holding the code
+  loses it.
+- The export option *Leave out files not in the game* is gone: there is nothing to choose.
+*Where:* `codePlaced`, `compPlaced`, `placeTag`, `codeSweep`, `ACT.codeNIG` (app-boot.js), `ofPlan`, `ofInGameOnly`
+(app-option-file.js).
+
 ### Never a made-up ID
 
 **THE LOCK ON NEW IDs** (2026-11-25, the user: "make sure the app never offers or creates new IDs till we test this
@@ -239,6 +259,16 @@ Any new command that gives player IDs or frees them goes through the same check 
   size (the user: "yes, fix it"): the player is treated as one on an 8-digit ID is (see "An 8-digit player ID is the
   game's only when the base option file holds it"). The export check flags it as Must fix when given the package with
   `--source`. *Where:* `placeholderPidSet`, `notGamePid` (app-game-files.js), `placeholder_ids` (check_export.py).
+- **What Health check hid or picked belongs to the baseline option file** (the user, 7 December 2026: "i'd rather keep all
+  hide settings linked to the option file used in the session. a new option file, or a rebased version must start with
+  nothing hidden"). Deleted team files, *Use this file* picks for teams, competitions and pictures, and files given
+  another code come along when the project is built again from the same baseline; built from another one, none do.
+  Option files imported on top do not change this: the settings follow the baseline. *Where:* `startFresh`
+  (`keep.base`), `finishFresh` (app-jobs.js).
+- **Two option files never share a name** (the user, 7 December 2026: "don't allow a same name. make the system change it
+  if is"). An option file is told apart by its name and size, so an upload or a coded copy whose name is taken gets the
+  date added, then a number, and never replaces the one already there. *Where:* `_free_name`, `upload_part`,
+  `save_upload`, the coded copy (optionfile.py).
 - **Two files for one team code are a Must fix, in three kinds, each with its own offer** (the user, 7 December 2026:
   "make subgroups"; "those are all a must fix"). Health check → Option files:
   - *The same file twice* (the files are byte for byte one file): **Delete all duplicates**, or one at a time.

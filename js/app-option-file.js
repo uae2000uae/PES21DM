@@ -210,7 +210,7 @@ function ofInstalledState(){const I=S.settings.ofInstalled;return I&&I.teams&&!A
 // Export option, on unless unticked: leave out the files of teams and competitions the project shows as "No place in the game"
 // (placeTag: codePlaced / compPlaced). A team's place needs the game's team list and the baseline read; until then no team is
 // left out by it, and the notes say so.
-const ofInGameOnly=()=>S.settings.ofInGameOnly!==false;
+const ofInGameOnly=()=>true;// no option any more: a file with no confirmed game ID is never written (the one rule, 7 December 2026)
 const ofPlaceReady=()=>!!(PES21_TEAMS&&PES21_TEAMS.length)&&!codeOptBase().loading;
 // opt.only = {teams: Set of team ids, comps: Set of competition ids}: Partial Export (pxPlan) plans just those, by the same rules,
 // so their files, names and folders are exactly what Export Option File writes for them; it then lists no code as removed.
@@ -305,7 +305,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
    say(skip.noCode,'teams or competitions have no code (Game codes), so they aren\'t exported');
    say(skip.off,'teams or competitions the option file doesn\'t have are NOT exported, because "Also write new files created by you" is unticked (Export Option File → Options)');
    say(skip.game,'competitions are the game\'s own, with no competition file of their own, so nothing is written for them (their teams are written when you select them)');
-   say(skip.notGame,'teams or competitions have no place in the game, so their files are left out ("Leave out files not in the game" is ticked under Export Option File → Options; Game codes gives them a place)');
+   say(skip.notGame,'teams or competitions are not in the game (no confirmed game ID), so nothing is written for them; Game codes gives them one');
    if(inOnly&&!pReady)notes.unshift('The game\'s team list or the baseline was still loading, so teams with no place in the game were not left out this time: check again in a moment')}
   if(!full&&(files.length||removed.length)){const txt=ofChangesText(changed,files,removed);files.push({path:'_Read me/CHANGES.txt',out:'_Read me/CHANGES.txt',data:new Blob([txt]),size:txt.length,why:'list'})}
   const space=ofSpace(mode,files,inst);
@@ -470,7 +470,6 @@ VIEWS.optionfile=()=>{const pk=S.settings.ofPkg;const st=S.ui.of||(S.ui.of={});i
   ${pk?`<h2>3 · Export</h2>${ofPendingHTML()}
    <div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">Options <span class="small muted" style="font-weight:400">for both exports: First install and Changes only</span></h3>
    <label class="c small" style="margin-bottom:10px"><input type="checkbox" data-act="ofExtra" ${S.settings.ofExtra===false?'':'checked'}> <span>Also write new files created by you: the project's teams and competitions the option file doesn't have <span class="muted">(${(()=>{const nt=teamsArr().filter(t=>!t.of&&!t.sameAs).length,nc=compsArr().filter(c=>!c.of&&c.ced&&c.ced.b64).length;return nt+' team'+(nt===1?'':'s')+', '+nc+' competition'+(nc===1?'':'s')})()}. Off: they are left out, and the notes say so)</span></span></label>
-   <label class="c small" style="margin-bottom:10px"><input type="checkbox" data-act="ofInGameOnly" ${ofInGameOnly()?'checked':''}> <span>Leave out files not in the game: the teams and competitions this project shows as "No place in the game" <span class="muted">(${(()=>{const nt=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId&&!codePlaced('team',t)).length,nc=compsArr().filter(c=>!ofGameComp(c)&&!c.noCode&&!compPlaced(c)&&compFileInfo(c)).length;return (ofPlaceReady()?nt+' team'+(nt===1?'':'s'):'teams still counting')+', '+nc+' competition'+(nc===1?'':'s')})()} now. Off: their files are written too, though the game refuses a team file on a code it doesn't have. Game codes gives them a place)</span></span></label>
    ${NEW_IDS_TESTED?`<label class="c small"><input type="checkbox" data-act="ofNewPlayers" ${S.settings.ofNewPlayers?'checked':''}> <span>Also write players no game file has <span class="muted">(off: they are left out and listed in the notes. The game never creates a player from a team file and refuses a team that lists one it doesn't have; tick only for IDs the game already has, such as unregistered players)</span></span></label>`:'<p class="small muted" style="margin:0">Players no game file has are left out and listed in the notes: the studio writes no player under an ID the game does not already hold. Give them a free ID first (Health check → Allocate free IDs).</p>'}</div>
    ${(()=>{// the two exports on sub-tabs of their own (the user, 2026-11-23): First install, then Changes only
      const sub=S.ui.ofExpSub==='changes'?'changes':'full';
@@ -510,7 +509,6 @@ ACT.ofSetBase=async el=>{if(!await ask('Make it the site baseline?','Every visit
 const ofOptSet=(k,v)=>{S.settings[k]=v;saveSettings();if(S.ui.of)S.ui.of.plan=null;S.ui.ofEst=null;if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}setTimeout(rerender,0)};
 ACT.ofExtra=el=>ofOptSet('ofExtra',el.checked);
 ACT.ofNewPlayers=el=>ofOptSet('ofNewPlayers',el.checked);
-ACT.ofInGameOnly=el=>ofOptSet('ofInGameOnly',el.checked);
 // the export's file size on each card, from a dry plan (nothing is built; a rebuilt file counts as its package original) until a
 // real check or export gives the exact size. Worked out again each time the page is opened or an export option changes.
 function ofSizeHTML(mode){const pk=S.settings.ofPkg;if(!pk)return'';const E=S.ui.ofEst||(S.ui.ofEst={});const r=E[mode];
