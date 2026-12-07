@@ -66,7 +66,11 @@ TED.banners=d=>Array.from({length:TED.BANNER.n},(_,i)=>TED.readStr(d,TED.BANNER.
      user, 7 December 2026). Its rival teams, banners, goalkeeper and captain the game takes (docs/GAME_TESTS.md 47, T13, T14).
    The linked colours (the user, 7 December 2026): team colour 1 is the base colour of the outfield 1st strip, team colour 2
    that of the outfield 3rd strip; setting one sets the other. */
-TED.DET={C1:[[102,2],[103,0],[110,0]],C2:[[110,6],[104,0],[104,6]],LIST:128,RIV:168,BANIDX:180,KIT:1668,KITLEN:132,KITNAME:98,SHEET:1524,FORM:1044,ROLES:1564,OWN:14816,NONE:0x3FFFF,
+/* The backdrop colour behind the sponsor boards (the user, 7 December 2026: "changes the sponsors board backdrop color to dark
+   blue, to add this feature to the app"): three 6-bit values from byte 105 bit 4. Read from the user's own export of OLIMPIA
+   after setting it to dark blue in the game (3 / 11 / 27; the file had 63 / 63 / 63), and in the option file every team
+   without boards has 63 / 63 / 63 there while teams with boards carry other colours. */
+TED.DET={BACK:[[105,4],[106,2],[107,0]],C1:[[102,2],[103,0],[110,0]],C2:[[110,6],[104,0],[104,6]],LIST:128,RIV:168,BANIDX:180,KIT:1668,KITLEN:132,KITNAME:98,SHEET:1524,FORM:1044,ROLES:1564,OWN:14816,NONE:0x3FFFF,
   ROLE:['lfk','sfk','fk2','lck','rck','pk','j1','j2','j3','cap'],
   ROLE_LBL:{cap:'Captain',pk:'Penalty taker',lfk:'Long free kick taker',sfk:'Short free kick taker',fk2:'Second free kick taker',lck:'Left corner taker',rck:'Right corner taker'},
   STRIP:{0:'Outfield 1st',1:'Outfield 2nd',128:'Goalkeeper’s 1st',2:'Outfield 3rd',3:'Outfield 4th'}};
@@ -86,14 +90,14 @@ TED.strips=d=>{const D=TED.DET,out=[];for(let k=0;k<5;k++){const o=D.KIT+D.KITLE
 // everything Detailed Settings shows, as the file has it
 TED.detail=d=>{const D=TED.DET,A=TED.ASSIGN,ids=Array.from({length:40},(_,i)=>TED.readNum(d,A+4+i*4,4)),at=v=>v<40?ids[v]||0:0;
   const roles={};D.ROLE.forEach((k,i)=>{roles[k]=at(d[D.ROLES+i])});
-  return{code:TED.readNum(d,TED.TEAM,4),own:d[D.OWN]===0,c1:TED.rgb(d,D.C1),c2:TED.rgb(d,D.C2),strips:TED.strips(d),
+  return{code:TED.readNum(d,TED.TEAM,4),own:d[D.OWN]===0,c1:TED.rgb(d,D.C1),c2:TED.rgb(d,D.C2),back:TED.rgb(d,D.BACK),strips:TED.strips(d),
     rivals:[0,1,2].map(i=>{const v=TED.readNum(d,D.RIV+4*i,4);return v&&v<D.NONE?v:0}),banners:TED.banners(d),
     form:[...d.subarray(D.FORM,D.FORM+11)].map(v=>TED.POS[v]||''),sheet:[...d.subarray(D.SHEET,D.SHEET+40)].filter(v=>v<40).map(at),roles}};
 const detClean=c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(63,Math.round(+v)||0))):null;
 // a banner as the game writes one: capitals, 15 letters
 const banClean=s=>String(s||'').normalize('NFD').replace(/[^\x20-\x7e]/g,'').toUpperCase().trim().slice(0,15);
 // the team part of a team's Detailed Settings (team.det), written over the starting file; only what det holds is touched
-TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;
+TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;{const b=detClean(det.back);if(b)TED.setRgb(d,D.BACK,b)}
   // a team the game keeps the strips of: colours stay the game's; its rivals and banners are written (GAME_TESTS 47, T13, 7 December 2026)
   if(own){const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
     for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c)}}

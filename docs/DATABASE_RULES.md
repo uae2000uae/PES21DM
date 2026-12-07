@@ -283,7 +283,7 @@ How to read the links:
 
 What the user set in Teams → a team → Team info → *Detailed Settings*, and nothing else: `c1`, `c2` (team colours, red,
 green, blue, each 0 to 63), `strips` (base colour by strip ID: 0 outfield 1st, 1 outfield 2nd, 128 goalkeeper's 1st, 2
-outfield 3rd, 3 outfield 4th), `rivals` (three team codes, 0 = none), `banners` (four texts), `xi` (eleven player ids by
+outfield 3rd, 3 outfield 4th), `back` (the backdrop colour behind the sponsor boards, 0 to 63 each), `rivals` (three team codes, 0 = none), `banners` (four texts), `xi` (eleven player ids by
 turn, null = as the file has it), `roles` (`cap`, `pk`, `lfk`, `sfk`, `fk2`, `lck`, `rck`: a player id). A key is there
 only while its value differs from the team's starting file; an empty `det` is removed. `c1` goes with `strips[0]` and
 `c2` with `strips[2]` (one control sets both). `team.det` is part of `ofHash`, so a team with any is written again by

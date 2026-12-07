@@ -42,7 +42,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Answered (7 December 2026): yes, both another club's picture and a new picture showed |
-| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Open: S1, S2, S3 built on 7 December 2026 (`game-tests-2026-12-07-all`), not tested yet |
+| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Run on 7 December 2026: a name with a number did not show. The game's own export shows two more marks; S4 to S6 built with them, not tested yet |
 | 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
 
 ---
@@ -1116,7 +1116,33 @@ Restore: `zz_restore_2551`, `_4005`, `_4038`.
 | S3 the new board | A new picture takes a free number: the studio gives new boards the next one. |
 | The look-only teams show their boards | A name alone works on some teams: compare them with U. DE CONCEPCIÓN. |
 
-**Result:** (not tested yet)
+**Result, S1 to S3, 7 December 2026** (read from the results page): S1 "Accepted", board 1 "No" (boards 2 and 3 as
+before "Yes"); S2 "Accepted", "No"; S3 "Accepted", "No". Look only: INTER MIAMI's boards "No", CSKA SOFIA's "No" (their
+files name boards without a number). So a name with a number is not enough either.
+
+**The game's own file (the user, 7 December 2026):** the user set Sky1, sky2 and Sky4 as OLIMPIA's boards in the game,
+made the backdrop dark blue, and exported the team (`F:\WEPES\olimpia.ted`): "i exported Olimpia ted file after putting
+sky1, sky2, sky4 files as sponsors to compare, also changes the sponsors board backdrop color to dark blue". Against
+OLIMPIA's own file it differs in: the three names (`Sky1.png`, `sky2.png`, `Sky4.png`); the three numbers, 9, 10, 11
+(not the option file's 1, 2, 0: the game numbers the pictures its own way); **byte 113 bits 5 and 6, both set** (0 in
+532 of the option file's 559 files without boards, both set in 111 of the 120 that name one); bytes 105 to 107, the
+backdrop colour, three 6-bit values from byte 105 bit 4, 63 / 63 / 63 to 3 / 11 / 27; and the numbers of the crest (53
+to 93) and of the three kits, which the game wrote its own way too. No player byte differs.
+
+**Second test** (the same folder, pictures beside each file):
+- S4 `S4_2551.ted` U. DE CONCEPCIÓN: `Sky1.png`, number 1, byte 113 bits 5 and 6 set, backdrop pink 63 / 0 / 63.
+- S5 `S5_4038.ted` PEÑAROL: the new picture `T50 NEW BOARD.png`, number 107, the two bits.
+- S6 `S6_4044.ted` LDU QUITO: what the game wrote for OLIMPIA: the three names, numbers 9, 10, 11, the two bits, backdrop
+  3 / 11 / 27.
+
+| The game shows | What it means for the app |
+|---|---|
+| S4 and S5 show | A board needs its name, a number and the two bits: the studio writes all three. |
+| Only S6 shows | The number must be the game's own for that picture: only pictures the game already numbered can be named. |
+| None | Boards do not come in from a team file at all: the studio stops offering them and says to set them in the game. |
+| The backdrop as set | The backdrop colour in Detailed Settings is right. |
+
+**Result, S4 to S6:** (not tested yet)
 
 ---
 

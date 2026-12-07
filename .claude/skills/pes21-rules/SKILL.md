@@ -1488,6 +1488,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     goalkeeper strips it allows is not known (the user, 7 December 2026: "4 outfield max, not sure about GKs"), and no
     option-file file has a second one. *Where:* `kitLabel` (app-team-detail.js),
     `kitPlaceLabel`, `KIT_PLACE_ID` (app-team-files.js), `kitsTab`, the `TED.build` wrapper (app-boot.js), `orKitSlot`.
+  - **The backdrop colour behind the sponsor boards is set here too** (the user, 7 December 2026: "to add this feature to
+    the app"): red, green and blue, 0 to 63, three 6-bit values from byte 105 bit 4 (`TED.DET.BACK`, `det.back`), for
+    every team. Read from the user's own export of OLIMPIA after setting dark blue in the game (3 / 11 / 27); the
+    studio's writer gives the same three bytes. Not yet seen coming in from an imported file (`docs/GAME_TESTS.md` 50, S4, S6).
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.

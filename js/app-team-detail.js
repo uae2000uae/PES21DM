@@ -44,12 +44,12 @@ const hexTo63=h=>[1,3,5].map(i=>Math.round(parseInt(String(h).slice(i,i+2),16)*6
 const tdStrip=(F,id)=>F.strips.find(s=>s.id===id)||null;
 const tdLinked=key=>key==='c1'?0:key==='c2'?2:null;// the strip a team colour is the base colour of
 // the value in force: what you set, else the file's
-function tdVal(t,F,key){const d=t.det||{};if(key==='c1'||key==='c2')return d[key]||F[key];const id=+key.slice(6),s=tdStrip(F,id);return (d.strips||{})[id]||(s?s.base:[0,0,0])}
+function tdVal(t,F,key){const d=t.det||{};if(key==='c1'||key==='c2'||key==='back')return d[key]||F[key];const id=+key.slice(6),s=tdStrip(F,id);return (d.strips||{})[id]||(s?s.base:[0,0,0])}
 function tdTidy(t){const d=t.det;if(!d)return;if(d.strips&&!Object.keys(d.strips).length)delete d.strips;if(d.xi&&!d.xi.some(Boolean))delete d.xi;
   if(d.roles&&!Object.keys(d.roles).length)delete d.roles;if(!Object.keys(d).length)delete t.det}
 // set one colour; a team colour and its strip go together
 // rivals and banners of a team the game fixes are not kept either (TED.detWrite writes none there)
-function tdSetCol(t,F,key,c){c=detClean(c);if(!c||!F.own)return false;const d=t.det=t.det||{};d.strips=d.strips||{};
+function tdSetCol(t,F,key,c){c=detClean(c);if(c&&key==='back'){const d=t.det=t.det||{};if(tdSame(F.back,c))delete d.back;else d.back=c;tdTidy(t);return true}if(!c||!F.own)return false;const d=t.det=t.det||{};d.strips=d.strips||{};
   const strip=(id,v)=>{const s=tdStrip(F,id);if(!s)return;if(tdSame(s.base,v))delete d.strips[id];else d.strips[id]=v};
   if(key==='c1'||key==='c2'){const id=tdLinked(key);if(tdSame(F[key],c))delete d[key];else d[key]=c;strip(id,c);
     t.colors=Array.isArray(t.colors)&&t.colors.length>=2?t.colors.slice(0,2):['#1f4fd1','#ffffff'];t.colors[key==='c1'?0:1]=tdHex(c);t.detHex=t.colors.join('|').toLowerCase()}
@@ -61,7 +61,7 @@ function detText(d){if(!d||typeof d!=='object')return'';const out=[],c=a=>a.join
   if(d.c1)out.push('team colour 1 '+((d.strips||{})[0]?'and 1st strip ':'')+c(d.c1));if(d.c2)out.push('team colour 2 '+c(d.c2));
   Object.entries(d.strips||{}).forEach(([id,a])=>{if((+id===0&&d.c1)||(+id===2&&d.c2))return;out.push(TED.stripName(+id)+' base colour '+c(a))});
   if(d.xi)out.push('starting eleven ('+d.xi.filter(Boolean).length+' chosen)');const r=Object.keys(d.roles||{});if(r.length)out.push(r.map(k=>TED.DET.ROLE_LBL[k]||k).join(', ').toLowerCase());
-  if(d.rivals)out.push('rival teams');if(d.banners)out.push('banners');return out.join(' · ')}
+  if(d.back)out.push('sponsor backdrop '+c(d.back));if(d.rivals)out.push('rival teams');if(d.banners)out.push('banners');return out.join(' · ')}
 
 /* ---- the popup ---- */
 const TD={id:null,F:null};
@@ -105,7 +105,7 @@ function tdHTML(t,F){const sec=(h,body)=>`<div style="margin-top:14px"><h3 style
   const src={own:'its own team file','option file':'the option file’s file for its code',builtin:'the built-in file for its code',generic:'the generic template it is written from'}[F.kind]||'its team file';
   return `<div class="mhead"><h2>Detailed Settings: ${esc(t.name)}</h2></div>
     <p class="small muted" style="margin:0">Read from ${esc(src)}. Only what you change here is written over it; everything else stays as that file has it. Changes save as you make them, and the team's file is written again in the next export.</p>
-    ${sec('Colours',tdColours(t,F))}${sec('Starting eleven',tdLineup(t,F))}${sec('Rival teams',tdRivals(t,F))}${sec('Banners',tdBanners(t,F))}
+    ${sec('Colours',tdColours(t,F))}${sec('Starting eleven',tdLineup(t,F))}${sec('Sponsor boards',tdColRow(t,F,'back','Backdrop colour behind the sponsor boards','')+'<p class="small muted" style="margin:6px 0 0">The colour of the board the sponsor pictures sit on. The pictures themselves are on Sponsors &amp; press room.</p>')}${sec('Rival teams',tdRivals(t,F))}${sec('Banners',tdBanners(t,F))}
     <div class="row end" style="margin-top:16px"><span class="muted small" id="td-state">${t.det?'Changed: '+esc(detText(t.det)):'Nothing changed: this team\'s file is as its starting file.'}</span><span class="spacer"></span><button class="primary" data-act="close">Done</button></div>`}
 const tdDraw=()=>{const t=tdTeam();if(t&&TD.F)modal(tdHTML(t,TD.F),true)};
 const tdState=()=>{const t=tdTeam(),el=document.getElementById('td-state');if(t&&el)el.textContent=t.det?'Changed: '+detText(t.det):'Nothing changed: this team\'s file is as its starting file.'};
@@ -124,6 +124,7 @@ CH.tdCol=el=>{const t=tdTeam(),row=el.closest('.tdc');if(!t||!row||!TD.F)return;
   if(tdSame(c,tdVal(t,TD.F,row.dataset.key)))return;tdSetCol(t,TD.F,row.dataset.key,c);tdSave(t,'Colour set in Detailed Settings');tdRowMark(row,t);tdState()};
 ACT.tdColReset=el=>{const t=tdTeam();if(!t||!TD.F)return;const key=el.dataset.key,F=TD.F;
   if(key==='c1'||key==='c2'){const d=t.det||{};delete d[key];if(d.strips)delete d.strips[tdLinked(key)];t.colors=(t.colors||['#1f4fd1','#ffffff']).slice(0,2);t.colors[key==='c1'?0:1]=tdHex(F[key]);t.detHex=t.colors.join('|').toLowerCase()}
+  else if(key==='back'){if(t.det)delete t.det.back}
   else if(t.det&&t.det.strips)delete t.det.strips[+key.slice(6)];
   tdSave(t,'Colour set back to the file\'s in Detailed Settings');tdDraw()};
 ACT.tdColUse=el=>{const t=tdTeam();if(!t||!TD.F)return;tdSetCol(t,TD.F,el.dataset.key,el.dataset.c.split(',').map(Number));tdSave(t,'Kit sheet colour used in Detailed Settings');tdDraw()};
