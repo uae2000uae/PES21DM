@@ -1471,12 +1471,14 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     teams of five leagues, every file accepted and every value as set): team colour 1 with the 1st strip's base colour,
     team colour 2 alone and with the 3rd strip's, the 2nd and goalkeeper's strip colours without moving the team colours,
     rival teams, banners, the goalkeeper of the starting eleven, captain and penalty taker, and all together in one file.
-    Not tested: the other kick takers, and outfield places of the eleven. Pictures named in a file imported without its
+    The outfield places of the eleven (a substitute starting, two starters changing places) and the long, short and
+    second free kick and both corner takers showed as set too (`docs/GAME_TESTS.md` 51, the same day). Pictures named in a file imported without its
     image files did not show (T10 to T12), and the teams lost the ones they had: see "A team file never goes out
     without the pictures it names". With their pictures in the import (`docs/GAME_TESTS.md` 48, the same day): a club
     with no manager photo showed the one its file named (the mark, byte 676 bit 2, and number, bytes 674-675), and a club
     with no 3rd strip showed an Outfield 3rd with the named picture (strip record, ID and list line). A national team
-    did not take a crest from its file (as in test 85); the crest mark on a club is not tested.
+    did not take a crest from its file (as in test 85). A club took one, both another club's picture and a new
+    picture under a new name (`docs/GAME_TESTS.md` 49, the same day).
   - **A kit is named by the strip its file says it is, never by its place** (the user, 7 December 2026: "fix the kits tab
     naming"). The Kits tab, the slot list and every label show Outfield 1st, 2nd, 3rd, 4th or Goalkeeper's 1st from the
     strip ID in the team's own file (28 of the option file's files hold their 3rd or 4th strip in the first or second

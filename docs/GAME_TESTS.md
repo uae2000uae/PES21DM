@@ -41,9 +41,9 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Answered (7 December 2026): T1 and T2 both refused, so the game refuses a player on 64906, the placeholder ID of the downloaded Roshn package |
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
-| 49 | Does a club take a crest from its team file, when the picture is in the import? | Open: C1 and C2 built on 7 December 2026 (`game-tests-2026-12-07-crest`), not tested yet |
+| 49 | Does a club take a crest from its team file, when the picture is in the import? | Answered (7 December 2026): yes, both another club's picture and a new picture showed |
 | 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Open: named alone it did not show (Q07D, 7 December 2026); the files suggest a board number |
-| 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Open: X1, X2, K1, K2 built on 7 December 2026 (`game-tests-2026-12-07-all`), not tested yet |
+| 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
 
 ---
 
@@ -1080,7 +1080,9 @@ Restore: the two teams' folders of `game-tests-2026-12-07-restore-with-pictures`
 | C1 yes, C2 no | A new image name needs more (an image import of its own, or a free space). |
 | Neither | The crest goes by its number, not its name: read the number's meaning from a game export. |
 
-**Result:** (not tested yet)
+**Result:** 7 December 2026 (read from the results page): C1 "Accepted", crest OLIMPIA's "Yes", kits "Yes"; C2 "Accepted",
+crest the new green shield "Yes", kits "Yes". A club's crest follows the picture name in its file, for a picture the game
+has and for a new one, when the picture is in the import.
 
 ---
 
@@ -1118,4 +1120,6 @@ Restore: `zz_restore_110`, `_377`, `_103`, `_106` in the same folder.
 | Every value as set | Record it as tested; the settings stay as built. |
 | A value not as set | That setting leaves Detailed Settings until its place is read again from a game export. |
 
-**Result:** (not tested yet)
+**Result:** 7 December 2026 (read from the results page): X1 "Accepted", the substitute starts "Yes", the player he
+replaced on the bench "Yes", the other ten "Yes". X2 "Accepted", both players in each other's place "Yes", the other nine
+"Yes". K1 "Accepted", long, short and second free kick takers "Yes". K2 "Accepted", left and right corner takers "Yes".
