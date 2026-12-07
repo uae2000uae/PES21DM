@@ -222,9 +222,15 @@ Any new command that gives player IDs or frees them goes through the same check 
   with the picture: the one the option file gives that picture name, else one of the studio's own above every number in
   use, kept per name (`settings.spNums`). One picture can be the board of many teams (the user: "we should be able to
   use one image for multiple teams"; LDU QUITO took OLIMPIA's three boards). A board handed back loses its number, and
-  the marks go when the team has no board left. The 42 teams of the option file that name boards without a number show
-  none in the game; their own files are not changed until the team is edited. *Where:* `spNumFor`, `SP_NUM`, the
-  `TED.build` wrapper (app-images.js).
+  the marks go when the team has no board left. The teams of the option file that name boards without a number show
+  none in the game. **They are not repaired by themselves: Health check lists them and offers the repair** (the user, 7
+  December 2026: "don't repair them, make the system health check them and offer a repair"): Option files → *Sponsor
+  boards the game does not show* (Should fix), *Repair* per team and *Repair all*. The repair is `team.det.spFix`: at
+  export the missing numbers and the two marks are written over the team's own file and nothing else (`TED.detWrite`,
+  through `TED.detPatch` for an untouched team); it is in the history and can be undone. Only a board with no number is
+  listed, which is what the game was seen not to show; a file with numbers and one mark is not judged. *Where:*
+  `spNumFor`, `SP_NUM`, the `TED.build` wrapper, `spBroken`, `spBrokenHTML`, `ACT.spFix`, `ACT.spFixAll`
+  (app-images.js), `X['x:spnum']` (app-health.js).
 - **A team fixed by PES keeps its short name and manager name; its stadium name follows its file** (game test 17, 7
   December 2026, Liga Argentina). The team page locks *Short name* with *Team name* (`infoTab`).
 - **A player on a placeholder ID of a downloaded package is refused** (game test 46, 7 December 2026: FRANCISCO TRINCÃO on

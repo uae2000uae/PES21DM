@@ -365,11 +365,26 @@ IMG_ROLE.stadium='Stadium image';IMG_ROLE.sponsor='Sponsor board';impPlace.stadi
    number in use, kept per name (settings.spNums). A board handed back to the game loses its number, and the two bits go
    when no board is left. */
 const SP_NUM=[116,120,124],SP_NONE=0xFFFFFFFF;let _SPN={r:null,m:null,max:0};
+/* Teams whose option-file team file names a sponsor board the game will not show: no number for it (42 files of the option file; the user saw INTER MIAMI's and CSKA SOFIA's boards missing, 7 December 2026). Health
+   check lists them and offers the repair (the user: "don't repair them, make the system health check them and offer a
+   repair"): team.det.spFix, which writes the missing numbers and the marks over the team's own file at export and
+   nothing else (TED.detWrite). */
+function spBroken(){const R=typeof OF_RD!=='undefined'&&OF_RD.r;if(!R)return[];const out=[];
+  teamsArr().forEach(t=>{if(t.sameAs||t.noCode||!+t.gameId||(t.det&&t.det.spFix))return;const L=R.T.get(+t.gameId);if(!L||!L.length)return;const T=ofPickOf(L,'ofPick').P.team;if(!T.sponsorNums)return;
+    const bad=[0,1,2].filter(i=>(T.sponsorFiles||[])[i]&&T.sponsorNums[i]===SP_NONE);/* what the game was seen not to show; a file with numbers and one mark is not judged */if(bad.length)out.push({t,boards:bad.map(i=>({i,name:T.sponsorFiles[i],num:T.sponsorNums[i]===SP_NONE})),marks:T.sponsorMarks!==3})});
+  return out.sort((a,b)=>String(a.t.name).localeCompare(String(b.t.name)))}
+function spBrokenHTML(L){if(!L.length)return S.ui.ofRdLoading?'<p class="why">Reading the option files…</p>':'<p class="why">Every sponsor board a team file names has what the game needs to show it.</p>';
+  return `<p class="why">These teams' files name sponsor boards, but leave out the number the game needs, so the game shows its own boards instead (game test 50). The repair writes what is missing over the team's own file in the next export and changes nothing else. It reaches the game when you export and import.</p>
+   <div class="hc-rows">${L.map(x=>hcRow('warn',esc(x.t.name),`<span class="small">${x.boards.map(b=>'Board '+(b.i+1)+': '+esc(b.name)+' (no number)').join(' · ')}</span>`,`<button class="sm" data-act="spFix" data-id="${esc(x.t.id)}">Repair</button>`)).join('')}</div>`}
+async function spFixDo(L){if(!L.length)return;histLabel('Sponsor boards repaired: '+(L.length===1?L[0].t.name:L.length+' teams'),'Health check',()=>L.forEach(x=>{const t=S.teams[x.t.id];if(!t)return;t.det=Object.assign({},t.det,{spFix:true});saveTeam(t)}));
+  toast((L.length===1?'The sponsor boards of '+L[0].t.name+' are':'The sponsor boards of '+L.length+' teams are')+' repaired in the studio. Export and import the option file to see them in the game.','ok');rerender()}
+ACT.spFix=el=>spFixDo(spBroken().filter(x=>x.t.id===el.dataset.id));
+ACT.spFixAll=()=>spFixDo(spBroken());
 function spNumFor(name){const k=String(name||'').toLowerCase();if(!k)return SP_NONE;const R=typeof OF_RD!=='undefined'&&OF_RD.r;
   if(_SPN.r!==R||!_SPN.m){const m=new Map();let max=-1;if(R)R.T.forEach(L=>L.forEach(x=>{const T=x.P&&x.P.team;if(!T||!T.sponsorNums)return;T.sponsorNums.forEach((v,i)=>{if(v===SP_NONE)return;if(v>max&&v<0x10000)max=v;const n=String((T.sponsorFiles||[])[i]||'').toLowerCase();if(n&&!m.has(n))m.set(n,v)})}));_SPN={r:R,m,max}}
   if(_SPN.m.has(k))return _SPN.m.get(k);const K=S.settings.spNums||(S.settings.spNums={});if(K[k]!=null)return K[k];
   const v=Math.max(_SPN.max,106,...Object.values(K))+1;K[k]=v;saveSettings();return v}
-{const _p=TED.parse;TED.parse=raw=>{const r=_p(raw);try{const d=TED.decrypt(raw);r.team.sponsorFiles=[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3].map(o=>TED.readStr(d,o,TED.IMGLEN));r.team.sponsorNums=SP_NUM.map(o=>TED.readNum(d,o,4));r.team.stadiumFile=TED.readStr(d,OF_IMG.stadium,TED.IMGLEN)}catch(e){}return r}}
+{const _p=TED.parse;TED.parse=raw=>{const r=_p(raw);try{const d=TED.decrypt(raw);r.team.sponsorFiles=[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3].map(o=>TED.readStr(d,o,TED.IMGLEN));r.team.sponsorNums=SP_NUM.map(o=>TED.readNum(d,o,4));r.team.sponsorMarks=(d[113]>>5)&3;r.team.stadiumFile=TED.readStr(d,OF_IMG.stadium,TED.IMGLEN)}catch(e){}return r}}
 {const _b=TED.build;TED.build=async(team,tpl,opts={})=>{const o=await _b(team,tpl,opts);if(opts.stadiumFile===undefined&&!opts.sponsorFiles)return o;
   const raw=o.bytes;const d=TED.decrypt(raw);if(opts.stadiumFile!==undefined)TED.writeStr(d,OF_IMG.stadium,TED.IMGLEN,opts.stadiumFile||'');
   const SPO=[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3];

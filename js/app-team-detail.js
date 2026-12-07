@@ -61,7 +61,7 @@ function detText(d){if(!d||typeof d!=='object')return'';const out=[],c=a=>a.join
   if(d.c1)out.push('team colour 1 '+((d.strips||{})[0]?'and 1st strip ':'')+c(d.c1));if(d.c2)out.push('team colour 2 '+c(d.c2));
   Object.entries(d.strips||{}).forEach(([id,a])=>{if((+id===0&&d.c1)||(+id===2&&d.c2))return;out.push(TED.stripName(+id)+' base colour '+c(a))});
   if(d.xi)out.push('starting eleven ('+d.xi.filter(Boolean).length+' chosen)');const r=Object.keys(d.roles||{});if(r.length)out.push(r.map(k=>TED.DET.ROLE_LBL[k]||k).join(', ').toLowerCase());
-  if(d.back)out.push('sponsor backdrop '+c(d.back));if(d.rivals)out.push('rival teams');if(d.banners)out.push('banners');return out.join(' · ')}
+  if(d.back)out.push('sponsor backdrop '+c(d.back));if(d.spFix)out.push('sponsor boards repaired');if(d.rivals)out.push('rival teams');if(d.banners)out.push('banners');return out.join(' · ')}
 
 /* ---- the popup ---- */
 const TD={id:null,F:null};

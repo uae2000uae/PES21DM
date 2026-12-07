@@ -98,6 +98,8 @@ const detClean=c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(63
 const banClean=s=>String(s||'').normalize('NFD').replace(/[^\x20-\x7e]/g,'').toUpperCase().trim().slice(0,15);
 // the team part of a team's Detailed Settings (team.det), written over the starting file; only what det holds is touched
 TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;{const b=detClean(det.back);if(b)TED.setRgb(d,D.BACK,b)}
+  // Health check's repair of sponsor boards the game does not show: the missing numbers and the two marks (app-images.js)
+  if(det.spFix){let any=false;[569,602,635].forEach((o,i)=>{const n=TED.readStr(d,o,33);if(!n)return;any=true;if(TED.readNum(d,SP_NUM[i],4)===SP_NONE)TED.writeNum(d,SP_NUM[i],4,spNumFor(n))});if(any)d[113]|=0x60}
   // a team the game keeps the strips of: colours stay the game's; its rivals and banners are written (GAME_TESTS 47, T13, 7 December 2026)
   if(own){const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
     for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c)}}
