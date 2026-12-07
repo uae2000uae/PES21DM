@@ -39,8 +39,8 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
 | 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Open: T1 and T2 are built (`game-tests-2026-12-03-alahli-3`), not tested yet |
-| 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered for colours, rivals, banners, goalkeeper, captain and penalty taker (7 December 2026: all as set, fixed teams too). The pictures of T10 to T12 did not show: question 48 |
-| 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Partly answered (7 December 2026): no, the pictures were gone on a team whose file changed colours only. Open: do they come back with the files beside them (steps 2 and 3) |
+| 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
+| 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
 
 ---
 
@@ -987,6 +987,15 @@ wrapper (app-boot.js), the Kits tab.
 | 1: the detPatch teams lost their pictures too | A team file must always go out with the image files it names, in every export, Changes only included. |
 | 1: only SOUTH AFRICA and BINACIONAL lost them | The `TED.build` wrapper path breaks picture links: compare its files byte by byte with a game export. |
 | 3: the pictures show with their files beside them | The marks and the new strip are right, and need the images in the import. |
+
+**Result, steps 2 and 3, 7 December 2026** (read from the results page): the restore set with pictures "Accepted";
+HAMBURGER SV's crest and kits back "Yes", SOUTH AFRICA's kits back "Yes". P10 (PRESTON NORTH END, manager photo, with its
+pictures): "Accepted", manager's photo "Yes", crest and kits "Yes". P11 (SOUTH AFRICA, OLIMPIA's crest): "Accepted", crest
+"No", kits "Yes". P12 (DEPORTIVO BINACIONAL, new 3rd strip): "Accepted", Outfield 3rd listed "Yes", its picture "Yes", its
+other strips "Yes". So: pictures come back when their files are beside the team file; the manager-photo mark and number
+(byte 676 bit 2, bytes 674-675) and a new strip record with its ID and list line are right for a club; a national team's
+crest did not change, as in test 85 of 1 December. The crest mark on a club (byte 103 bit 7) is not tested: P11 was the
+only crest test and its team was a national one.
 
 **Result:** Step 1, 7 December 2026: asked whether the crest and kits still show on HAMBURGER SV and SOUTH AFRICA, the
 user: "No, pictures gone". HAMBURGER SV's test file was its own with five colour bytes changed (`TED.detPatch`), and its

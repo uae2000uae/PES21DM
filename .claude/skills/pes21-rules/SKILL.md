@@ -207,8 +207,8 @@ Any new command that gives player IDs or frees them goes through the same check 
   manager photo, stadium and board pictures beside its file even when the game already has them; a team that is not
   written again sends none. *Why:* game test 48, 7 December 2026: HAMBURGER SV's own file with five colour bytes changed,
   imported with no image file in the folder, left the team without crest and kits (the user: "No, pictures gone"). A test
-  or restore set of team files carries their image files too. Whether the pictures come back when the files are beside
-  the team file is still to be seen in the game (`docs/GAME_TESTS.md` 48, steps 2 and 3). *Where:* `ofPlan` (`imgOut`,
+  or restore set of team files carries their image files too. With the files beside the team file the pictures came
+  back (HAMBURGER SV, SOUTH AFRICA; the same day, steps 2 and 3). *Where:* `ofPlan` (`imgOut`,
   `hold`).
 - **A code is part of what was installed.** *Changes only* writes a team or competition again when its code changed since the
   last confirmed install, not only when its data did: a new club or league confirmed once with a code the game refused, then
@@ -1459,7 +1459,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     rival teams, banners, the goalkeeper of the starting eleven, captain and penalty taker, and all together in one file.
     Not tested: the other kick takers, and outfield places of the eleven. Pictures named in a file imported without its
     image files did not show (T10 to T12), and the teams lost the ones they had: see "A team file never goes out
-    without the pictures it names"; the marks and the new strip's picture wait for `docs/GAME_TESTS.md` 48.
+    without the pictures it names". With their pictures in the import (`docs/GAME_TESTS.md` 48, the same day): a club
+    with no manager photo showed the one its file named (the mark, byte 676 bit 2, and number, bytes 674-675), and a club
+    with no 3rd strip showed an Outfield 3rd with the named picture (strip record, ID and list line). A national team
+    did not take a crest from its file (as in test 85); the crest mark on a club is not tested.
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.
