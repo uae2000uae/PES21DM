@@ -52,6 +52,18 @@ named in `LEDGER_ELSEWHERE`. Moved in on 7 December 2026 with no answer changed 
 codes compared before and after): the user's table by kind of 2 December, the league results (Colombian league, Thai
 League), the single teams (Arsenal, Manchester United, FC Barcelona, Inter, AC Milan) and the crest sign.
 
+**The tag and the lock ask the same question** (`ledgerTeam`, through `gameRule`): the team's own row, then its league's,
+then the row for a team the game keeps the name of, then its kind's, then the row for every team. Before, the tag read the
+crest sign and the lock read the table by kind, and they disagreed for 50 teams. Changed by this on 7 December 2026, and
+by nothing else (the same comparison): the 28 AFC Champions League teams are name-locked (the user, asked whether a
+file can change their names: "No, game keeps them"; the table of 3 December had a tick); the 20 Colombian league teams'
+names are no longer locked (22 November: one took a new name); Inter and AC Milan's name and crest are no longer locked.
+Rows added the same day from the game tests: a team the game keeps the name of keeps its short name and manager name and
+takes a stadium name, rival teams, banners and a team sheet; Arsenal, Manchester United and FC Barcelona keep their home
+ground; every other team takes colours, rivals, banners, a team sheet, sponsor boards and kit pictures. The team page
+locks *Short name* and *Stadium* from these rows (`infoTab`). The *What can change* page lists every such row with its
+reason under the table (`ledgerNotesHTML`).
+
 ### In the game, or not: one rule
 
 **A team or competition is in the game when it holds a confirmed game ID, and not in the game when it holds none. There

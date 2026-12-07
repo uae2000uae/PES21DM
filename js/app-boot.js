@@ -599,16 +599,17 @@ function crTeamNames(L){if(!S.settings.ofPkg||!PES21_TEAMS||!pcReady())return ['
    (tests 17 to 57), never the competition the studio files it under. ----- */
 const GR_KEYS=LG_KEYS;
 const GR_HEAD=['Logo','Name','Which teams','Number of teams','Team names','Team emblems','Players','Number of players'];
-function gameRule(o,what){const i=GR_KEYS.indexOf(what);if(!o||i<0)return{k:'w',why:''};let kind,where,m;
+function gameRule(o,what){const i=GR_KEYS.indexOf(what),isT=!!o&&Array.isArray(o.players);if(!o||(i<0&&!(isT&&LG_WHAT[what])))return{k:'w',why:''};let kind,where,m;
   const ready=!!(S.settings.ofPkg&&PES21_TEAMS&&pcReady());
   if(Array.isArray(o.players)){const code=!o.noCode&&!o.sameAs&&+o.gameId;if(!code)return{k:'w',why:''};const g=slotLeagueOf(code);
     if(gameNoLeague(o)){kind='classic';where='Classic Teams'}else if(!g)return{k:'w',why:''};
     else if(isNatKey(g)){kind='wc';where='national teams'}else if(OTHER_POOL_KEYS.has(g)){kind='pool';where=csLeagueName(g)}
     else{const c=compsArr().find(c=>c.gameLeague===g&&!c.noCode);kind=c?crKind(c):'own';where=c?c.name:csLeagueName(g)}
-    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(what==='temblems'&&(ledgerTeamRow(code,'temblems')||{}).a==='n')m=ready?'n':'w';/* a team's own row in the ledger */else if(m==='te')m='w';// the page shows emblems per competition; no team's crest is locked or left out of an export by it yet: 4 teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC TORREENSE on 2026-12-01), the user decides
-    if(m==='tn'||m==='tt')m=!ready?'w':nameFixed(code)===2?'n':'y'}
+    // the ledger answers (js/app-ledger.js): the team's own row, its league's, the fixed-team row, its kind's. The tag and the
+    // lock ask the same thing since 7 December 2026, so they can no longer disagree
+    m=ledgerTeam(code,g,kind,what,ready&&nameFixed(code)===2).a}
   else{kind=crKind(o);where=o.name;const CT=compMembers(o).filter(t=>!t.sameAs);m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='tn'||m==='te')m=crTeamNames(CT)[0];else if(m==='tt')m=crWhichTeams(CT)[0]}
-  return{k:m,why:m==='n'?`The game keeps its own here: ${GR_HEAD[i]} can't change for ${where} (Game codes, What can change).`:''}}
+  return{k:m,why:m==='n'?`The game keeps its own here: ${GR_HEAD[i]||LG_WHAT[what]} can't change for ${isT&&ledgerTeamRow(+o.gameId,what)?o.name:where} (Game codes, What can change).`:''}}
 // what the relay forbids for a team the game has at its code (a club of the project on a fixed code is not that team: free)
 const teamRuleLock=(t,what)=>{if(!t||!gameOwnTeam(t))return'';const r=gameRule(t,what);return r.k==='n'?r.why:''};
 // The export follows the relay too (the user, 2026-11-25): ruleView gives the team or competition as the game will have it.
@@ -671,6 +672,18 @@ function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const 
   const kept=ruleKept().n,keptBar=kept?`<div class="row" style="gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap"><span>${kept} team${kept===1?"":"s"} or competition${kept===1?"":"s"} in the project hold a name or crest the game keeps for itself.</span><button class="sm primary" data-act="ruleGiveBack" title="Lists them and asks first. A snapshot is taken, and the change history can undo it.">Leave these to the game…</button></div>`:"";
   return keptBar+`<p class="small muted" style="margin:8px 0 2px">What a competition file and team files can change in PES 2021, for every competition of the project. The marks are your own table of 2 December 2026, one answer per kind of competition. The hourglass marks what is still waiting for a test.</p>${legend}
    ${body?`<div class="tw"><table class="codes"><thead><tr><th style="width:26%">Competition</th>${heads.map(h=>`<th style="text-align:center">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="muted small">No competition matches.</p>'}`}
+/* The rest of the ledger, under the What can change table (the user, 7 December 2026: the ledger "is also the driver for
+   'what can change' page"): the rows for single leagues and single teams, for a team the game keeps the name of, for every
+   team, and the game rules that are not marks. Each with its reason, straight from js/app-ledger.js. */
+function ledgerNotesHTML(){const mark=k=>{const [g,col,tt]=CR_ICON[k]||CR_ICON.w;return `<span style="color:${col};font-size:15px" title="${esc(tt)}" role="img" aria-label="${esc(tt)}">${g}</span> <span class="small">${esc(tt)}</span>`};
+  const who=w=>w.team?esc(pesTeamName(w.team)||'Team')+' <span class="small muted">(code '+w.team+')</span>':w.league?esc(csLeagueName(w.league)):w.fixed?'A team the game keeps the name of (Fixed by PES)':w.sign==='ownCrest'?'A league where most team files keep the game\'s own crest':w.sign==='gameStrips'?'A team whose file leaves its strips to the game':'Every other team';
+  const tbl=(title,why,rows)=>rows.length?`<h3 style="margin:18px 0 4px">${esc(title)}</h3><p class="small muted" style="margin:0 0 6px">${why}</p><div class="tw"><table class="codes"><thead><tr><th style="width:30%">Who</th><th style="width:22%">What</th><th style="width:16%">Answer</th><th>Why</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${who(r.who)}</td><td>${esc(LG_WHAT[r.what]||r.what)}</td><td>${mark(r.a)}</td><td class="small">${esc(r.why)}</td></tr>`).join('')}</tbody></table></div>`:'';
+  const one=LEDGER.filter(r=>r.who.team||r.who.league).sort((x,y)=>(x.who.league?0:1)-(y.who.league?0:1)||(x.who.team||0)-(y.who.team||0));
+  return tbl('Single leagues and teams','These come before everything else: a team\'s own answer first, then its league\'s.',one)
+    +tbl('Teams the game keeps the name of','What else such a team can and cannot change. A league is one of these when most of its team files keep the game\'s own crest, unless a row above says otherwise.',LEDGER.filter(r=>r.who.fixed||r.who.sign))
+    +tbl('Every other team','What a team file can set when no row above applies.',LEDGER.filter(r=>r.who.any))
+    +`<h3 style="margin:18px 0 4px">Other game rules the studio follows</h3><div class="tw"><table class="codes"><thead><tr><th>Rule</th><th style="width:34%">Why</th></tr></thead><tbody>${LEDGER_ELSEWHERE.map(r=>`<tr><td>${esc(r[0])}</td><td class="small">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`}
+{const _c=codeRulesHTML;codeRulesHTML=q=>_c(q)+(q?'':ledgerNotesHTML())}
 VIEWS.codes=()=>{const tab=['rules','comp','team','pl','img','free'].includes(S.ui.codeTab)?S.ui.codeTab:'rules',q=norm((S.ui.codeF||{}).q||'');
   if(!PES21_TEAMS){pes21Teams().then(()=>{if(location.hash==='#codes')rerender()})}
   if(tab==='rules')return `<h1>Game codes</h1><p class="sub">What the game lets a file change about each competition, its teams and players. The other tabs give competitions, teams, players and images their codes.</p>${codeTabsHTML(tab)}${codeRulesHTML('')}`;

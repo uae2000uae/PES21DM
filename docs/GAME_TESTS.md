@@ -129,6 +129,13 @@ editable league".
 
 ---
 
+## The user, 7 December 2026: AFC Champions League team names
+
+Asked "Can AFC Champions League teams' names be changed by a file?" (the table of 3 December had a tick, the option
+file's team files keep the game's own crest), the user: "No, game keeps them". In the ledger (`js/app-ledger.js`).
+
+---
+
 ## Seen in the game by the user, 7 December 2026: which teams of the big leagues are locked
 
 The user: "in Premier League, only Arsenal, Manchester United cannot edit the team name and emblem and home ground, while

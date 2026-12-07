@@ -43,9 +43,9 @@ const lgRow=(who,what,a,why)=>{LEDGER.push({who,what,a,why})};
    ['own',['n','n','n','n','n','n','y','y']],
    ['pool',['n','n','y','y','y','y','y','y']],
    ['wc',['y','y','n','n','n','n','y','y']],
-   ['afc',['n','n','y','n','y','y','y','y']],
+   ['afc',['n','n','y','n','n','y','y','y']],
    ['classic',['n','n','n','n','y','y','y','y']],
-   ['cup',['y','y','na','na','na','na','na','na']]].forEach(([k,m])=>LG_KEYS.forEach((w,i)=>lgRow({kind:k},w,m[i],k==='afc'?'The user, 3 December 2026':WHY)))}
+   ['cup',['y','y','na','na','na','na','na','na']]].forEach(([k,m])=>LG_KEYS.forEach((w,i)=>lgRow({kind:k},w,m[i],k==='afc'?(w==='tnames'?'The user, 7 December 2026: asked whether a file can change their names, "No, game keeps them" (the table of 3 December had a tick)':'The user, 3 December 2026'):WHY)))}
 
 /* ---- by a sign in the option file's own team files: a file that keeps the game's own crest (crest number 0xFFFF, no crest
    name) is a licensed team's. A league is fixed when at least half of its codes that have a file carry the sign; then every
@@ -63,13 +63,44 @@ lgRow({league:'thai-league'},'tnames','n','Test 61: Buriram United kept its name
    for FC Barchalona only ... in Serie A TIM, Inter Milan and AC Milan are fully editable") ---- */
 {const WHY='The user, 7 December 2026';
   [100,101,108].forEach(c=>{lgRow({team:c},'tnames','n',WHY);lgRow({team:c},'temblems','n',WHY)});
-  [119,121].forEach(c=>lgRow({team:c},'tnames','y',WHY))}
+  [100,101,108].forEach(c=>lgRow({team:c},'tstadium','n',WHY));
+  [119,121].forEach(c=>{lgRow({team:c},'tnames','y',WHY);lgRow({team:c},'temblems','y',WHY)})}
+
+/* ---- by a team the game keeps the name of (a "fixed" team: its Team names answer is ✕), whatever its league ---- */
+lgRow({fixed:true},'tshort','n','Game test 17, 7 December 2026: SARMIENTO kept its short name');
+lgRow({fixed:true},'tmanager','n','Game test 17, 7 December 2026: ARGENTINOS JUNIORS kept its manager\'s name');
+lgRow({fixed:true},'tstadium','y','Game test 17, 7 December 2026: UNIÓN took the stadium name of its file');
+lgRow({fixed:true},'trivals','y','Game test 47, 7 December 2026: CENTRAL CÓRDOBA SDE took three rival teams');
+lgRow({fixed:true},'tbanners','y','Game test 47, 7 December 2026: CENTRAL CÓRDOBA SDE took its banners');
+lgRow({fixed:true},'tsheet','y','Game test 47, 7 December 2026: PATRONATO took a goalkeeper and a captain');
+
+/* ---- by a sign: a team file that leaves its main strips to the game (byte 14816 = 1) ---- */
+lgRow({sign:'gameStrips'},'tcolours','n','The user, 7 December 2026: "they cannot change in the game. the locked teams (fixed by PES) have some things that can change not the colors or the names"');
+
+/* ---- for every team with its own strips and no row above ---- */
+lgRow({any:true},'tcolours','y','Game test 47, 7 December 2026: team and strip colours as set on nine teams of five leagues');
+lgRow({any:true},'trivals','y','Game test 47, 7 December 2026');
+lgRow({any:true},'tbanners','y','Game test 47, 7 December 2026');
+lgRow({any:true},'tsheet','y','Game tests 47 and 51, 7 December 2026: goalkeeper, outfield places, captain, penalty, free kick and corner takers');
+lgRow({any:true},'tboards','y','Game test 50, 7 December 2026: boards with a number and two marks, and the backdrop colour');
+lgRow({any:true},'tkits','y','Game tests 48 and 49, 7 December 2026: a new 3rd strip and kit pictures, when the pictures are in the import');
+lgRow({any:true},'tshort','y','Not tested on a team that is not fixed; offered as before');
+lgRow({any:true},'tstadium','y','Offered as before; a fixed team took one in game test 17');
 
 // ---- reading the ledger ----
 const ledgerKind=(kind,what)=>{const r=LEDGER.find(x=>x.who.kind===kind&&x.what===what);return r?r.a:'w'};
 const ledgerLeagueRow=(key,what)=>LEDGER.find(x=>x.who.league===key&&x.what===what)||null;
 const ledgerTeamRow=(code,what)=>LEDGER.find(x=>x.who.team===+code&&x.what===what)||null;
 const ledgerTeamRows=what=>LEDGER.filter(x=>x.who.team&&x.what===what);
+const ledgerFixedRow=what=>LEDGER.find(x=>x.who.fixed&&x.what===what)||null;
+const ledgerAnyRow=what=>LEDGER.find(x=>x.who.any&&x.what===what)||null;
+/* THE ONE QUESTION for a team: can this change, and which row says so. code: its team code; key: its league in the game;
+   kind: its kind of competition; fixed: whether the game keeps its name (nameFixed, which reads the ledger's team, league
+   and sign rows for Team names). The most specific row wins: the team's, its league's, the fixed-team row, its kind's,
+   then the row for every team. */
+function ledgerTeam(code,key,kind,what,fixed){if(what==='tnames'&&fixed)return{a:'n',row:ledgerTeamRow(code,what)||ledgerLeagueRow(key,what)||LEDGER.find(x=>x.who.sign==='ownCrest')};
+  const row=ledgerTeamRow(code,what)||ledgerLeagueRow(key,what)||(fixed?ledgerFixedRow(what):null)||LEDGER.find(x=>x.who.kind===kind&&x.what===what)||ledgerAnyRow(what)||null;
+  return{a:row?row.a:'w',row}}
 
 /* ---- game rules that are not "can X change for Y": each keeps its own code; listed here so the ledger names them all ---- */
 const LEDGER_ELSEWHERE=[
