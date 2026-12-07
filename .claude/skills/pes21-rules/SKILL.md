@@ -1484,7 +1484,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     strip ID in the team's own file (28 of the option file's files hold their 3rd or 4th strip in the first or second
     place). The fifth kit place is an outfield strip in every file that uses it: it is no longer called "GK 2nd", a second
     goalkeeper picture is not put there, and a kit added there gets a strip record as the fourth place does. Kits are
-    still kept by place (`kit.slot`); only the name shown changed. *Where:* `kitLabel` (app-team-detail.js),
+    still kept by place (`kit.slot`); only the name shown changed. The game has at most four outfield strips; how many
+    goalkeeper strips it allows is not known (the user, 7 December 2026: "4 outfield max, not sure about GKs"), and no
+    option-file file has a second one. *Where:* `kitLabel` (app-team-detail.js),
     `kitPlaceLabel`, `KIT_PLACE_ID` (app-team-files.js), `kitsTab`, the `TED.build` wrapper (app-boot.js), `orKitSlot`.
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
