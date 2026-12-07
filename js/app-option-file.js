@@ -251,9 +251,11 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     // an untouched club of the option file goes out as its own file, byte for byte: no kit is drawn for it, and a squad the
     // option file has broken or players on IDs only it has are left as the game already has them (the user, 2026-12-03)
     const keepFile=ofUntouched(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
+    // untouched but for its Detailed Settings: its own file with only those written over it (TED.detPatch), never a rebuild
+    const detOnly=!keepFile&&!!teamDetKey(t)&&ofUntouched(Object.assign({},t,{det:undefined}))&&!codeMoved(t)&&!!S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
     for(const k of t.kits||[]){const i=OF_KIT_SLOT.indexOf(k.slot);if(i<0)continue;
       if(k.img){names.kits[i]=nameFor('kit',i,()=>ofImgCode(k.img,'kit'));await imgOut(k.img,idir('kit'),names.kits[i],'kit',{owner:t.name,team:t.id})}
-      else if(!own('kit',i)&&!keepFile){names.kits[i]=nameFor('kit',i,()=>ofNewCode('K','drawn:'+t.id+':'+k.slot));names.drawn=(names.drawn||[]).concat(i)}}
+      else if(!own('kit',i)&&!keepFile&&!detOnly){names.kits[i]=nameFor('kit',i,()=>ofNewCode('K','drawn:'+t.id+':'+k.slot));names.drawn=(names.drawn||[]).concat(i)}}
     // the team file: written when its state differs from what the game has for this code
     // a broken file is marked apart, so it goes out once (Changes only too) and not again once that install is confirmed
     // a file listing a player on an ID the game refuses (notGamePid, test 36) is written again too, never copied
@@ -265,10 +267,11 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const file=code+'.ted';// by its code only (5b)
     const same=keepFile
       ||!!(t.ruleKeepSquad&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+S.teds[t.id].tedTeamId===code);// Players ✕: the option file's own file, as it is
-    if(ng&&!keepFile)notes.push(t.name+': '+ng+' player'+(ng===1?' was':'s were')+' on an ID only an imported option file has (8 digits), which the game refuses (game test 36): the file is written again, each of them under the game\'s own entry for him (his record in the option file, or a free ID he was given), and left out if there is none (Health check → Allocate free IDs)');
-    if(BAD.has(code)&&!keepFile)notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
+    if(ng&&!keepFile&&!detOnly)notes.push(t.name+': '+ng+' player'+(ng===1?' was':'s were')+' on an ID only an imported option file has (8 digits), which the game refuses (game test 36): the file is written again, each of them under the game\'s own entry for him (his record in the option file, or a free ID he was given), and left out if there is none (Health check → Allocate free IDs)');
+    if(BAD.has(code)&&!keepFile&&!detOnly)notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
     if(same){put(dir+file,{ref:S.teds[t.id].ref,size:14820,why:'team file',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     if(dry){put(dir+file,{data:EMPTY,size:14820,why:(t.players||[]).length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
+    if(detOnly){const o=await TED.detPatch(await tedTemplateBytes(S.teds[t.id]),t);put(dir+file,{data:new Blob([o.bytes]),size:o.bytes.length,why:'team file (its own, with your Detailed Settings)',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
     const b64=await src.load();const m=(t.players||[]).length?await teamPlayersFor(t,src,b64):{players:[],baseRec:null};
     const o=await TED.build(Object.assign({},t,{players:m.players}),{b64,teamId:src.teamId,scheme:src.scheme},{emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,
       stadiumFile:nat?undefined:(names.stadium===undefined?(t.of?undefined:''):names.stadium),sponsorFiles:[names.sp1,names.sp2,names.sp3].map(x=>x===undefined?(t.of?undefined:''):x),clearImgs:[...Object.keys((t.of&&t.of.cleared)||{}),...(t.of?[]:[...(names.manager?[]:['manager']),...(names.emblem?[]:['emblemName'])])],

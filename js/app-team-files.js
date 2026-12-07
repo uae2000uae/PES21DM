@@ -87,11 +87,22 @@ const detClean=c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(63
 const banClean=s=>String(s||'').normalize('NFD').replace(/[^\x20-\x7e]/g,'').toUpperCase().trim().slice(0,15);
 // the team part of a team's Detailed Settings (team.det), written over the starting file; only what det holds is touched
 TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;
-  if(own){const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
+  if(!own)return;// a team the game keeps the strips of: colours stay the game's; rivals and banners wait for a game test (GAME_TESTS 47)
+  {const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
     for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c)}}
   if(Array.isArray(det.rivals)){const me=TED.readNum(d,TED.TEAM,4),L=[...new Set(det.rivals.map(v=>+v||0).filter(v=>v>0&&v<D.NONE&&v!==me))].slice(0,3);for(let i=0;i<3;i++)TED.writeNum(d,D.RIV+4*i,4,L[i]||D.NONE)}
   if(Array.isArray(det.banners)){const L=det.banners.map(banClean).filter(Boolean).slice(0,4);const B=TED.BANNER;
     for(let i=0;i<B.n;i++)TED.writeStr(d,B.at+i*B.len,B.len,L[i]||'');for(let i=0;i<4;i++)d[D.BANIDX+i]=L.length>1&&i<L.length?i:0}};
+/* A team that is the option file's own, untouched but for its Detailed Settings, is not built again: its own file's bytes are
+   taken and only the settings are written over them (7 December 2026). Building it again would close up its squad places,
+   write its players again and judge its squad anew, and the game has refused rebuilt files whose copies it took (AL AHLI
+   SAUDI, docs/GAME_TESTS.md 46). A chosen starter takes his turn by swapping with whoever has it; a chosen role is set to
+   its player's place. Nothing else of the team sheet moves. */
+TED.detPatch=async(b64,team)=>{const raw=TED.unb64(b64),d=TED.decrypt(raw),det=team.det||{},D=TED.DET,A=TED.ASSIGN;TED.detWrite(d,det);
+  const placeOf=id=>{const p=id&&(team.players||[]).find(x=>x.id===id),pid=p&&p.ted&&+p.ted.pid;if(!pid)return -1;for(let i=0;i<40;i++)if(TED.readNum(d,A+4+i*4,4)===pid)return i;return -1};
+  (det.xi||[]).slice(0,11).forEach((id,k)=>{const i=placeOf(id),j=i<0?-1:d.subarray(D.SHEET,D.SHEET+40).indexOf(i);if(j<0||j===k||d[D.SHEET+k]>=40)return;d[D.SHEET+j]=d[D.SHEET+k];d[D.SHEET+k]=i});
+  D.ROLE.forEach((name,r)=>{const i=placeOf((det.roles||{})[name]);if(i>=0)d[D.ROLES+r]=i});
+  return{bytes:await TED.encrypt(d,raw),warn:[]}};
 const teamDetKey=t=>t&&t.det&&Object.keys(t.det).length?JSON.stringify(t.det):'';
 // A player's appearance: the 72 bytes at 240 of his record, the game's appearance entry. EXPERIMENTAL, read only.
 // Layout from the reverse-engineering notes of GodotFootball (github.com/zocram4cc/GodotFootball, docs/re: pes-kit-assembly,

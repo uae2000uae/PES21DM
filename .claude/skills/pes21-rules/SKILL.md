@@ -1433,14 +1433,22 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **A team the game keeps the strips of keeps its colours** (the user, 7 December 2026: "they cannot change in the
     game. the locked teams (fixed by PES) have some things that can change not the colors or the names"). Its file has
     byte 14816 = 1 and no 1st, 2nd or goalkeeper strip record (412 of 650 files; the 238 others have 0 and all three).
-    Colours are not offered or written there. What else of such a team changes is `docs/GAME_TESTS.md` 47.
+    Colours are not offered or written there. Its rival teams and banners are shown only, and not written, until a game
+    test says the game takes them (`docs/GAME_TESTS.md` 47); its starting eleven, captain and kick takers are squad data
+    and are offered.
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.
   - **A team with any Detailed Setting is written again by the next export** (it is part of `ofHash`), First install and
     Changes only alike; a team without one is not touched by this.
+  - **A team untouched but for its Detailed Settings is never built again.** Its own option-file bytes are taken and
+    only the settings written over them (`TED.detPatch`): a chosen starter swaps turns with whoever had his, a chosen
+    role points to its player's place, and nothing else moves. Checked on 1.FC KOLN on 7 December 2026: a colour, a
+    rival, a banner, the goalkeeper and the captain changed 21 bytes and no other. *Why:* building again closes up squad
+    places and writes every player again, and the game has refused rebuilt files whose copies it took (AL AHLI SAUDI,
+    `docs/GAME_TESTS.md` 46).
   - *Where:* `TED.DET`, `TED.detail`, `TED.detWrite`, `teamDetKey` (app-team-files.js); `TED.build` (app-game-files.js);
-    `ofHash` (app-option-file.js); app-team-detail.js (`tdFile`, `tdSetCol`, `tdFromColours`, `ACT.teamDetailOpen`).
+    `TED.detPatch`; `ofHash`, `ofPlan` (`detOnly`) (app-option-file.js); app-team-detail.js (`tdFile`, `tdSetCol`, `tdFromColours`, `ACT.teamDetailOpen`).
 - **The team sheet follows the squad** (7 December 2026). The squad order table's first 11 turns are the starting eleven
   in the order of the formation's positions, and turn 0 is the goalkeeper. Captain and kick takers are squad places (ten
   bytes at 1564). When a squad changes, `TED.build` keeps a goalkeeper in turn 0 (the first goalkeeper of the list, when
@@ -1455,7 +1463,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   outfield 1st, 1 outfield 2nd, 128 goalkeeper's 1st, 2 outfield 3rd, 3 outfield 4th): the ID says which strip it is,
   not the record's place, and the team's list of strips (ten numbers at 128) names each. The studio writes the marks with
   the names, gives a kit picture put into an unset record the settings of a working strip of the same kind, its ID and
-  its line in the list, and changes all ten list entries when a file's team code changes. *Not done yet:* the Kits tab
+  its line in the list (not for the fifth record, see below), and changes all ten list entries when a file's team code changes. *Not done yet:* the Kits tab
   still names kits by the record's place (the fifth, "GK 2nd", is an outfield strip in every option-file file; in 28
   files the first or second record is the 3rd or 4th strip). *Where:* the `TED.build` wrapper "PES default images"
   (app-boot.js), `tedSetTeamId`.

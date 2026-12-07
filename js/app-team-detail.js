@@ -19,7 +19,10 @@
      option files have them apart) are left as they are until you set the colour.
    - A team whose file leaves its main strips to the game (byte 14816 = 1, TED.detail().own false) is not offered colours:
      the game keeps them (the user, 7 December 2026: "they cannot change in the game. the locked teams (fixed by PES) have
-     some things that can change not the colors or the names"). What else of such a team changes is docs/GAME_TESTS.md 47.
+     some things that can change not the colors or the names"). Its rival teams and banners are shown only until a game
+     test says the game takes them (docs/GAME_TESTS.md 47); its starting eleven is squad data and is offered.
+   - A team that is otherwise untouched is not built again for a setting: its own file's bytes get only the settings
+     (TED.detPatch, ofPlan).
    - Colours a source gave the team as web colours (Live update, Claude, TheSportsDB, an import: team.colors) are turned into
      game colours here, once per value (team.detHex), through the same linked controls.
    team.det: {c1:[r,g,b], c2:[r,g,b], strips:{<strip ID>:[r,g,b]}, rivals:[code,code,code], banners:[4 texts],
@@ -39,6 +42,7 @@ function tdVal(t,F,key){const d=t.det||{};if(key==='c1'||key==='c2')return d[key
 function tdTidy(t){const d=t.det;if(!d)return;if(d.strips&&!Object.keys(d.strips).length)delete d.strips;if(d.xi&&!d.xi.some(Boolean))delete d.xi;
   if(d.roles&&!Object.keys(d.roles).length)delete d.roles;if(!Object.keys(d).length)delete t.det}
 // set one colour; a team colour and its strip go together
+// rivals and banners of a team the game fixes are not kept either (TED.detWrite writes none there)
 function tdSetCol(t,F,key,c){c=detClean(c);if(!c||!F.own)return false;const d=t.det=t.det||{};d.strips=d.strips||{};
   const strip=(id,v)=>{const s=tdStrip(F,id);if(!s)return;if(tdSame(s.base,v))delete d.strips[id];else d.strips[id]=v};
   if(key==='c1'||key==='c2'){const id=tdLinked(key);if(tdSame(F[key],c))delete d[key];else d[key]=c;strip(id,c);
@@ -68,7 +72,7 @@ function tdSheetUse(t,F,key){const id=key==='c1'?0:key==='c2'?2:+key.slice(6),s=
   if(!a||tdSame(a,tdVal(t,F,key)))return'';return `<div class="small" style="margin-top:6px"><button class="sm" data-act="tdColUse" data-key="${key}" data-c="${a.join(',')}">Use the kit sheet's shirt colour, ${a.join(' / ')}</button></div>`}
 function tdColours(t,F){
   if(!F.own)return `<div class="row" style="gap:14px;align-items:center"><span><span class="sw" style="background:${tdHex(F.c1)}"></span> Team colour 1: ${F.c1.join(' / ')}</span><span><span class="sw" style="background:${tdHex(F.c2)}"></span> Team colour 2: ${F.c2.join(' / ')}</span></div>
-    <p class="small muted" style="margin:6px 0 0">This team plays in the game's own strips: the game keeps this team's colours and strips for itself, so they can't be changed here. Its starting eleven, rival teams and banners below can.</p>`;
+    <p class="small muted" style="margin:6px 0 0">This team plays in the game's own strips: the game keeps this team's colours and strips for itself, so they can't be changed here.</p>`;
   const s0=tdStrip(F,0),s2=tdStrip(F,2),apart=(a,s)=>s&&!tdSame(a,s.base)?'the strip has '+s.base.join(' / ')+', setting it here sets both':'';
   const rows=[tdColRow(t,F,'c1',s0?'Team colour 1 and Outfield 1st base colour':'Team colour 1',apart(F.c1,s0)),
     tdColRow(t,F,'c2',s2?'Team colour 2 and Outfield 3rd base colour':'Team colour 2',s2?apart(F.c2,s2):'this team has no 3rd strip')];
@@ -84,11 +88,12 @@ function tdLineup(t,F){const ps=(t.players||[]).slice().sort((a,b)=>TED.POS.inde
   const roles=['cap','pk','lfk','sfk','fk2','lck','rck'].map(r=>`<label class="f">${esc(TED.DET.ROLE_LBL[r])}${sel(`data-ch="tdRole" data-r="${r}"`,(d.roles||{})[r],tdByPid(t,F.roles[r]),ps)}</label>`).join('');
   return `<p class="small muted" style="margin:0 0 8px">The eleven who start, in the order of the formation's positions. The first is the goalkeeper, and only goalkeepers are offered there. The bench follows in the file's order.</p>
     <div class="form">${xi}</div><h4 style="margin:12px 0 6px">Captain and kick takers</h4><div class="form">${roles}</div>`}
-function tdRivals(t,F){const cur=(t.det&&t.det.rivals)||F.rivals,me=+t.gameId;
-  const L=teamsArr().filter(x=>+x.gameId&&!x.sameAs&&!x.noCode&&+x.gameId!==me).map(x=>[+x.gameId,x.name]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));const have=new Set(L.map(x=>x[0]));
+const tdKept=(F,what,L)=>`<p class="small" style="margin:0">${L.length?esc(L.join(' · ')):'None.'}</p><p class="small muted" style="margin:4px 0 0">Shown only: the game fixes this team, and whether it takes ${what} from a team file has not been tested in the game yet.</p>`;
+function tdRivals(t,F){if(!F.own)return tdKept(F,'rival teams',F.rivals.filter(Boolean).map(c=>{const x=teamsArr().find(z=>+z.gameId===c&&!z.sameAs);return x?x.name:(pesTeamName(c)||'Team code '+c)}));const cur=(t.det&&t.det.rivals)||F.rivals,me=+t.gameId;
+  const L=teamsArr().filter(x=>+x.gameId&&!x.sameAs&&!x.noCode&&+x.gameId!==me&&(typeof codePlaced!=='function'||codePlaced('team',x))).map(x=>[+x.gameId,x.name]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));const have=new Set(L.map(x=>x[0]));
   const extra=[...new Set([...cur,...F.rivals])].filter(c=>c&&!have.has(c)).map(c=>[c,(pesTeamName(c)||'Team code '+c)+' (not in this project)']);
   return `<div class="form">${[0,1,2].map(i=>`<label class="f">Rival ${i+1}<select data-ch="tdRival" data-i="${i}"><option value="0">None</option>${opts(extra.concat(L),cur[i]||0)}</select></label>`).join('')}</div>`}
-function tdBanners(t,F){const cur=(t.det&&t.det.banners)||F.banners;
+function tdBanners(t,F){if(!F.own)return tdKept(F,'banners',F.banners.filter(Boolean));const cur=(t.det&&t.det.banners)||F.banners;
   return `<div class="form">${[0,1,2,3].map(i=>`<label class="f">Banner ${i+1}<input type="text" maxlength="15" data-ch="tdBan" data-i="${i}" value="${esc(cur[i]||'')}" style="text-transform:uppercase"></label>`).join('')}</div>
     <p class="small muted" style="margin:6px 0 0">Up to 15 letters each, in capitals, as the game writes them.</p>`}
 function tdHTML(t,F){const sec=(h,body)=>`<div style="margin-top:14px"><h3 style="margin:0 0 8px">${h}</h3>${body}</div>`;

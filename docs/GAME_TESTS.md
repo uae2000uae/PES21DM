@@ -892,7 +892,8 @@ no colours there.
 3. A team with a "PES default" crest and manager photo: give it both, export, import with its images. Do they show?
 4. A team with no 3rd strip: add a 3rd kit picture, export, import. Does Strip list an Outfield 3rd with that picture?
 
-**Later, for a team fixed by PES:** which of rival teams, banners, the starting eleven and captain the game takes.
+**Later, for a team fixed by PES:** whether the game takes rival teams and banners from a file (shown only in Detailed
+Settings until then), and whether a chosen starting eleven and captain show.
 
 | The game shows | What it means for the app |
 |---|---|

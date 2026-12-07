@@ -223,9 +223,10 @@ let _KIT_TPL;const kitTpl=()=>{if(_KIT_TPL!==undefined)return _KIT_TPL;_KIT_TPL=
      strip of the same kind, its own strip ID, and a line in the team's list of strips at 128, as every strip of the option
      file has (the ID says which strip it is: TED.DET). Records in the option file: place 2 is the goalkeeper's 1st (128), the
      others outfield (0, 1, 2, 3). Only in a file that carries its own strips (byte 14816 = 0), or for a 3rd or 4th strip:
-     a file that leaves its main strips to the game has no record for them in any of the 412 such files. */
+     a file that leaves its main strips to the game has no record for them in any of the 412 such files. The fifth record is
+     left alone: the Kits tab still calls it "GK 2nd", and in every option-file file it is an outfield strip. */
   {const D=TED.DET,code=TED.readNum(d,TED.TEAM,4),rec=k=>D.KIT+D.KITLEN*k,idOf=k=>{const v=TED.readNum(d,rec(k),4);return v?v%16384:-1};
-    for(let k=0;k<5;k++){if(!named(rec(k)+D.KITNAME)||idOf(k)>=0)continue;const used=new Set([0,1,2,3,4].map(idOf));
+    for(let k=0;k<4;k++){if(!named(rec(k)+D.KITNAME)||idOf(k)>=0)continue;const used=new Set([0,1,2,3,4].map(idOf));
       const id=k===2?128:[[0,1,0,2,3][k],2,3].find(x=>!used.has(x));if(id===undefined||used.has(id)||(d[D.OWN]!==0&&id!==2&&id!==3))continue;
       const src=[0,1,2,3,4].find(j=>j!==k&&idOf(j)>=0&&(idOf(j)>=128)===(id>=128));if(src===undefined)continue;
       d.set(d.subarray(rec(src)+4,rec(src)+D.KITNAME),rec(k)+4);TED.writeNum(d,rec(k),4,code*16384+id);
