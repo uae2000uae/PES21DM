@@ -254,7 +254,7 @@ TED.build=async(team,tpl,opts={})=>{
   (opts.clearImgs||[]).forEach(k=>{const m=/^kit:(\d)$/.exec(k);
     if(m){const o=1766+132*+m[1];d.fill(0,o,o+TED.IMGLEN);d.fill(0,o-20,o)}
     else if(k==='emblem'){d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN);TED.writeNum(d,T+8,2,0xFFFF);d[103]&=0x7F}// with its "own crest" mark (TED_MARK)
-    else if(k==='manager'){d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN);d[676]&=0xFB}
+    else if(k==='manager'){d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN);d[676]&=0xFB;TED.writeNum(d,674,2,0xFFFF)}
     else if(k==='stadium')TED.writeNum(d,T+12,2,0xFFFF)
     // the name only: the default image code (crest number at 88, stadium number at 92) stays as the file has it (the user,
     // 2026-12-03: "there is a code for default images. the default image code must stay")

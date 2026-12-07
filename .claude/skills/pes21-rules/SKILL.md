@@ -1039,7 +1039,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **Kits:** each kit has a 20-byte kit header just before its name (1746 + 132·k); a default kit is all zeros there. A kit
     written into a default slot gets the header of a working kit of the same family (outfield or goalkeeper) in that file, else
     of a built-in team file.
-  - **Manager photo and sponsor boards:** no marker; the name is all.
+  - **Manager photo:** a mark and a number, found on 7 December 2026 (bit 2 of byte 676, and two bytes at 674 that are
+    0xFFFF without a photo): see "A named picture carries its mark". **Sponsor boards:** no marker; the name is all.
   - The studio writes these with every rebuilt team file (`TED.build` wrapper in "PES default images"): a slot left to the game
     stays so, a slot given an image is switched off the default.
   - This matches PES 2021's edit data, where 0xFFFF in a team's emblem field means "default emblem"
@@ -1459,7 +1460,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   export check lists both ("Outfield player in goal on the team sheet", "Captain or kick taker on an empty squad place").
 - **A named picture carries its mark, and a new strip its ID** (7 December 2026, measured on the 650 files). A file that
   names a crest has bit 7 of byte 103 set (196 of 196, none of the 454 without); one that names a manager photo has bit
-  2 of byte 676 set (96 of 96, none of 554). A strip record's first number is team code << 14 plus the strip's ID (0
+  2 of byte 676 set (96 of 96, none of 554) and a number at 674 (0xFFFF in all 554 without; the studio writes 0, as for a
+  crest). A strip record's first number is team code << 14 plus the strip's ID (0
   outfield 1st, 1 outfield 2nd, 128 goalkeeper's 1st, 2 outfield 3rd, 3 outfield 4th): the ID says which strip it is,
   not the record's place, and the team's list of strips (ten numbers at 128) names each. The studio writes the marks with
   the names, gives a kit picture put into an unset record the settings of a working strip of the same kind, its ID and

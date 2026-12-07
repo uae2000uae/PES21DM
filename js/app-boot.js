@@ -219,6 +219,9 @@ let _KIT_TPL;const kitTpl=()=>{if(_KIT_TPL!==undefined)return _KIT_TPL;_KIT_TPL=
   // without). The studio wrote the names without the marks; a named picture now carries its mark, as every working file does.
   if(named(OF_IMG.emblem)&&!(d[103]&0x80)){d[103]|=0x80;ch=true}
   if(named(OF_IMG.manager)&&!(d[676]&4)){d[676]|=4;ch=true}
+  // the manager photo has a number too (two bytes at 674): 0xFFFF in all 554 files without a photo, a small number in all 96
+  // with one. A named photo gets 0, as a named crest does (the game sets its own on import).
+  if(named(OF_IMG.manager)&&TED.readNum(d,674,2)===0xFFFF){TED.writeNum(d,674,2,0);ch=true}
   /* A kit picture put into a strip record that is not set (its first number is 0): the record takes the settings of a working
      strip of the same kind, its own strip ID, and a line in the team's list of strips at 128, as every strip of the option
      file has (the ID says which strip it is: TED.DET). Records in the option file: place 2 is the goalkeeper's 1st (128), the
