@@ -97,6 +97,9 @@ published as "Old Questions Tests". Folder `D:\PES21-local-test\final-exports\ga
   LaLiga Hypermotion (80), Q32C, Q32D on the Roshn Saudi League (52). The page asks for title, logo and number of teams
   against how they were.
 - Restore: `3 Restore teams` and `3 Restore competitions`, the same teams' and competitions' own files with their pictures.
+- **One folder for the console** (the user, 7 December 2026: "put them all in one wepes folder"): `D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES`
+  holds all of the above and the two crest files of question 49, each file in its own folder with its pictures; restore
+  files are named `zz_restore_<code>`.
 
 ---
 
