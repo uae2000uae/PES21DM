@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detailed Settings Tests</title>
+<meta name="claude:search" content="Results sheet for 14 PES 2021 import tests of team files. For each test you mark the file accepted or refused and whether each colour, rival team, banner, goalkeeper, captain or picture shows as set. Answers save as you go. One column with a green header and answer buttons; a test checklist or results form.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: work; a test sheet filled in beside the console.
+   IDEA: the results card of the earlier test runs, one block per file.
+   PICTURE: the sheet itself, with the colours of each test shown as swatches.
+   COLOUR: white, emerald header and marks, pink for what is still empty.
+   TYPE: Schibsted Grotesk.
+   LAYOUT: header with the count, then one column; test on the left, answers on the right; stacked on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--mut:light-dark(#4d5a54,#9fb5aa);--line:light-dark(#cfdad4,#28503e);--top:#00734a;--em:light-dark(#007a4e,#3fd39a);--on:light-dark(#fff,#04140d);--pink:light-dark(#f08aa5,#b8506c);--card:light-dark(#f2f8f5,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,40px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+.top{background:var(--top);color:#fff}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.15;margin:0 0 10px;font-weight:800}
+h3{font-size:18px;line-height:1.25;margin:0 0 4px;font-weight:800}
+p{margin:0 0 8px;max-width:70ch}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px);font-size:14px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;align-items:center}
+.bar b{font-size:16px}
+ol{margin:0;padding-left:22px;max-width:75ch}li{margin-bottom:5px}
+code{font-size:14px;overflow-wrap:anywhere}
+.test{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 32px;padding:20px 0 20px 16px;border-top:1px solid var(--line);border-left:5px solid var(--pink)}
+.test.done{border-left-color:var(--em)}
+.mut{color:var(--mut);font-size:14px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid var(--mut);vertical-align:-3px;margin-right:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:6px 0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font:inherit;font-size:14px;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg button:hover{border-color:var(--em)}
+.seg button[aria-pressed=true]{background:var(--em);border-color:var(--em);color:var(--on);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.test.refused .chk{display:none}
+.copy{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--em);color:var(--on);cursor:pointer}
+.how{background:var(--card)}
+@media(max-width:760px){.test{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band top"><div class="wrap"><h1>Detailed Settings tests</h1>
+<p>Fourteen team files, each with one thing changed. Import them in the game, then mark here what you see.</p></div></header>
+<div class="bar"><div class="wrap"><b id="prog">0 of 14 done</b><span id="st" role="status">Connecting…</span></div></div>
+<section class="band how"><div class="wrap"><h2>At the console</h2><ol>
+<li>Copy <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-v2\WEPES</code> to the USB drive. Don’t use the folder marked DO NOT USE.</li>
+<li>Edit → Data Management → Import/Export → Import Team, with <b>Apply player and squad data on</b>. Tick T01 to T14, one at a time or all together. No images are needed.</li>
+<li>If an import of all of them is refused, import them one at a time to see which file it is.</li>
+<li>Look at each team, fill in its answers below, then import the <code>zz_restore</code> files last.</li></ol></div></section>
+<main class="band"><div class="wrap"><h2>The tests</h2><div id="tests"></div></div></main>
+<section class="band how"><div class="wrap"><h2>Put the teams back</h2>
+<p>Import all 14 <code>zz_restore</code> files together. They are the teams’ own files.</p>
+<div class="row"><span>Restore files</span><div class="seg" id="rest"></div></div>
+<label for="free-note">Anything else you noticed</label><textarea id="free-note" data-id="free" data-k="note" rows="3"></textarea>
+<p style="margin-top:16px"><button class="copy" id="cp" type="button">Copy all results</button> <span id="cpm" class="mut" role="status"></span></p></div></section>
+<script>
+{
+const PINK=[63,0,63],ORANGE=[63,32,0],GREEN=[0,63,0],CYAN=[0,63,63],YELLOW=[63,63,0];
+// id, file, team, what changed, checks: [where to look, what should show, colour]
+const T=[
+['t01','T01_2393.ted','ALBACETE BALOMPIÉ','Team colour 1 was 61/52/11, 1st strip was white.',[['Team Colour 1','pink',PINK],['Strip, Outfield 1st, Base Colour','pink',PINK]]],
+['t02','T02_2551.ted','U. DE CONCEPCIÓN','Team colour 2 was 0/26/44. This team has no 3rd strip.',[['Team Colour 2','green',GREEN]]],
+['t03','T03_4143.ted','HAMBURGER SV','Team colour 2 was white, 3rd strip was near black.',[['Team Colour 2','orange',ORANGE],['Strip, Outfield 3rd, Base Colour','orange',ORANGE]]],
+['t04','T04_387.ted','MILLWALL FC','Only two strips changed.',[['Strip, Outfield 2nd, Base Colour','cyan',CYAN],['Strip, Goalkeeper’s 1st, Base Colour','yellow',YELLOW],['Team Colour 1 and 2','not cyan or yellow']]],
+['t05','T05_4043.ted','DELFIN','Had no rivals.',[['Rival Clubs','LDU QUITO, OLIMPIA, PEÑAROL']]],
+['t06','T06_2610.ted','PORTSMOUTH FC','Banners were POMPEY, THE BLUE ARMY, PORTSMOUTH, ATTACK  ATTACK.',[['Banner','T47 ONE, T47 TWO, T47 THREE, T47 FOUR']]],
+['t07','T07_4044.ted','LDU QUITO','A. GABBARINI (22) was in goal.',[['Game Plan, goalkeeper','E. VIVEROS (12)']]],
+['t08','T08_4269.ted','CD CASTELLÓN','Captain was JUANMA (5), penalty taker PEDRO LEÓN (14).',[['Captain','ADRIÁN DIÉGUEZ (17)'],['Penalty taker','MIKEL IRIBAS (19)']]],
+['t09','T09_2300.ted','EINTRACHT FRANKFURT','Everything at once.',[['Team Colour 1','pink',PINK],['Outfield 1st, Base Colour','pink',PINK],['Team Colour 2','orange',ORANGE],['Outfield 3rd, Base Colour','orange',ORANGE],['Rival Clubs','SC FREIBURG, HAMBURGER SV'],['Banner','T47 ALL'],['Goalkeeper','K. SANTOS (40)'],['Captain','TUTA (35)']]],
+['t10','T10_4192.ted','PRESTON NORTH END','Had no manager photo of its own.',[['Manager’s photo','the same photo as NEWCASTLE UNITED']]],
+['t11','T11_37.ted','SOUTH AFRICA','Had the game’s own crest.',[['Crest','OLIMPIA’s crest']]],
+['t12','T12_4000.ted','DEPORTIVO BINACIONAL','Had no 3rd strip.',[['Strip list','has an Outfield 3rd'],['Picture on the Outfield 3rd','PEÑAROL’s 1st kit']]],
+['t13','T13_4995.ted','CENTRAL CÓRDOBA SDE','Fixed by PES. Had no rivals; banners were FERROVARIOS, LOS PIBES, SNTGO ESTERO, BARRA DEL ESTE.',[['Rival Clubs','RIVER PLATE, VÉLEZ SARSFIELD, ARGENTINOS JUNIORS'],['Banner','T47 FIXED, T47 TEAM']]],
+['t14','T14_2729.ted','PATRONATO','Fixed by PES. M. IBÁÑEZ (12) was goalkeeper and captain.',[['Goalkeeper','F. RIVASSEAU (1)'],['Captain','R. GARCÍA (22)']]]];
+const S={},$=i=>document.getElementById(i),st=$('st');let db=null;
+const seg=(id,k,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(v=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div>`;
+const sw=c=>c?`<span class="sw" style="background:rgb(${c.map(v=>Math.round(v*255/63)).join(',')})"></span>`:'';
+$('tests').innerHTML=T.map(([id,f,team,was,ch])=>`<article class="test" id="b-${id}"><div><h3>${team}</h3><p><code>${f}</code></p><p class="mut">${was}</p></div><div>
+<div class="row"><b>Import</b>${seg(id,'res',['Accepted','Refused'],f+' import')}</div>
+${ch.map(([w,x,c],i)=>`<div class="row chk"><span>${w}<br><span class="mut">Should be: ${sw(c)}${x}</span></span>${seg(id,'c'+i,['Yes','No'],w+' as it should be')}</div>`).join('')}
+<input type="text" id="n-${id}" data-id="${id}" data-k="note" aria-label="${f} note" placeholder="The game’s message, or what you saw instead"></div></article>`).join('');
+$('rest').outerHTML=seg('restore','res',['Done','Refused'],'Restore files');
+const get=id=>S[id]||{};
+const done=([id,,,,ch])=>{const x=get(id);return x.res==='Refused'||(x.res==='Accepted'&&ch.every((_,i)=>x['c'+i]))};
+function paint(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.id)[b.dataset.k]===b.dataset.v)));
+  document.querySelectorAll('[data-k=note]').forEach(i=>{if(document.activeElement!==i)i.value=get(i.dataset.id).note||''});
+  T.forEach(t=>{const e=$('b-'+t[0]);e.classList.toggle('done',done(t));e.classList.toggle('refused',get(t[0]).res==='Refused')});
+  $('prog').textContent=T.filter(done).length+' of '+T.length+' done'}
+// one write at a time per test; dirty keeps a late snapshot from undoing an answer not saved yet
+const timers={},busy={},dirty={};
+async function flush(id){if(!db)return;if(busy[id])return;busy[id]=true;
+  while(dirty[id]){dirty[id]=false;try{await db.collection('results').doc(id).set(Object.assign({},S[id],{at:Date.now()}));st.textContent='Saved'}catch(e){dirty[id]=true;st.textContent='Not saved. Use Copy all results at the end.';break}}
+  busy[id]=false}
+function put(id,k,v){S[id]=Object.assign({},S[id],{[k]:v});dirty[id]=true;paint();if(db)st.textContent='Saving…';clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),400)}
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)put(b.dataset.id,b.dataset.k,get(b.dataset.id)[b.dataset.k]===b.dataset.v?'':b.dataset.v)});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.k==='note')put(d.id,'note',e.target.value)});
+const text=()=>['Detailed Settings tests (question 47)',...T.map(([id,f,team,,ch])=>{const x=get(id);return`${f} ${team}: ${x.res||'not filled in'}${x.res==='Refused'?'':ch.map(([w],i)=>`; ${w}: ${x['c'+i]||'?'}`).join('')}${x.note?'; note: '+x.note:''}`}),'Restore: '+(get('restore').res||'not filled in'),...(get('free').note?['Also: '+get('free').note]:[])].join('\n');
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());$('cpm').textContent='Copied'}catch(e){$('cpm').textContent='The browser refused to copy'}});
+paint();
+(async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){st.textContent='Not saving here. Use Copy all results at the end.';return}
+  const t=setTimeout(()=>{st.textContent='Saving can’t be reached yet'},10000);
+  db.collection('results').onSnapshot(s=>{clearTimeout(t);s.docs.forEach(d=>{if(dirty[d.id]||busy[d.id])return;const x=d.data()||{},o={};Object.keys(x).forEach(k=>{if(typeof x[k]==='string')o[k]=x[k]});S[d.id]=o});
+    paint();if(!Object.values(dirty).some(Boolean))st.textContent='Saves as you go'},()=>{clearTimeout(t);st.textContent='Saving failed. Use Copy all results at the end.'});
+  Object.keys(dirty).forEach(flush)})();
+}
+</script></body></html>

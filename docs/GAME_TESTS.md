@@ -39,7 +39,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
 | 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Open: T1 and T2 are built (`game-tests-2026-12-03-alahli-3`), not tested yet |
-| 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Open: files built on 7 December 2026 (`game-tests-2026-12-07-detailed`), not tested yet |
+| 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Open: files built on 7 December 2026 (`game-tests-2026-12-07-v2`), not tested yet |
 
 ---
 
@@ -905,27 +905,30 @@ Settings until then), and whether a chosen starting eleven and captain show.
 | 3: both pictures show | The marks (byte 103 bit 7, byte 676 bit 2) are what the earlier crest tests lacked (question 26). |
 | 4: no 3rd strip, or a wrong one | Adding a strip record needs more than its settings, ID and list entry: the Kits tab must not offer a kit in a place the file has no strip for. |
 
-**Test files (built 7 December 2026):** `D:\PES21-local-testinal-exports\game-tests-2026-12-07-detailed` (`WEPES`, one folder
-per test, and `RUN SHEET.txt`). Each file is the option file's own file for its team with only the test's bytes changed,
-written by the studio's own code (`TED.detPatch`; T10 to T12 by the `TED.build` wrapper with the squad kept; T13 straight,
-since the studio does not offer it). No images are needed: every picture named is one the game has. The export check
-says READY. `ZZ restore` holds the option file's own file for each team.
+**Test files (built 7 December 2026, second build):** `D:\PES21-local-test\final-exports\game-tests-2026-12-07-v2`
+(`WEPES` and `RUN SHEET.txt`). Results page: `docs/game-test-run-2026-12-07.html`, published as "Detailed Settings Tests".
+The first build (`DO NOT USE game-tests-2026-12-07-detailed`) was on the coded package, whose image names the game does not
+have, and ten of its teams' codes hold Saudi clubs since the install of 29 November. The second is on teams whose file in
+that install is the option file's own (`WEPES.zip`), that no later test or export changed, and, for the clubs, whose
+players no other club's file lists. Each file is that file with only the test's bytes changed, written by the studio's own
+code (`TED.detPatch`; T10 to T12 by the `TED.build` wrapper with the squad kept; T13 straight, since the studio does not
+offer it). No images are needed. The `zz_restore_` files are the teams' own files.
 
 | Test | File | Changed |
 |---|---|---|
-| T01 | `2399.ted` | BALI UNITED: team colour 1 and the Outfield 1st base colour set to pink, 63 / 0 / 63 (the file had team colour 48 / 5 / 7, strip 48 / 5 / 7) |
-| T02 | `2409.ted` | MALAYSIA (no 3rd strip): team colour 2 set to green, 0 / 63 / 0 (the file had 54 / 43 / 6) |
-| T03 | `2402.ted` | BORNEO FC: team colour 2 and the Outfield 3rd base colour set to orange, 63 / 32 / 0 (the file had team colour 53 / 15 / 15, strip 54 / 54 / 54) |
-| T04 | `2403.ted` | PERSIB BANDUNG: Outfield 2nd base colour set to cyan, 0 / 63 / 63, and Goalkeeper's 1st to yellow, 63 / 63 / 0. Team colours not touched |
-| T05 | `2405.ted` | PERSIK KEDIRI: rivals set to PERSIB BANDUNG, PERSIJA JAKARTA, PERSEBAYA SURABAYA (the file had none) |
-| T06 | `2406.ted` | GARUDAYAKSA FC: banners set to T47 ONE, T47 TWO, T47 THREE, T47 FOUR (the file had OF JACKLIEE, PATCH JACKLIEE, JACKLIEE, JACKLIEE) |
-| T07 | `2407.ted` | PSM MAKASAR: AGUS AL FARIS (no. 49) put in goal in the starting eleven, in place of REZA ARYA PRATAMA (no. 30), who takes his place on the bench |
-| T08 | `2689.ted` | MADURA UNITED: captain set to MENDONÇA (no. 95), was P. MONTEIRO (no. 3); penalty taker set to KARTIKA VEDHAYANTO (no. 28), was LULINHA (no. 11) |
-| T09 | `2691.ted` | DEWA UNITED: team colour 1 and 1st strip pink (63 / 0 / 63), team colour 2 and 3rd strip orange (63 / 32 / 0), rivals PERSIB BANDUNG and PERSIJA JAKARTA, one banner T47 ALL, DAFA AL GASEMI (no. 31) in goal, captain NICK KUIPERS (no. 2) |
-| T10 | `2692.ted` | PERSIJAP JEPARA (no manager photo in its file): given the photo M0078.png, which the game has as INDONESIA's, with the photo mark and number |
-| T11 | `37.ted` | SOUTH AFRICA (a national team with no crest in its file): given the crest E0098.png, which the game has as BALI UNITED's, with the crest mark and number |
-| T12 | `2404.ted` | PSS SLEMAN (no 3rd strip): given a 3rd strip with the picture K0475.png, which the game has as BALI UNITED's 1st kit; the record takes its 1st strip's settings, the strip number of an Outfield 3rd, and a line in the team's list of strips |
-| T13 | `1924.ted` | GODOY CRUZ (a team fixed by PES): rivals set to RIVER PLATE, BOCA JUNIORS, RACING CLUB (had none) and banners to T47 FIXED, T47 TEAM (had LA CUARTA, TOMBA LOCURA, LA GLORIA PTE, EL EXPRESSO) |
-| T14 | `2729.ted` | PATRONATO (a team fixed by PES): F. RIVASSEAU (no. 1) put in goal in place of M. IBÁÑEZ (no. 12); captain set to R. GARCÍA (no. 22), was M. IBÁÑEZ (no. 12) |
+| T01 | `T01_2393.ted` | ALBACETE BALOMPIÉ: team colour 1 and the Outfield 1st base colour set to pink, 63 / 0 / 63 (the file had team colour 61 / 52 / 11, strip 63 / 63 / 63) |
+| T02 | `T02_2551.ted` | U. DE CONCEPCIÓN (no 3rd strip): team colour 2 set to green, 0 / 63 / 0 (the file had 0 / 26 / 44) |
+| T03 | `T03_4143.ted` | HAMBURGER SV: team colour 2 and the Outfield 3rd base colour set to orange, 63 / 32 / 0 (the file had team colour 63 / 63 / 63, strip 10 / 10 / 10) |
+| T04 | `T04_387.ted` | MILLWALL FC: Outfield 2nd base colour set to cyan, 0 / 63 / 63, and Goalkeeper's 1st to yellow, 63 / 63 / 0. Team colours not touched |
+| T05 | `T05_4043.ted` | DELFIN: rivals set to LDU QUITO, OLIMPIA, PEÑAROL (the file had none) |
+| T06 | `T06_2610.ted` | PORTSMOUTH FC: banners set to T47 ONE, T47 TWO, T47 THREE, T47 FOUR (the file had POMPEY, THE BLUE ARMY, PORTSMOUTH, ATTACK  ATTACK) |
+| T07 | `T07_4044.ted` | LDU QUITO: E. VIVEROS (no. 12) put in goal in the starting eleven, in place of A. GABBARINI (no. 22), who takes his place on the bench |
+| T08 | `T08_4269.ted` | CD CASTELLÓN: captain set to ADRIÁN DIÉGUEZ (no. 17), was JUANMA (no. 5); penalty taker set to MIKEL IRIBAS (no. 19), was PEDRO LEÓN (no. 14) |
+| T09 | `T09_2300.ted` | EINTRACHT FRANKFURT: team colour 1 and 1st strip pink (63 / 0 / 63), team colour 2 and 3rd strip orange (63 / 32 / 0), rivals SC FREIBURG and HAMBURGER SV, one banner T47 ALL, K. SANTOS (no. 40) in goal, captain TUTA (no. 35) |
+| T10 | `T10_4192.ted` | PRESTON NORTH END (no manager photo in its file): given the photo Newcastle Man Jackliee.png, which the game has as NEWCASTLE UNITED's, with the photo mark and number |
+| T11 | `T11_37.ted` | SOUTH AFRICA (a national team with no crest in its file): given the crest OlimpiaLOGpesuni.png, which the game has as OLIMPIA's, with the crest mark and number |
+| T12 | `T12_4000.ted` | DEPORTIVO BINACIONAL (no 3rd strip): given a 3rd strip with the picture PenarolHomePesuni.png, which the game has as PEÑAROL's 1st kit; the record takes its 1st strip's settings, the strip number of an Outfield 3rd, and a line in the team's list of strips |
+| T13 | `T13_4995.ted` | CENTRAL CÓRDOBA SDE (a team fixed by PES): rivals set to RIVER PLATE, VÉLEZ SARSFIELD, ARGENTINOS JUNIORS (had none) and banners to T47 FIXED, T47 TEAM (had FERROVARIOS, LOS PIBES, SNTGO ESTERO, BARRA DEL ESTE) |
+| T14 | `T14_2729.ted` | PATRONATO (a team fixed by PES): F. RIVASSEAU (no. 1) put in goal in place of M. IBÁÑEZ (no. 12); captain set to R. GARCÍA (no. 22), was M. IBÁÑEZ (no. 12) |
 
 **Result:** (not tested yet)
