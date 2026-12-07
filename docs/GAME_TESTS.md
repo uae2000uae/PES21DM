@@ -23,25 +23,26 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | # | Question | Status |
 |---|---|---|
 | 2 | One player ID in two club files: what does the game end with? | Answered again (1 December 2026): the club imported last lists him, the other is one player short |
-| 7 | Do the studio's "PES default image" markers work in the game, both ways? | Run on 1 December 2026; not settled (no test showed the picture its file named) |
+| 7 | Do the studio's "PES default image" markers work in the game, both ways? | Answered for handing back (7 December 2026): a crest, a 1st kit and a sponsor board handed back show the game's own. A board named on a team with none did not show: question 50 |
 | 8 | What does a team-info file do when *Apply player and squad data* is on? | Answered for ON (1 December 2026): the name changes and every squad place shows "---". OFF: nothing seen to change; not confirmed |
 | 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Run on 3 December 2026. Own code and slot: the title shows. The game's own competitions (KONAMI Cup and League): title and logo do not show. A code and a slot of two competitions: two different results (13a second file, 13b), not settled |
 | 15 | Can a competition take more teams than it has, and how many? | Waiting for leagues with a competition file (the user's table, 2 December 2026); new test, run with question 42. Settled for the other kinds |
-| 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Partly answered (1 December 2026): a "name may be fixed" team took the file's name. The licensed team's other fields could not be judged |
+| 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Answered (7 December 2026): a fixed team took a stadium name from its file; its short name and manager name did not change |
 | 18 | What does the game keep of a team the studio deletes? | Partly answered (1 December 2026): two new players on another club's IDs show by name, that club is two shorter. 18a not looked at |
 | 24 | What does a team's country (team block +14) decide in the game? | Run on 1 December 2026: nothing seen to change. Reopened as question 42 (the user, 2 December 2026: the country places a team with no league in a pool) |
 | 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Closed for the "---" rows (the user, 1 December 2026: "you know everything about this, no more tests"). New IDs: three files refused on 1 December; the lock stays |
 | 26 | Can a team file change a team's emblem, licensed or not? | Answered (the user, 1 December 2026: "we did that 19th and 22nd"): emblems go with team names. The crest tests of 1 December decide nothing |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026). Open: can another club take a Classic Teams place with its own name, and can a third Classic team exist? |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Mostly answered (3 December 2026): a national team takes a club player whose record is in its file, and he stays at his club; an ID with no record is refused; a national player renamed in the national team's file showed "---" there and the new name at his club |
-| 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Run on 3 December 2026: all accepted; no field could be judged (the page had no before-values). Seen: the logo was lost on the second file imported for a league |
+| 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Run again on 7 December 2026 with logos beside the files: nothing seen to change on LaLiga Hypermotion and the logo stayed. On the Roshn Saudi League the title tag did not show: not explained |
 | 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Mostly answered (3 December 2026): a club loses exactly the players another club takes; a club left under 11 is back at 11. Which players fill it: not seen |
 | 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
-| 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Open: T1 and T2 are built (`game-tests-2026-12-03-alahli-3`), not tested yet |
+| 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Answered (7 December 2026): T1 and T2 both refused, so the game refuses a player on 64906, the placeholder ID of the downloaded Roshn package |
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Open: C1 and C2 built on 7 December 2026 (`game-tests-2026-12-07-crest`), not tested yet |
+| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Open: named alone it did not show (Q07D, 7 December 2026); the files suggest a board number |
 
 ---
 
@@ -100,6 +101,29 @@ published as "Old Questions Tests". Folder `D:\PES21-local-test\final-exports\ga
 - **One folder for the console** (the user, 7 December 2026: "put them all in one wepes folder"): `D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES`
   holds all of the above and the two crest files of question 49, each file in its own folder with its pictures; restore
   files are named `zz_restore_<code>`.
+
+---
+
+## Results of the run on older questions, 7 December 2026 (the user's answers from the results page)
+
+Every file had its pictures beside it. In the user's words:
+- **46:** `T1.ted` "Refused"; `T2.ted` "Refused".
+- **7:** Q07A (LEVANTE UD, crest handed back) "Accepted", crest no longer its picture "Yes", kits "Yes". Q07B (SC FREIBURG,
+  1st kit handed back) "Accepted", 1st strip no longer its picture "Yes", other strips "Yes", crest "Yes". Q07C (BRISTOL
+  CITY, board 1's name blanked) "Accepted", board 1 "Yes", boards 2 and 3 "Yes"; note: "empty is set to default PES image
+  1". Q07D (U. DE CONCEPCIÓN, board 1 named Sky1.png on a team with none) "Accepted", board 1 "No"; note: "default PES
+  images 1,2,3".
+- **17** (teams fixed by PES): Q17A (SARMIENTO, short name to T17) "Accepted", "No". Q17B (UNIÓN, stadium name to T17
+  TEST STADIUM) "Accepted", "Yes". Q17C (ARGENTINOS JUNIORS, manager name to T17 MANAGER) "Accepted", "No".
+- **32:** Q32A, Q32B, Q32E (LaLiga Hypermotion): "Accepted", title tag "Yes", logo "Yes", number of teams and everything
+  else as before "Yes". Q32C, Q32D (Roshn Saudi League): "Accepted", title tag "No", logo "Yes", everything else "Yes".
+- Restore: "Done".
+
+What it settles: *Remove reference* works in the game for a crest, a kit and a sponsor board (the game's own picture
+shows). A fixed team takes a stadium name from its file but keeps its short name and manager name. Bytes 106 to 111 of a
+competition file change nothing seen in Edit, and a competition file keeps its logo when the picture is in the import
+(it was lost without it on 3 December). Left open: why the Roshn Saudi League's title tag did not show (on 3 December
+the user saw "tag added" for the same file); and question 50.
 
 ---
 
@@ -906,7 +930,7 @@ empty placeholder there (no name, every rating 40, no callname). In the option f
 edit record (1073806730, V. Atangana Edoa in the export), so it is likely Otayf's own Konami ID. Next: T1 and T2 in
 `D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli-3` (one folder). T1 = R8 without the 1073806730 player; T2 = R8
 with that player's callname cleared. T1 or T2 in: a player whose callname is another listed player's ID clashes. Both
-refused: the game refuses 64906 itself, and a placeholder ID from a downloaded file is no free ID. T results: (not tested yet)
+refused: the game refuses 64906 itself, and a placeholder ID from a downloaded file is no free ID. T results: 7 December 2026 (the user's answers from the results page): T1 "Refused", T2 "Refused". So it is not the callname clash: the game refuses FRANCISCO TRINCÃO on 64906 itself. A record a downloaded package lists as an empty placeholder (no name, every rating 40) is not a free ID; he has to go on his own game ID (126673) or a free one.
 
 ---
 
@@ -1054,5 +1078,21 @@ Restore: the two teams' folders of `game-tests-2026-12-07-restore-with-pictures`
 | Both crests as named | A club's crest follows the name in its file when the picture is imported with it. |
 | C1 yes, C2 no | A new image name needs more (an image import of its own, or a free space). |
 | Neither | The crest goes by its number, not its name: read the number's meaning from a game export. |
+
+**Result:** (not tested yet)
+
+---
+
+## 50. What does a sponsor board need besides its picture name to show on a team that had none?
+
+**Why it matters:** the studio writes only the board's picture name (three names at 569, 602, 635). Q07D of 7 December
+2026 named `Sky1.png` as board 1 of U. DE CONCEPCIÓN, a team with no boards, with the picture in the import: the game
+showed "default PES images 1,2,3". Read from the option file's 679 files, not seen in the game: each board has a 4-byte
+number (116, 120, 124), 0xFFFFFFFF in all 559 files without that board and a small number in 78 of the 120 that name
+one (BRISTOL CITY 1, 0, 2); 42 files name a board and still carry 0xFFFFFFFF, and whether theirs show is not known.
+*Depends on it:* the sponsor writer (app-images.js), the Sponsors page.
+
+**Test:** the same file with board 1's number set to 0, with the picture; and look at one of the 42 teams that name
+boards without a number.
 
 **Result:** (not tested yet)

@@ -210,6 +210,17 @@ Any new command that gives player IDs or frees them goes through the same check 
   or restore set of team files carries their image files too. With the files beside the team file the pictures came
   back (HAMBURGER SV, SOUTH AFRICA; the same day, steps 2 and 3). *Where:* `ofPlan` (`imgOut`,
   `hold`).
+- **A competition file goes out with its logo picture too**, for the same reason as a team's pictures: on 3 December
+  2026 a league's logo was gone after its file was imported alone, and on 7 December it stayed with the picture in the
+  import (`docs/GAME_TESTS.md` 32). *Where:* `ofPlan` (`chold`).
+- **Handing a picture back to the game works** (game test 7, 7 December 2026): a crest (number 0xFFFF, no name, mark off),
+  a kit (blank header and name) and a sponsor board (blank name) each showed the game's own picture, with the team's
+  other pictures still there. A board named on a team that had none did not show (`docs/GAME_TESTS.md` 50, open).
+- **A team fixed by PES keeps its short name and manager name; its stadium name follows its file** (game test 17, 7
+  December 2026, Liga Argentina). The team page locks *Short name* with *Team name* (`infoTab`).
+- **A player on a placeholder ID of a downloaded package is refused** (game test 46, 7 December 2026: FRANCISCO TRINCÃO on
+  64906, an empty record in the Roshn package's file; refused alone, with and without the player whose callname is
+  that number). Not yet caught by the studio: `notGamePid` covers only the 8-digit IDs.
 - **A code is part of what was installed.** *Changes only* writes a team or competition again when its code changed since the
   last confirmed install, not only when its data did: a new club or league confirmed once with a code the game refused, then
   given a game code on Game codes, must go out again. *Why:* 2026-11-19, the user's changes export held 510 option-file team

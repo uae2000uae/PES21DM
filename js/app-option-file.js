@@ -289,9 +289,9 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const code=+c.gameId||+src.compId;
     {const why=cedProblem(src.b64,+src.compId!==code?code:0);if(why){notes.push(c.name+': competition file not written: '+why);continue}}
     const dir=W+compFolder(c)+'/';const logo=c.emblem?((c.of&&c.of.names&&c.of.names.emblem&&!codeMoved(c)?c.of.names.emblem:'')||((codeImgName(c,'emblem',0)||{}).name)||ofImgCode(c.emblem,'comp')):'';
-    if(c.emblem)await imgOut(c.emblem,dir+'Logo/',logo,'comp',{owner:c.name,comp:c.id});
+    const chold=[];if(c.emblem)await imgOut(c.emblem,dir+'Logo/',logo,'comp',{owner:c.name,comp:c.id,hold:chold});
     const sig=ofCSig(c,logo);marks.comps[code]=sig;marks.names['c'+code]=c.name;
-    const was=inst?(inst.comps||{})[code]:(c.of&&c.of.hash===ofCompHash(c)&&!codeMoved(c)&&+c.of.code===code?sig:'');if(!full&&was===sig)continue;const cst=full?(!c.of?'added':was===sig?'':'edited'):((inst?(inst.comps||{})[code]:c.of)?'edited':'added');
+    const was=inst?(inst.comps||{})[code]:(c.of&&c.of.hash===ofCompHash(c)&&!codeMoved(c)&&+c.of.code===code?sig:'');if(!full&&was===sig)continue;for(const f of chold)await f();/* its logo goes beside a competition file too: without it the logo was lost (GAME_TESTS 32, 3 and 7 December 2026) */const cst=full?(!c.of?'added':was===sig?'':'edited'):((inst?(inst.comps||{})[code]:c.of)?'edited':'added');
     const file=code+'.ced';// by its code only (5b)
     if(c.of&&c.of.ref&&c.of.hash===ofCompHash(c)&&!codeMoved(c)&&+c.of.code===code){put(dir+file,{ref:c.of.ref,size:852,why:'competition file',kind:'ced',owner:c.name,comp:c.id,code,st:cst});continue}
     put(dir+file,{data:dry?EMPTY:new Blob([await CED.build(src.b64,{name:c.name,emblemFile:logo,compId:+src.compId!==code?code:(src.kind==='generic'?src.compId:0)})]),size:852,why:'competition file',kind:'ced',owner:c.name,comp:c.id,code,st:cst})}
