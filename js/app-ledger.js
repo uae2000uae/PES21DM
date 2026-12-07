@@ -1,0 +1,84 @@
+"use strict";
+/* ============================================================================================================================
+   THE LEDGER OF GAME RULES (the user, 7 December 2026: "the tag 'fixed by PES' must come from a shared ledger that collects all
+   game rules and apply the rules when needed. that ledger is also the driver for 'what can change' page"; "yes, build the
+   ledger").
+
+   Every rule about what PES 2021 lets a file change is ONE ROW here, and nowhere else:
+     who   whom it covers: {kind} a kind of competition, {league} one league of the game (its key in the game's team list),
+           {team} one team code, {sign} a mark read from the option file's own team files
+     what  the thing that can or cannot change (LG_WHAT)
+     a     the answer: y can change · n cannot · w not tested yet · l kept by the studio · na does not apply
+     why   the game test, or the user's words, with the date
+
+   The most specific row wins: a team's row, then its league's, then a sign, then its kind's. The "Fixed by PES" tag, every
+   lock on a page, what the export leaves to the game and the What can change page all ask the ledger (ledgerKind,
+   ledgerLeagueRow, ledgerTeamRow; nameFixedMap in app-game-files.js and gameRule in app-boot.js are its readers). To add a
+   rule, add a row with its why; never put a game rule in a list of its own again.
+
+   Rules that are not "can X change for Y" keep their own code, and are listed in LEDGER_ELSEWHERE so this file names every
+   game rule the studio follows.
+   ============================================================================================================================ */
+
+// the things a rule can be about; the first eight are the columns of the What can change page, in its order
+const LG_WHAT={logo:'Logo',name:'Name',teams:'Which teams',nteams:'Number of teams',tnames:'Team names',temblems:'Team emblems',
+  players:'Players',nplayers:'Number of players',tshort:'Short name',tstadium:'Stadium name',tmanager:'Manager name',
+  tcolours:'Team and strip colours',trivals:'Rival teams',tbanners:'Banners',tsheet:'Starting eleven, captain and kick takers',
+  tboards:'Sponsor boards and their backdrop',tkits:'Kit pictures'};
+const LG_KEYS=['logo','name','teams','nteams','tnames','temblems','players','nplayers'];
+// the kinds of competition, in the order of the page
+const LG_KINDS=[['file','Leagues with a competition file'],['mls','MLS'],['own','The game\'s own leagues (no competition file)'],
+  ['pool','Pools (not shown as leagues in the game)'],['wc','FIFA World Cup'],['afc','AFC Champions League'],
+  ['classic','Classic Teams (a pool of the game; no competition in the studio)'],['cup','Other cups']];
+
+const LEDGER=[];
+const lgRow=(who,what,a,why)=>{LEDGER.push({who,what,a,why})};
+
+/* ---- by kind of competition: THE USER'S OWN TABLE of 2 December 2026 (edited cell by cell and sent: "Use this table for the
+   What can change page"), one fixed mark per kind and column. Change a mark only when the user says so. AFC Champions League:
+   the user, 3 December 2026 (32 teams; teams can be swapped in the game; logo and name not editable; no export). ---- */
+{const WHY='The user\'s table of 2 December 2026';
+  [['file',['y','y','y','w','y','y','y','y']],
+   ['mls',['y','y','y','w','y','y','y','y']],
+   ['own',['n','n','n','n','n','n','y','y']],
+   ['pool',['n','n','y','y','y','y','y','y']],
+   ['wc',['y','y','n','n','n','n','y','y']],
+   ['afc',['n','n','y','n','y','y','y','y']],
+   ['classic',['n','n','n','n','y','y','y','y']],
+   ['cup',['y','y','na','na','na','na','na','na']]].forEach(([k,m])=>LG_KEYS.forEach((w,i)=>lgRow({kind:k},w,m[i],k==='afc'?'The user, 3 December 2026':WHY)))}
+
+/* ---- by a sign in the option file's own team files: a file that keeps the game's own crest (crest number 0xFFFF, no crest
+   name) is a licensed team's. A league is fixed when at least half of its codes that have a file carry the sign; then every
+   code of the league is fixed, with or without a file (the user, 2026-11-24: "if one team changes name in a competition,
+   every other team will"). Read by nameFixedMap. ---- */
+lgRow({sign:'ownCrest'},'tnames','n','Tests 58 to 60, 22 November 2026: licensed teams kept the game\'s name; 36 teams tested, all agreeing with the sign');
+
+/* ---- by league of the game: a test on one team decides its league, before the sign (the user, 2026-11-25: "If one team can
+   change, the whole league's teams will") ---- */
+lgRow({league:'colombian-league'},'tnames','y','22 November 2026: Cúcuta Deportivo\'s place showed the option file\'s ATLÉTICO HUILA');
+lgRow({league:'thai-league'},'tnames','n','Test 61: Buriram United kept its name with another squad; the league has no team file');
+
+/* ---- by team: what the user saw in the game for single teams (7 December 2026: "in Premier League, only Arsenal, Manchester
+   United cannot edit the team name and emblem and home ground, while all other teams are editable ... the same in Laliga EA,
+   for FC Barchalona only ... in Serie A TIM, Inter Milan and AC Milan are fully editable") ---- */
+{const WHY='The user, 7 December 2026';
+  [100,101,108].forEach(c=>{lgRow({team:c},'tnames','n',WHY);lgRow({team:c},'temblems','n',WHY)});
+  [119,121].forEach(c=>lgRow({team:c},'tnames','y',WHY))}
+
+// ---- reading the ledger ----
+const ledgerKind=(kind,what)=>{const r=LEDGER.find(x=>x.who.kind===kind&&x.what===what);return r?r.a:'w'};
+const ledgerLeagueRow=(key,what)=>LEDGER.find(x=>x.who.league===key&&x.what===what)||null;
+const ledgerTeamRow=(code,what)=>LEDGER.find(x=>x.who.team===+code&&x.what===what)||null;
+const ledgerTeamRows=what=>LEDGER.filter(x=>x.who.team&&x.what===what);
+
+/* ---- game rules that are not "can X change for Y": each keeps its own code; listed here so the ledger names them all ---- */
+const LEDGER_ELSEWHERE=[
+  ['A team or competition is in the game only with a confirmed game ID; an unconfirmed ID is taken off','The user, 7 December 2026','codeSweep, codePlaced (app-boot.js)'],
+  ['A team plays in the league of its code, whatever competition it is filed under','Tests 17 to 57','teamMoveWhy, leagueFreeCodes (app-boot.js)'],
+  ['No player is written on an ID no game file holds','The lock of 25 November 2026; game test 25 open','NEW_IDS_TESTED (app-game-files.js)'],
+  ['An 8-digit player ID only an imported package holds is refused','Game test 36, 30 November 2026','notGamePid (app-game-files.js)'],
+  ['A player on a package\'s empty placeholder ID is refused','Game test 46, 7 December 2026','placeholderPidSet (app-game-files.js)'],
+  ['A team file imported without the pictures it names loses them','Game test 48, 7 December 2026','ofPlan, hold (app-option-file.js)'],
+  ['A sponsor board needs its name, a number and two marks','Game test 50, 7 December 2026','spNumFor (app-images.js)'],
+  ['A strip record needs its ID and a line in the team\'s list of strips','Game tests 47 and 48, 7 December 2026','the TED.build wrapper (app-boot.js)'],
+  ['A team file name over 30 characters is not listed by the game','Game test 37, 30 November 2026','the game-test skill']];

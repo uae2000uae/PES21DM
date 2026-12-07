@@ -559,14 +559,8 @@ const CR_ICON={y:['✓','var(--good,#30a46c)','Can change (tested)'],n:['✕','v
 // The user's answers of 2 December: players and number of players change in the game's own leagues (tests 25 to 57, 54)
 // and in the World Cup (test 20; 1 December). "One team is not a rule. If the majority do not accept a change, make that
 // the rule for that league": a team that behaves unlike its league (MILAN, 1 December) does not change a mark.
-const CR_GROUPS=[['file','Leagues with a competition file',['y','y','y','w','y','y','y','y']],
-  ['mls','MLS',['y','y','y','w','y','y','y','y']],
-  ['own','The game\'s own leagues (no competition file)',['n','n','n','n','n','n','y','y']],
-  ['pool','Pools (not shown as leagues in the game)',['n','n','y','y','y','y','y','y']],
-  ['wc','FIFA World Cup',['y','y','n','n','n','n','y','y']],
-  ['afc','AFC Champions League',['n','n','y','n','y','y','y','y']],// the user, 2026-12-03: 32 teams; teams can be swapped in the game; logo and name not editable; no export
-  ['classic','Classic Teams (a pool of the game; no competition in the studio)',['n','n','n','n','y','y','y','y']],
-  ['cup','Other cups',['y','y','na','na','na','na','na','na']]];
+// the marks are the ledger's rows by kind (js/app-ledger.js); this is their shape for the page
+const CR_GROUPS=LG_KINDS.map(([k,label])=>[k,label,LG_KEYS.map(w=>ledgerKind(k,w))]);
 const crKind=c=>c.worldCup?'wc':isOtherPool(c)?'pool':/afc champions league/i.test(c.name||'')?'afc':isCupComp(c)?'cup':ofGameComp(c)?'own':c.gameLeague==='pla-league'?'mls':'file';
 // The line under a competition's title: what its marks leave out. Team names is one answer per competition, but the game goes
 // by team (22 November: in Liga Betplay Cúcuta Deportivo's place took a new name, Santa Fe's did not), so a competition
@@ -603,7 +597,7 @@ function crTeamNames(L){if(!S.settings.ofPkg||!PES21_TEAMS||!pcReady())return ['
    Answer: {k,why}; k = y (can change), n (cannot), w (not tested: nothing is locked), l (kept by the studio), na.
    A competition answers from its own row. A team answers from the row of its place in the game, which is its code's league
    (tests 17 to 57), never the competition the studio files it under. ----- */
-const GR_KEYS=['logo','name','teams','nteams','tnames','temblems','players','nplayers'];
+const GR_KEYS=LG_KEYS;
 const GR_HEAD=['Logo','Name','Which teams','Number of teams','Team names','Team emblems','Players','Number of players'];
 function gameRule(o,what){const i=GR_KEYS.indexOf(what);if(!o||i<0)return{k:'w',why:''};let kind,where,m;
   const ready=!!(S.settings.ofPkg&&PES21_TEAMS&&pcReady());
@@ -611,7 +605,7 @@ function gameRule(o,what){const i=GR_KEYS.indexOf(what);if(!o||i<0)return{k:'w',
     if(gameNoLeague(o)){kind='classic';where='Classic Teams'}else if(!g)return{k:'w',why:''};
     else if(isNatKey(g)){kind='wc';where='national teams'}else if(OTHER_POOL_KEYS.has(g)){kind='pool';where=csLeagueName(g)}
     else{const c=compsArr().find(c=>c.gameLeague===g&&!c.noCode);kind=c?crKind(c):'own';where=c?c.name:csLeagueName(g)}
-    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(what==='temblems'&&TEAM_NAMES_TESTED[code]===true)m=ready?'n':'w';/* seen in the game, 7 December 2026 */else if(m==='te')m='w';// the page shows emblems per competition; no team's crest is locked or left out of an export by it yet: 4 teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC TORREENSE on 2026-12-01), the user decides
+    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(what==='temblems'&&(ledgerTeamRow(code,'temblems')||{}).a==='n')m=ready?'n':'w';/* a team's own row in the ledger */else if(m==='te')m='w';// the page shows emblems per competition; no team's crest is locked or left out of an export by it yet: 4 teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC TORREENSE on 2026-12-01), the user decides
     if(m==='tn'||m==='tt')m=!ready?'w':nameFixed(code)===2?'n':'y'}
   else{kind=crKind(o);where=o.name;const CT=compMembers(o).filter(t=>!t.sameAs);m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='tn'||m==='te')m=crTeamNames(CT)[0];else if(m==='tt')m=crWhichTeams(CT)[0]}
   return{k:m,why:m==='n'?`The game keeps its own here: ${GR_HEAD[i]} can't change for ${where} (Game codes, What can change).`:''}}

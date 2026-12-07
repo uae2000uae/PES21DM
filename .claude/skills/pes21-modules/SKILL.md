@@ -30,6 +30,7 @@ without colliding. Mixing concerns back together is how a fix in one place break
 | `app-pages.js` | Overview, Competitions, Teams, Players, image library, emblem maker, kit designer | Those pages' rendering and their own actions |
 | `app-claude.js` | Claude requests, progress, Process and Review, Compare | Anything that asks Claude or builds a review batch |
 | `app-export-import.js` | Project, spreadsheet and image-pack import/export; per-tab updates | Non-option-file transfer formats |
+| `app-ledger.js` | The ledger of game rules: every rule about what PES 2021 lets a file change, one row each (who, what, answer, why), and the functions that read it. Loaded before `app-game-files.js` | A new game rule, a test result that changes a mark, a rule for one league or one team |
 | `app-team-detail.js` | Detailed Settings of a team: the popup, the 0 to 63 colour bars, linked team and strip colours, `team.det`, web colours from sources turned into game colours | A setting of the game's Edit → Teams menu whose place in the team file is known (`TED.DET` in `app-team-files.js` holds the places) |
 | `app-team-files.js` | `.ted` format (`TED`), history and undo, rating calibration, Partial Export's settings and Update Sheet | Team-file reading/writing, the change history |
 | `app-health.js` | Health check and its layout, pool leagues, cup participants | Health checks (the issues); fixes that look things up go to `app-sources-fixes.js` |

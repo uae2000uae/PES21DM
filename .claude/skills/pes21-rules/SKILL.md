@@ -37,6 +37,21 @@ a team or competition the game always keeps can't be deleted; a competition is "
 (tests 21 to 23). *Where:* `teamMoveWhy`, `teamMoveTargets`, `teamMoveTo`, `teamFileUnder`, `leagueFreeCodes` (app-boot.js),
 `ACT.teamComp`, `ctLeagueOthers` (app-pages.js), `nlPlace` (app-sources-fixes.js).
 
+### The ledger of game rules
+
+**Every rule about what PES 2021 lets a file change is one row of the ledger, `js/app-ledger.js`, and nowhere else** (the
+user, 7 December 2026: "the tag 'fixed by PES' must come from a shared ledger that collects all game rules and apply the
+rules when needed. that ledger is also the driver for 'what can change' page"). A row says who it covers (a kind of
+competition, one league of the game, one team code, or a sign read from the option file's team files), what it is about,
+the answer (can change, cannot, not tested, kept by the studio, does not apply) and why (the test or the user's words,
+with the date). The most specific row wins: a team's, then its league's, then a sign, then its kind's. The *Fixed by
+PES* tag, the locks on the pages, what the export leaves to the game and the *What can change* page read it through
+`nameFixedMap` (app-game-files.js) and `gameRule` (app-boot.js). To add or change a game rule, add or change a row with
+its why; never keep a game rule in a list of its own. Rules that are not "can X change for Y" keep their own code and are
+named in `LEDGER_ELSEWHERE`. Moved in on 7 December 2026 with no answer changed (818 teams, 75 competitions and 686 team
+codes compared before and after): the user's table by kind of 2 December, the league results (Colombian league, Thai
+League), the single teams (Arsenal, Manchester United, FC Barcelona, Inter, AC Milan) and the crest sign.
+
 ### In the game, or not: one rule
 
 **A team or competition is in the game when it holds a confirmed game ID, and not in the game when it holds none. There

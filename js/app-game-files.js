@@ -528,17 +528,12 @@ let _NF={v:-1,p:null,m:null,own:null,lg:null};
 // or any team in its league marked fixed? If one team can change, the whole league's teams will"). Colombian league: Cúcuta
 // Deportivo's place showed the option file's ATLÉTICO HUILA (22 November), so no code of the league is fixed, although Santa Fe
 // kept its name in test 30. Thai League: no team file at all; Buriram United (1493) kept its name with another squad (test 61).
-const LEAGUE_NAMES_TESTED={'colombian-league':false,'thai-league':true};
-// What the user saw in the game for single teams, before the league's answer (7 December 2026): in the Premier League only
-// Manchester United (100) and Arsenal (101) keep the game's name, emblem and home ground, and in LaLiga only FC Barcelona
-// (108); every other team of those leagues can be edited. In Serie A TIM, Inter (119) and AC Milan (121) can be edited in full.
-const TEAM_NAMES_TESTED={100:true,101:true,108:true,119:false,121:false};
 function nameFixedMap(){if(_NF.v===PCV&&_NF.p===PES21_TEAMS)return _NF.m;const own=new Map();pcFileList().forEach(f=>{const x=PC.files.get(f.ref);if(x&&+f.team)own.set(+f.team,own.get(+f.team)||!!x.ownCrest)});
   const m=new Map(),lg=new Map();
   if(PES21_TEAMS){const by=new Map();PES21_TEAMS.forEach(t=>{const g=by.get(t.league)||by.set(t.league,{n:0,k:0}).get(t.league);if(own.has(+t.id)){g.n++;if(own.get(+t.id))g.k++}});
-    by.forEach((g,key)=>lg.set(key,key in LEAGUE_NAMES_TESTED?LEAGUE_NAMES_TESTED[key]:g.n>0&&g.k*2>=g.n));PES21_TEAMS.forEach(t=>{if(lg.get(t.league))m.set(+t.id,2)})}
+    by.forEach((g,key)=>{const r=ledgerLeagueRow(key,'tnames');lg.set(key,r?r.a==='n':g.n>0&&g.k*2>=g.n)});/* a league's own row in the ledger, else the sign */PES21_TEAMS.forEach(t=>{if(lg.get(t.league))m.set(+t.id,2)})}
   else own.forEach((v,code)=>{if(v)m.set(code,2)});// until the game's team list is read: the file sign alone
-  Object.keys(TEAM_NAMES_TESTED).forEach(c=>{if(TEAM_NAMES_TESTED[c])m.set(+c,2);else m.delete(+c)});
+  ledgerTeamRows('tnames').forEach(r=>{if(r.a==='n')m.set(r.who.team,2);else m.delete(r.who.team)});/* a team's own row in the ledger comes first */
   _NF={v:PCV,p:PES21_TEAMS,m,own,lg};return m}
 const nameFixed=code=>+code>0?nameFixedMap().get(+code)||0:0;
 // a league of the game whose teams keep the game's names (What can change: Team names and Which teams)
