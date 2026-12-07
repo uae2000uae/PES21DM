@@ -443,6 +443,15 @@ Any new command that gives player IDs or frees them goes through the same check 
       November), although Santa Fe kept its name in test 30 and JUNIOR was still in the game after being deleted; the Thai
       League is fixed (test 61). Add a league there whenever a test shows one of its teams changing or keeping its name
       against the file sign.
+    - **Single teams the user saw in the game come before the league's answer** (the user, 7 December 2026: "in Premier
+      League, only Arsenal, Manchester United cannot edit the team name and emblem and home ground, while all other teams
+      are editable. but i have two other same teams setting in other europ. the same in Laliga EA, for FC Barchalona
+      only, another editable version is setting in Bundesliga. in Serie A TIM, Inter Milan and AC Milan are fully
+      editable."). So in the two leagues a file can edit, the clubs PES holds a licence for (codes 100, 101, 108) keep
+      the game's name, emblem and home ground; the option file carries a copy of each that can be edited, on a code of
+      Other Teams (Europe) or of the Bundesliga slot. In Serie A TIM, Inter (119) and AC Milan (121) are not fixed.
+      `TEAM_NAMES_TESTED` (app-game-files.js) holds these; the crest of the three fixed ones is locked as their name is
+      (`gameRule`, `temblems`). Home ground is not edited in the studio for any team yet, so nothing is locked for it.
     - **The game's own team at a code** (`gameOwnTeam`: the team the option file's own file for that code holds, or one
       under the game's name) is what gets locked (`teamFixed`, `teamRuleLock`): name, delete, move, another code. A club of
       the project put on a fixed code (Kalba on Monaco's 112, Ajman on Buriram United's 1493) is not that team: it stays

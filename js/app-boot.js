@@ -609,7 +609,7 @@ function gameRule(o,what){const i=GR_KEYS.indexOf(what);if(!o||i<0)return{k:'w',
     if(gameNoLeague(o)){kind='classic';where='Classic Teams'}else if(!g)return{k:'w',why:''};
     else if(isNatKey(g)){kind='wc';where='national teams'}else if(OTHER_POOL_KEYS.has(g)){kind='pool';where=csLeagueName(g)}
     else{const c=compsArr().find(c=>c.gameLeague===g&&!c.noCode);kind=c?crKind(c):'own';where=c?c.name:csLeagueName(g)}
-    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='te')m='w';// the page shows emblems per competition; no team's crest is locked or left out of an export by it yet: 4 teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC TORREENSE on 2026-12-01), the user decides
+    m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(what==='temblems'&&TEAM_NAMES_TESTED[code]===true)m=ready?'n':'w';/* seen in the game, 7 December 2026 */else if(m==='te')m='w';// the page shows emblems per competition; no team's crest is locked or left out of an export by it yet: 4 teams on fixed codes have a crest in the studio (INTER, MILAN, NEC NIJMEGEN, SC TORREENSE on 2026-12-01), the user decides
     if(m==='tn'||m==='tt')m=!ready?'w':nameFixed(code)===2?'n':'y'}
   else{kind=crKind(o);where=o.name;const CT=compMembers(o).filter(t=>!t.sameAs);m=CR_GROUPS.find(x=>x[0]===kind)[2][i];if(m==='tn'||m==='te')m=crTeamNames(CT)[0];else if(m==='tt')m=crWhichTeams(CT)[0]}
   return{k:m,why:m==='n'?`The game keeps its own here: ${GR_HEAD[i]} can't change for ${where} (Game codes, What can change).`:''}}

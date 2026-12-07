@@ -78,6 +78,15 @@ Folder: `D:\PES21-local-test\final-exports\game-tests-new\WEPES` (21 team files)
 
 ---
 
+## Seen in the game by the user, 7 December 2026: which teams of the big leagues are locked
+
+The user: "in Premier League, only Arsenal, Manchester United cannot edit the team name and emblem and home ground, while
+all other teams are editable. but i have two other same teams setting in other europ. the same in Laliga EA, for FC
+Barchalona only, another editable version is setting in Bundesliga. in Serie A TIM, Inter Milan and AC Milan are fully
+editable." In the rule book under "One answer per league of the game"; in the code as `TEAM_NAMES_TESTED`.
+
+---
+
 ## The test run of 30 November 2026: the questions the user chose
 
 Folder: `D:\PES21-local-test\final-exports\game-tests-all\WEPES`. Built by `D:\PES21-local-test\baseline-compare\all_tests\build_sel.py`
@@ -985,5 +994,7 @@ restore file was its own, byte for byte; both went in with no image file in the 
 the image files it names leaves the team without its pictures, whoever wrote the file. Since this day *Changes only*
 writes a changed team's pictures beside its file (`ofPlan`, `hold`). Steps 2 and 3 are open: the restore set with
 pictures is `D:\PES21-local-test\final-exports\game-tests-2026-12-07-restore-with-pictures\WEPES` (the 14 teams' own
-files, each with the image files it names from `WEPES.zip`). Not known: whether the earlier test runs (30 November, 3
+files, each with the image files it names from `WEPES.zip`). Step 3's files are built: `D:\PES21-local-test\final-exports\game-tests-2026-12-07-pictures\WEPES` (P10, P11, P12: the
+T10 to T12 files, each in a folder with every image file it names; export check READY); the results page has a second
+round for them. Not known: whether the earlier test runs (30 November, 3
 December), whose files went in without images, left their teams without pictures too.

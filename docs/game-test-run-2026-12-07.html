@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Detailed Settings Tests</title>
-<meta name="claude:search" content="Results sheet for 14 PES 2021 import tests of team files. For each test you mark the file accepted or refused and whether each colour, rival team, banner, goalkeeper, captain or picture shows as set. Teams are also listed by league. Answers save as you go. One column with a green header and answer buttons; a test checklist or results form.">
+<meta name="claude:search" content="Results sheet for PES 2021 import tests of team files, in two rounds. For each test you mark the file accepted or refused and whether each colour, rival team, banner, goalkeeper, captain or picture shows as set. Teams are also listed by league. Answers save as you go. One column with a green header and answer buttons; a test checklist or results form.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: work; a test sheet filled in beside the console.
@@ -50,13 +50,19 @@ input,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;margin-t
 </style></head><body>
 <header class="band top"><div class="wrap"><h1>Detailed Settings tests</h1>
 <p>Fourteen team files, each with one thing changed. Import them in the game, then mark here what you see.</p></div></header>
-<div class="bar"><div class="wrap"><b id="prog">0 of 14 done</b><span id="st" role="status">Connecting…</span></div></div>
-<section class="band how"><div class="wrap"><h2>At the console</h2><ol>
+<div class="bar"><div class="wrap"><b id="prog"></b><span id="st" role="status">Connecting…</span></div></div>
+<section class="band"><div class="wrap"><h2>Second round: pictures</h2>
+<p>A team file imported without its picture files leaves the team with no crest or kits. These two folders carry the pictures.</p><ol>
+<li>Import all of <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-restore-with-pictures\WEPES</code> with Import Team. Fill in the first block.</li>
+<li>Then import the three files of <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-pictures\WEPES</code> and fill in the other three.</li>
+<li>To put those three back, import their folders from the restore folder again.</li></ol>
+<div id="tests2" style="margin-top:16px"></div></div></section>
+<section class="band how"><div class="wrap"><h2>First round, at the console</h2><ol>
 <li>Copy <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-v2\WEPES</code> to the USB drive. Don’t use the folder marked DO NOT USE.</li>
 <li>Edit → Data Management → Import/Export → Import Team, with <b>Apply player and squad data on</b>. Tick T01 to T14, one at a time or all together. No images are needed.</li>
 <li>If an import of all of them is refused, import them one at a time to see which file it is.</li>
 <li>Look at each team, fill in its answers below, then import the <code>zz_restore</code> files last.</li></ol></div></section>
-<main class="band"><div class="wrap"><h2>Where to find the teams</h2><div id="leagues"></div><h2 style="margin-top:32px">The tests</h2><div id="tests"></div></div></main>
+<main class="band"><div class="wrap"><h2>Where to find the teams</h2><div id="leagues"></div><h2 style="margin-top:32px">First round: the tests</h2><div id="tests"></div></div></main>
 <section class="band how"><div class="wrap"><h2>Put the teams back</h2>
 <p>Import all 14 <code>zz_restore</code> files together. They are the teams’ own files.</p>
 <div class="row"><span>Restore files</span><div class="seg" id="rest"></div></div>
@@ -82,22 +88,30 @@ const T=[
 ['t13','T13_4995.ted','CENTRAL CÓRDOBA SDE','Fixed by PES. Had no rivals; banners were FERROVARIOS, LOS PIBES, SNTGO ESTERO, BARRA DEL ESTE.',[['Rival Clubs','RIVER PLATE, VÉLEZ SARSFIELD, ARGENTINOS JUNIORS'],['Banner','T47 FIXED, T47 TEAM']]],
 ['t14','T14_2729.ted','PATRONATO','Fixed by PES. M. IBÁÑEZ (12) was goalkeeper and captain.',[['Goalkeeper','F. RIVASSEAU (1)'],['Captain','R. GARCÍA (22)']]]];
 const LG={t01:'LaLiga Hypermotion',t02:'Other Teams (Latin America)',t03:'Other Teams (Europe)',t04:'Sky Bet Championship',t05:'Other Teams (Latin America)',t06:'Sky Bet Championship',t07:'Other Teams (Latin America)',t08:'LaLiga Hypermotion',t09:'Bundesliga',t10:'Sky Bet Championship',t11:'National teams (Africa)',t12:'Other Teams (Latin America)',t13:'Liga Argentina',t14:'Liga Argentina'};
+const T2=[
+['r0','14 team folders','Restore with pictures','Import this folder first. It is each team’s own file with its pictures.',[['HAMBURGER SV: crest and kits','its own pictures, back'],['SOUTH AFRICA: kits','its own pictures, back']]],
+['p10','P10_4192.ted','PRESTON NORTH END','The same file as T10, now with its pictures in the folder.',[['Manager’s photo','the same photo as NEWCASTLE UNITED'],['Crest and kits','its own, showing']]],
+['p11','P11_37.ted','SOUTH AFRICA','The same file as T11, now with its pictures in the folder.',[['Crest','OLIMPIA’s crest'],['Kits','its own, showing']]],
+['p12','P12_4000.ted','DEPORTIVO BINACIONAL','The same file as T12, now with its pictures in the folder.',[['Strip list','has an Outfield 3rd'],['Picture on the Outfield 3rd','PEÑAROL’s 1st kit'],['Its other strips','its own pictures, showing']]]];
+Object.assign(LG,{r0:'All 14 teams of the first round',p10:'Sky Bet Championship',p11:'National teams (Africa)',p12:'Other Teams (Latin America)'});
+const ALL=[...T2,...T];
 const S={},$=i=>document.getElementById(i),st=$('st');let db=null;
 const seg=(id,k,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(v=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div>`;
 const sw=c=>c?`<span class="sw" style="background:rgb(${c.map(v=>Math.round(v*255/63)).join(',')})"></span>`:'';
-$('tests').innerHTML=T.map(([id,f,team,was,ch])=>`<article class="test" id="b-${id}"><div><h3>${team}</h3><p class="lg">${LG[id]}</p><p><code>${f}</code></p><p class="mut">${was}</p></div><div>
+const block=([id,f,team,was,ch])=>`<article class="test" id="b-${id}"><div><h3>${team}</h3><p class="lg">${LG[id]}</p><p><code>${f}</code></p><p class="mut">${was}</p></div><div>
 <div class="row"><b>Import</b>${seg(id,'res',['Accepted','Refused'],f+' import')}</div>
 ${ch.map(([w,x,c],i)=>`<div class="row chk"><span>${w}<br><span class="mut">Should be: ${sw(c)}${x}</span></span>${seg(id,'c'+i,['Yes','No'],w+' as it should be')}</div>`).join('')}
-<input type="text" id="n-${id}" data-id="${id}" data-k="note" aria-label="${f} note" placeholder="The game’s message, or what you saw instead"></div></article>`).join('');
-$('leagues').innerHTML=[...new Set(Object.values(LG))].sort().map(l=>`<div class="lrow"><b>${l}</b><span>${T.filter(x=>LG[x[0]]===l).map(x=>`<a href="#b-${x[0]}">${x[0].toUpperCase()} ${x[2]}</a>`).join('')}</span></div>`).join('')+'<p class="mut" style="margin-top:10px">To compare pictures: NEWCASTLE UNITED (T10) is in the Premier League; OLIMPIA (T11) and PEÑAROL (T12) are in Other Teams (Latin America).</p>';
+<input type="text" id="n-${id}" data-id="${id}" data-k="note" aria-label="${f} note" placeholder="The game’s message, or what you saw instead"></div></article>`;
+$('tests').innerHTML=T.map(block).join('');$('tests2').innerHTML=T2.map(block).join('');
+$('leagues').innerHTML=[...new Set(T.map(x=>LG[x[0]]))].sort().map(l=>`<div class="lrow"><b>${l}</b><span>${T.filter(x=>LG[x[0]]===l).map(x=>`<a href="#b-${x[0]}">${x[0].toUpperCase()} ${x[2]}</a>`).join('')}</span></div>`).join('')+'<p class="mut" style="margin-top:10px">To compare pictures: NEWCASTLE UNITED (T10) is in the Premier League; OLIMPIA (T11) and PEÑAROL (T12) are in Other Teams (Latin America).</p>';
 $('rest').outerHTML=seg('restore','res',['Done','Refused'],'Restore files');
 const get=id=>S[id]||{};
 const done=([id,,,,ch])=>{const x=get(id);return x.res==='Refused'||(x.res==='Accepted'&&ch.every((_,i)=>x['c'+i]))};
 function paint(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.id)[b.dataset.k]===b.dataset.v)));
   document.querySelectorAll('[data-k=note]').forEach(i=>{if(document.activeElement!==i)i.value=get(i.dataset.id).note||''});
-  T.forEach(t=>{const e=$('b-'+t[0]);e.classList.toggle('done',done(t));e.classList.toggle('refused',get(t[0]).res==='Refused')});
-  $('prog').textContent=T.filter(done).length+' of '+T.length+' done'}
+  ALL.forEach(t=>{const e=$('b-'+t[0]);e.classList.toggle('done',done(t));e.classList.toggle('refused',get(t[0]).res==='Refused')});
+  $('prog').textContent='Pictures: '+T2.filter(done).length+' of '+T2.length+' done · First round: '+T.filter(done).length+' of '+T.length}
 // one write at a time per test; dirty keeps a late snapshot from undoing an answer not saved yet
 const timers={},busy={},dirty={};
 async function flush(id){if(!db)return;if(busy[id])return;busy[id]=true;
@@ -106,7 +120,7 @@ async function flush(id){if(!db)return;if(busy[id])return;busy[id]=true;
 function put(id,k,v){S[id]=Object.assign({},S[id],{[k]:v});dirty[id]=true;paint();if(db)st.textContent='Saving…';clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),400)}
 document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)put(b.dataset.id,b.dataset.k,get(b.dataset.id)[b.dataset.k]===b.dataset.v?'':b.dataset.v)});
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d.k==='note')put(d.id,'note',e.target.value)});
-const text=()=>['Detailed Settings tests (question 47)',...T.map(([id,f,team,,ch])=>{const x=get(id);return`${f} ${team} (${LG[id]}): ${x.res||'not filled in'}${x.res==='Refused'?'':ch.map(([w],i)=>`; ${w}: ${x['c'+i]||'?'}`).join('')}${x.note?'; note: '+x.note:''}`}),'Restore: '+(get('restore').res||'not filled in'),...(get('free').note?['Also: '+get('free').note]:[])].join('\n');
+const text=()=>['Detailed Settings tests (question 47)',...ALL.map(([id,f,team,,ch])=>{const x=get(id);return`${f} ${team} (${LG[id]}): ${x.res||'not filled in'}${x.res==='Refused'?'':ch.map(([w],i)=>`; ${w}: ${x['c'+i]||'?'}`).join('')}${x.note?'; note: '+x.note:''}`}),'Restore: '+(get('restore').res||'not filled in'),...(get('free').note?['Also: '+get('free').note]:[])].join('\n');
 $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());$('cpm').textContent='Copied'}catch(e){$('cpm').textContent='The browser refused to copy'}});
 paint();
 (async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
