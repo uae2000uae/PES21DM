@@ -43,6 +43,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Open: C1 and C2 built on 7 December 2026 (`game-tests-2026-12-07-crest`), not tested yet |
 | 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Open: named alone it did not show (Q07D, 7 December 2026); the files suggest a board number |
+| 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Open: X1, X2, K1, K2 built on 7 December 2026 (`game-tests-2026-12-07-all`), not tested yet |
 
 ---
 
@@ -1094,5 +1095,27 @@ one (BRISTOL CITY 1, 0, 2); 42 files name a board and still carry 0xFFFFFFFF, an
 
 **Test:** the same file with board 1's number set to 0, with the picture; and look at one of the 42 teams that name
 boards without a number.
+
+**Result:** (not tested yet)
+
+---
+
+## 51. Do outfield places of the starting eleven and the free kick and corner takers show as set?
+
+**Why it matters:** question 47 tested the goalkeeper, the captain and the penalty taker; Detailed Settings also offers
+the ten outfield places and five more kick takers. *Depends on it:* `TED.detPatch`, `TED.DET` (SHEET 1524, ROLES 1564).
+
+**Test** (`D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES`, each file its team's own with only these bytes changed by `TED.detPatch`, pictures beside it; export check READY):
+- X1 `X1_110.ted` VALENCIA CF: A. DANJUMA (28), a substitute, starts in place 5 (LB) instead of JESÚS VÁZQUEZ (21). Bytes 1528, 1535.
+- X2 `X2_377.ted` BRIGHTON & HOVE ALBION: D. GÓMEZ (25) and A. WEBSTER (4) change places (3, CB, and 10, CMF). Bytes 1526, 1533.
+- K1 `K1_103.ted` LIVERPOOL FC: long free kick J. GOMEZ (2), was V. VAN DIJK (4); short J. FRIMPONG (30), was M. SALAH
+  (11); second A. ROBERTSON (26), was A. MAC ALLISTER (10). Bytes 1564 to 1566.
+- K2 `K2_106.ted` NEWCASTLE UNITED: left corner S. BOTMAN (4), right corner M. THIAW (12); both were BRUNO GUIMARÃES (39). Bytes 1567, 1568.
+Restore: `zz_restore_110`, `_377`, `_103`, `_106` in the same folder.
+
+| The game shows | What it means for the app |
+|---|---|
+| Every value as set | Record it as tested; the settings stay as built. |
+| A value not as set | That setting leaves Detailed Settings until its place is read again from a game export. |
 
 **Result:** (not tested yet)

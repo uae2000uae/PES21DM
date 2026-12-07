@@ -498,12 +498,12 @@ function impGuessImage(it){if(it.byFile||it.userSet)return;// named in a game fi
   if(c&&(!t||nameScore(base,c.name)>=nameScore(base,t.name))&&!isKit){it.kind='comp';it.target='comp:'+c.id;return}
   if(!t){it.kind=isKit?'kit':isMgr?'manager':embWord?'emblem':'';it.target='';return}
   if(isKit){const gk=/(gk|goalkeeper|keeper)/.test(low);const two=/(away|2nd|second|\b2\b)/.test(low),three=/(third|3rd|\b3\b)/.test(low);
-    it.kind='kit';it.target='kit:'+t.id+':'+(gk?(two?'GK 2nd':'GK 1st'):three?'3rd':two?'2nd':'1st');return}
+    it.kind='kit';it.target='kit:'+t.id+':'+(gk?'GK 1st':three?'3rd':two?'2nd':'1st');return}
   it.kind=isMgr?'manager':'emblem';it.target=(isMgr?'manager:':'emblem:')+t.id;
 }
 function impTargets(kind){
   if(kind==='comp')return compsArr().map(c=>['comp:'+c.id,c.name]);
-  if(kind==='kit')return teamsArr().flatMap(t=>KIT_SLOTS.map(s=>['kit:'+t.id+':'+s,t.name+' – '+s]));
+  if(kind==='kit')return teamsArr().flatMap(t=>KIT_SLOTS.map(s=>['kit:'+t.id+':'+s,t.name+' – '+kitPlaceLabel(s)]));
   if(kind==='manager')return teamsArr().map(t=>['manager:'+t.id,t.name+' manager']);
   if(kind==='stadium')return teamsArr().filter(t=>!isNationalTeam(t)).map(t=>['stadium:'+t.id,t.name+' stadium']);
   if(kind==='sponsor')return teamsArr().filter(t=>!isNationalTeam(t)).flatMap(t=>[0,1,2].map(i=>['sponsor:'+t.id+':'+i,t.name+' – board '+(i+1)]));

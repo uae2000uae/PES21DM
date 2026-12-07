@@ -74,6 +74,13 @@ TED.rgb=(d,L)=>L.map(([o,b])=>TED.readBits(d,o,b,6));
 TED.setRgb=(d,L,c)=>L.forEach(([o,b],i)=>TED.writeBits(d,o,b,6,c[i]));
 TED.stripBase=o=>[[o+23,0],[o+89,0],[o+89,6]];
 TED.stripName=id=>TED.DET.STRIP[id]||(id>=128?'Goalkeeper’s strip '+(id-127):'Outfield strip '+(id+1));
+/* A kit is named by the strip its file says it is, never by its place among the five kit records (the user, 7 December 2026:
+   "fix the kits tab naming"). Of the option file's 679 files, 28 have their 3rd or 4th strip in the first or second place, and
+   the fifth place is an outfield strip in every file that uses it, never a second goalkeeper's. The studio still keeps kits by
+   place (kit.slot: '1st', '2nd', 'GK 1st', '3rd', 'GK 2nd' = places 0 to 4); only what is shown changes. Without the file's
+   answer a place is named as most files use it. */
+const KIT_PLACE_ID=[0,1,128,2,3];
+const kitPlaceLabel=slot=>{const k=OF_KIT_SLOT.indexOf(slot);return k<0?String(slot):TED.stripName(KIT_PLACE_ID[k])};
 // the strips a team file carries: record place k, strip ID, base colour, picture name
 TED.strips=d=>{const D=TED.DET,out=[];for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;out.push({k,id:v%16384,base:TED.rgb(d,TED.stripBase(o)),file:TED.readStr(d,o+D.KITNAME,33)})}return out};
 // everything Detailed Settings shows, as the file has it

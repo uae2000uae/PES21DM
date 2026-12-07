@@ -28,6 +28,12 @@
    team.det: {c1:[r,g,b], c2:[r,g,b], strips:{<strip ID>:[r,g,b]}, rivals:[code,code,code], banners:[4 texts],
               xi:[11 player ids or null, by turn], roles:{cap|pk|lfk|sfk|fk2|lck|rck: player id}} */
 const TD_FILE=new Map();// team id -> {key, f}: the starting file's values, read once per file
+// a kit's name as the team's own file has it (kitPlaceLabel until the file is read; the page is drawn again once it is)
+const KIT_WARM=new Set();
+function kitLabel(t,slot){const k=OF_KIT_SLOT.indexOf(slot);if(k<0||!t)return kitPlaceLabel(slot);const info=teamFileInfo(t);if(!info)return kitPlaceLabel(slot);
+  const c=TD_FILE.get(t.id);if(c&&c.key===info.key){const s=c.f.strips.find(z=>z.k===k);return s?TED.stripName(s.id):kitPlaceLabel(slot)}
+  const w=t.id+'|'+info.key;if(!KIT_WARM.has(w)){KIT_WARM.add(w);tdFile(t).then(f=>{if(f&&S.ui.teamId===t.id&&f.strips.some(z=>z.id!==KIT_PLACE_ID[z.k]))rerender()}).catch(()=>{})}
+  return kitPlaceLabel(slot)}
 async function tdFile(t){const info=teamFileInfo(t);if(!info)return null;const c=TD_FILE.get(t.id);if(c&&c.key===info.key)return c.f;
   const f=TED.detail(TED.decrypt(TED.unb64(await info.load())));f.kind=info.kind;
   if(info.kind==='generic')f.banners=['','','',''];// a generic template's banners are another team's: cleared when it is written

@@ -139,7 +139,7 @@ const trImg=(id,label)=>{const i=S.images[id];if(!i)return '';return `<div class
 const trSec=(title,count,body,open)=>`<details class="toc-d" ${open?'open':''}><summary><b>${esc(title)}</b>${count!=null?` <span class="muted small">${count}</span>`:''}</summary><div class="toc-in">${body||'<div class="muted small">None</div>'}</div></details>`;
 const trTeamRow=t=>`<details class="toc-f" data-tree-team="${t.id}"><summary><b>${esc(t.name)}</b> ${tocTeamId(t)} <span class="muted small">${(t.players||[]).length} players</span></summary><div class="tree-body"></div></details>`;
 const trOwn=(label,own)=>`<div class="toc-f"><span class="toc-ic">IMG</span>${esc(label)} ${own?pesOwnTag():'<span class="muted small">none</span>'}</div>`;
-function trTeamBody(t){const kitRows=OF_KIT_SLOT.map((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);return k&&S.images[k.img]?trImg(k.img,'Kit '+s):ofOwnSlot(t,'kit:'+i)||(k&&!k.img)?trOwn('Kit '+s,ofOwnSlot(t,'kit:'+i)):''}).filter(Boolean);
+function trTeamBody(t){const kitRows=OF_KIT_SLOT.map((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);return k&&S.images[k.img]?trImg(k.img,'Kit: '+kitPlaceLabel(s)):ofOwnSlot(t,'kit:'+i)||(k&&!k.img)?trOwn('Kit: '+kitPlaceLabel(s),ofOwnSlot(t,'kit:'+i)):''}).filter(Boolean);
   const sp=spOf(t),boardRows=[0,1,2].map(i=>S.images[sp[i]]?trImg(sp[i],'Board '+(i+1)):trOwn('Board '+(i+1),ofOwnSlot(t,'sp'+(i+1))));
   const imgs=[t.emblem&&S.images[t.emblem]?trImg(t.emblem,isFlagImage(t.emblem)?'Flag':'Crest'):trOwn('Crest',ofOwnSlot(t,'emblem')),
     trSec('Kits',(t.kits||[]).filter(k=>S.images[k.img]).length+' of '+OF_KIT_SLOT.length,kitRows.join('')),
@@ -203,7 +203,7 @@ const pesOwnTag=label=>`<span class="tag t-upd" title="${esc(PES_OWN_TIP)}">${es
 const pesOwnNote=what=>`<p class="small" style="margin:6px 0 0">${pesOwnTag()} The option file names no ${esc(what)} here, so PES 2021 shows its own. Choose an image to replace it.</p>`;
 // the slots of a team that use the game's default, for the trees
 function ofOwnList(t){const out=[];if(!t||!t.of)return out;const has=id=>!!S.images[id];
-  if(!has(t.emblem)&&ofOwnSlot(t,'emblem'))out.push('crest');OF_KIT_SLOT.forEach((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);if(!(k&&has(k.img))&&ofOwnSlot(t,'kit:'+i))out.push('kit '+s)});
+  if(!has(t.emblem)&&ofOwnSlot(t,'emblem'))out.push('crest');OF_KIT_SLOT.forEach((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);if(!(k&&has(k.img))&&ofOwnSlot(t,'kit:'+i))out.push('kit '+kitPlaceLabel(s))});
   if(!has(t.managerPhoto)&&ofOwnSlot(t,'manager'))out.push('manager photo');if(!isNationalTeam(t)&&!has(t.stadiumImg)&&ofOwnSlot(t,'stadium'))out.push('stadium');
   const sp=spOf(t);[0,1,2].forEach(i=>{if(!has(sp[i])&&ofOwnSlot(t,'sp'+(i+1)))out.push('board '+(i+1))});return out}
 // When a name goes into a slot the file left to the game, the slot is switched off the default too: the crest and stadium numbers
@@ -226,10 +226,11 @@ let _KIT_TPL;const kitTpl=()=>{if(_KIT_TPL!==undefined)return _KIT_TPL;_KIT_TPL=
      strip of the same kind, its own strip ID, and a line in the team's list of strips at 128, as every strip of the option
      file has (the ID says which strip it is: TED.DET). Records in the option file: place 2 is the goalkeeper's 1st (128), the
      others outfield (0, 1, 2, 3). Only in a file that carries its own strips (byte 14816 = 0), or for a 3rd or 4th strip:
-     a file that leaves its main strips to the game has no record for them in any of the 412 such files. The fifth record is
-     left alone: the Kits tab still calls it "GK 2nd", and in every option-file file it is an outfield strip. */
+     a file that leaves its main strips to the game has no record for them in any of the 412 such files. The fifth record
+     is an outfield strip in every option-file file that uses it, so it takes the 3rd or 4th strip's ID as the fourth does
+     (it was called "GK 2nd" until 7 December 2026). */
   {const D=TED.DET,code=TED.readNum(d,TED.TEAM,4),rec=k=>D.KIT+D.KITLEN*k,idOf=k=>{const v=TED.readNum(d,rec(k),4);return v?v%16384:-1};
-    for(let k=0;k<4;k++){if(!named(rec(k)+D.KITNAME)||idOf(k)>=0)continue;const used=new Set([0,1,2,3,4].map(idOf));
+    for(let k=0;k<5;k++){if(!named(rec(k)+D.KITNAME)||idOf(k)>=0)continue;const used=new Set([0,1,2,3,4].map(idOf));
       const id=k===2?128:[[0,1,0,2,3][k],2,3].find(x=>!used.has(x));if(id===undefined||used.has(id)||(d[D.OWN]!==0&&id!==2&&id!==3))continue;
       const src=[0,1,2,3,4].find(j=>j!==k&&idOf(j)>=0&&(idOf(j)>=128)===(id>=128));if(src===undefined)continue;
       d.set(d.subarray(rec(src)+4,rec(src)+D.KITNAME),rec(k)+4);TED.writeNum(d,rec(k),4,code*16384+id);
@@ -237,7 +238,7 @@ let _KIT_TPL;const kitTpl=()=>{if(_KIT_TPL!==undefined)return _KIT_TPL;_KIT_TPL=
       if(!L.some(v=>Math.floor(v/16384)!==D.NONE&&v%16384===id)){const i=L.findIndex(v=>Math.floor(v/16384)===D.NONE);if(i>=0)TED.writeNum(d,D.LIST+4*i,4,code*16384+id)}
       ch=true}}
   if(named(OF_IMG.stadium)&&TED.readNum(d,TED.TEAM+12,2)===0xFFFF){TED.writeNum(d,TED.TEAM+12,2,0);ch=true}
-  for(let k=0;k<5;k++){if(!named(1766+132*k)||!blank(d,k))continue;const fam=(k===2||k===4)?[2,4]:[0,1,3];
+  for(let k=0;k<5;k++){if(!named(1766+132*k)||!blank(d,k))continue;const fam=k===2?[2]:[0,1,3,4];
     let from=d,src=[...fam,0,1,2,3,4].find(j=>j!==k&&named(1766+132*j)&&!blank(d,j));
     if(src==null){const t=kitTpl();if(t){from=t;src=[k,...fam,0,1,2,3,4].find(j=>!blank(t,j))}}
     if(src!=null){d.set(from.subarray(hdr(src),hdr(src)+H),hdr(k));ch=true}}
@@ -358,7 +359,7 @@ const codeNo=(kind,id)=>kind==='comp'?'slot '+(slotOf(id)||id):'code '+id;
 const IMG_SLOTS_T=[['emblem',0],['manager',0],['stadium',0],['sp1',0],['sp2',0],['sp3',0],['kit',0],['kit',1],['kit',2],['kit',3],['kit',4]],IMG_SLOTS_C=[['emblem',0]];
 const imgIsT=o=>Array.isArray(o.players);
 const imgSlotKey=(o,kind,k)=>(imgIsT(o)?'T':'C')+':'+o.id+':'+kind+':'+(k||0);
-const imgSlotLabel=(o,kind,k)=>!imgIsT(o)?'Logo':kind==='kit'?'Kit '+(OF_KIT_SLOT[k]||k+1):({emblem:'Crest',manager:'Manager photo',stadium:'Stadium',sp1:'Board 1',sp2:'Board 2',sp3:'Board 3'})[kind];
+const imgSlotLabel=(o,kind,k)=>!imgIsT(o)?'Logo':kind==='kit'?'Kit: '+(OF_KIT_SLOT[k]?kitPlaceLabel(OF_KIT_SLOT[k]):k+1):({emblem:'Crest',manager:'Manager photo',stadium:'Stadium',sp1:'Board 1',sp2:'Board 2',sp3:'Board 3'})[kind];
 const imgSlotCls=(o,kind)=>kind==='kit'?'kit':/^sp\d$/.test(kind)?'sponsor':kind==='emblem'?(imgIsT(o)?'emblem':'comp'):kind;
 const IMG_CLS_LBL={emblem:'Team crest',comp:'Competition logo',kit:'Kit',manager:'Manager photo',stadium:'Stadium',sponsor:'Sponsor board'};
 function imgSlotImage(o,kind,k){if(!imgIsT(o))return o.emblem||'';if(kind==='emblem')return o.emblem||'';if(kind==='manager')return o.managerPhoto||'';if(kind==='stadium')return o.stadiumImg||'';

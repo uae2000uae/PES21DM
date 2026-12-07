@@ -294,7 +294,7 @@ function orKind(path){const mk=orMarked(path);if(mk)return mk;const f=orBase(pat
   return ''}
 // the kit slot a file name means: GK 1st / GK 2nd for a goalkeeper kit, else 1st (home), 2nd (away) or 3rd (third)
 function orKitSlot(path){const f=orBase(path).toLowerCase();
-  if(/(gk|goalkeeper|keeper|portero)/.test(f))return /(gk ?2|2nd|away|second|[ _]2$)/.test(f)?'GK 2nd':'GK 1st';
+  if(/(gk|goalkeeper|keeper|portero)/.test(f))return 'GK 1st';// the file has one goalkeeper's strip: the fifth kit place is an outfield strip (7 December 2026)
   if(/(third|thitd|thirrd|3rd|3th|tercer|[ _]3$)/.test(f))return '3rd';
   if(/(away|visit|2nd|second|[ _]2$|_p2)/.test(f))return '2nd';return '1st'}
 // a second home or away kit, a fourth kit: a variant the team file has no slot of its own for
@@ -340,7 +340,7 @@ function orPlan(path){const kind0=orKind(path);const o=orOwner(path,kind0);if(!o
   if(kind==='manager')return S.images[t.managerPhoto]?{path,kind,o,note:'No free slot: '+nm+' already has a manager photo.'}:{path,kind,o,ok:true};
   if(kind==='stadium'){if(isNationalTeam(t))return{path,kind,o,note:nm+' is a national team: its team file has no stadium slot.'};return S.images[t.stadiumImg]?{path,kind,o,note:'No free slot: '+nm+' already has a stadium image.'}:{path,kind,o,ok:true}}
   if(kind==='sponsor'){const i=spOf(t).findIndex(id=>!S.images[id]);return i<0?{path,kind,o,note:'No free slot: all 3 sponsor boards of '+nm+' are taken.'}:{path,kind,o,ok:true,slot:i}}
-  const want=orKitSlot(path),fam=/^GK/.test(want)?['GK 1st','GK 2nd']:['1st','2nd','3rd'];const has=s=>{const k=(t.kits||[]).find(k=>k.slot===s);return !!(k&&S.images[k.img])};
+  const want=orKitSlot(path),fam=/^GK/.test(want)?['GK 1st']:['1st','2nd','3rd'];const has=s=>{const k=(t.kits||[]).find(k=>k.slot===s);return !!(k&&S.images[k.img])};
   // its own slot first (a slot the game fills with its default kit counts as free); a variant kit only takes a free slot of its family
   if(orKitAlt(path)&&has(want)){const free=fam.filter(s=>!has(s));if(!free.length)return{path,kind,o,note:'A variant kit (second home or away, fourth): '+nm+'\'s team file has no free '+(fam.length===2?'goalkeeper':'outfield')+' kit slot for it.'}}
   const slot=[want,...fam.filter(s=>s!==want)].find(s=>!has(s));

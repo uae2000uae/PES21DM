@@ -1477,6 +1477,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     with no manager photo showed the one its file named (the mark, byte 676 bit 2, and number, bytes 674-675), and a club
     with no 3rd strip showed an Outfield 3rd with the named picture (strip record, ID and list line). A national team
     did not take a crest from its file (as in test 85); the crest mark on a club is not tested.
+  - **A kit is named by the strip its file says it is, never by its place** (the user, 7 December 2026: "fix the kits tab
+    naming"). The Kits tab, the slot list and every label show Outfield 1st, 2nd, 3rd, 4th or Goalkeeper's 1st from the
+    strip ID in the team's own file (28 of the option file's files hold their 3rd or 4th strip in the first or second
+    place). The fifth kit place is an outfield strip in every file that uses it: it is no longer called "GK 2nd", a second
+    goalkeeper picture is not put there, and a kit added there gets a strip record as the fourth place does. Kits are
+    still kept by place (`kit.slot`); only the name shown changed. *Where:* `kitLabel` (app-team-detail.js),
+    `kitPlaceLabel`, `KIT_PLACE_ID` (app-team-files.js), `kitsTab`, the `TED.build` wrapper (app-boot.js), `orKitSlot`.
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.
