@@ -26,17 +26,17 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 7 | Do the studio's "PES default image" markers work in the game, both ways? | Answered for handing back (7 December 2026): a crest, a 1st kit and a sponsor board handed back show the game's own. A board named on a team with none did not show: question 50 |
 | 8 | What does a team-info file do when *Apply player and squad data* is on? | Answered for ON (1 December 2026): the name changes and every squad place shows "---". OFF: nothing seen to change; not confirmed |
 | 13 | Competition IDs: which number does the game go by, and which competitions can a file change? | Run on 3 December 2026. Own code and slot: the title shows. The game's own competitions (KONAMI Cup and League): title and logo do not show. A code and a slot of two competitions: two different results (13a second file, 13b), not settled |
-| 15 | Can a competition take more teams than it has, and how many? | Waiting for leagues with a competition file (the user's table, 2 December 2026); new test, run with question 42. Settled for the other kinds |
+| 15 | Can a competition take more teams than it has, and how many? | Rewritten as question 53 (the user, 7 December 2026) |
 | 17 | What else of a licensed team can a file change, and are the "name may be fixed" teams fixed? | Answered (7 December 2026): a fixed team took a stadium name from its file; its short name and manager name did not change |
 | 18 | What does the game keep of a team the studio deletes? | Partly answered (1 December 2026): two new players on another club's IDs show by name, that club is two shorter. 18a not looked at |
 | 24 | What does a team's country (team block +14) decide in the game? | Run on 1 December 2026: nothing seen to change. Reopened as question 42 (the user, 2 December 2026: the country places a team with no league in a pool) |
-| 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Closed for the "---" rows (the user, 1 December 2026: "you know everything about this, no more tests"). New IDs: three files refused on 1 December; the lock stays |
+| 25 | Which player IDs does the game take from a team file, and can a team file bring a new player on a new ID? (the "---" rows of 24 November) | Closed for the "---" rows. New IDs: rewritten as question 54 (the user, 7 December 2026); the lock stays until then |
 | 26 | Can a team file change a team's emblem, licensed or not? | Answered (the user, 1 December 2026: "we did that 19th and 22nd"): emblems go with team names. The crest tests of 1 December decide nothing |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026). Open: can another club take a Classic Teams place with its own name, and can a third Classic team exist? |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Mostly answered (3 December 2026): a national team takes a club player whose record is in its file, and he stays at his club; an ID with no record is refused; a national player renamed in the national team's file showed "---" there and the new name at his club |
 | 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Run again on 7 December 2026 with logos beside the files: nothing seen to change, and the logo stayed. The Roshn Saudi League's two "title: No" answers are withdrawn (the user looked at LaLiga) |
 | 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Mostly answered (3 December 2026): a club loses exactly the players another club takes; a club left under 11 is back at 11. Which players fill it: not seen |
-| 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
+| 42 | How does a team get into a pool, and what does its country number decide? | Rewritten as question 52 (the user, 7 December 2026). Stands: a country number did not move a pool team |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
 | 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Answered (7 December 2026): T1 and T2 both refused, so the game refuses a player on 64906, the placeholder ID of the downloaded Roshn package |
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
@@ -44,6 +44,11 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Answered (7 December 2026): yes, both another club's picture and a new picture showed |
 | 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Answered (7 December 2026): its name, a number and bits 5 and 6 of byte 113; with all three it showed on three teams, and the backdrop colour came in as set |
 | 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
+| 52 | How does a team get into a pool, so an old team stays in the game when its league is replaced? | Open: rewritten on 7 December 2026, files not built |
+| 53 | Can a league have fewer or more teams than the game gives it? | Open: rewritten on 7 December 2026, files not built |
+| 54 | Can a team file bring a new player on a new player ID? | Open: rewritten on 7 December 2026, files not built. The lock on new IDs stays |
+| 55 | Can a team file bring a new team on a new team ID? | Open: rewritten on 7 December 2026, files not built |
+| 56 | What happens to a player whose ID is replaced with his eFootball ID? | Open: rewritten on 7 December 2026, files not built. The studio keeps the two apart until then |
 
 ---
 
@@ -1180,3 +1185,220 @@ Restore: `zz_restore_110`, `_377`, `_103`, `_106` in the same folder.
 **Result:** 7 December 2026 (read from the results page): X1 "Accepted", the substitute starts "Yes", the player he
 replaced on the bench "Yes", the other ten "Yes". X2 "Accepted", both players in each other's place "Yes", the other nine
 "Yes". K1 "Accepted", long, short and second free kick takers "Yes". K2 "Accepted", left and right corner takers "Yes".
+
+---
+
+## Still to do: five questions rewritten on 7 December 2026
+
+The user, 7 December 2026: "still to do ... some were tested before and rules were written, but issues with the exports
+prevented from having a good answers, so I kept the system safer the current way. rewrite the questions and needed tests
+for them and we will continue later." Questions 52 to 56 replace the open parts of 42, 15, 25 and the test of new team
+codes. **No file is built yet**: the user picks which to run first.
+
+**Why the earlier runs gave no good answer, and how every file of 52 to 56 is built.** Each fault below made the game
+refuse or spoil a file for a reason the test was not about:
+
+| Fault in the earlier files | Found | The rule for these tests |
+|---|---|---|
+| A team file went in without the pictures it names: the team lost them, and no picture test could be judged | Question 48, 7 December | Every team file sits in a folder with every picture it names; every competition file with its logo |
+| A rebuilt file did not keep the code's own layout (40 squad places listed, byte 14816) | Question 44, 3 December | A test file is the code's own file with only the test's bytes changed, written by the studio's own code |
+| Players on IDs only a downloaded package has (8 digits, an empty placeholder) | Questions 36 and 46 | No test file carries such a player unless he is the thing tested |
+| Two or more things changed in one file | Tests 81 to 87, question 17 | One change per file; a file with everything together only after each part passed alone |
+| The page did not say how things looked before | Questions 17 and 32 | Every block gives the before-value, and a look-only step comes first where the before is not in a file |
+| Picture names of the coded package, or teams whose codes hold other clubs since 29 November | The first build of question 47 | Built on teams whose file in the install of 29 November is the option file's own and that no later import changed |
+| No way back | Several | A restore file for every team and competition touched, with its pictures, named `zz_restore_` |
+
+**Where the game can show the answer itself, it is asked first.** The best results of 7 December came from the game's
+own export (OLIMPIA's sponsor boards and backdrop): the user makes the change in the game's Edit, exports the team or
+competition to the USB drive, and the file shows exactly what the game writes. Questions 53, 54 and 55 start that way.
+
+---
+
+## 52. How does a team get into a pool, so an old team stays in the game when its league is replaced?
+
+**What the user wants.** "how to move teams to team pools (to keep old teams in the game when their league is replaced)."
+When a league's slot is given to another league (the Indonesian league's codes now hold the Roshn Saudi League's clubs),
+the old clubs should stay in the game as teams of a pool (Other Teams (Asia), (Europe), (Latin America)), not vanish.
+
+**What is known.**
+- A team plays where its code is (tests 17 to 57). A pool is a set of team codes like a league; the studio already gives
+  a team a free code of a pool (*Change competition*, `leagueFreeCodes`), and one such move was made in the scratch
+  studio on 7 December (LE MANS FC to a free code of Other Teams (Europe)). Never seen in the game.
+- The country number does not move a pool team (question 42, 3 December: a Latin America pool team given England's
+  number stayed; a Europe pool team given a Latin American number "cant find it anywhere", not explained).
+- After the downloaded Roshn package: its four clubs that did not fit the league are on AFC Champions League codes ("none
+  of them in other, all in AFC"). The user's first report was that the left-out teams "ended up in other teams Asia".
+- What became of the Indonesian clubs whose codes the Saudi clubs took is not known: nobody looked.
+
+**What the studio does now (the safe way).** It never empties or removes a club a season leaves out; it keeps it in the
+project. It offers a pool's free codes, and nothing says the game shows a team there.
+
+**Test**
+1. Look only, no import. In the game, write down: the teams of each Other Teams pool and how many; whether any Indonesian
+   club (BALI UNITED, PERSIB BANDUNG) is anywhere in the game; whether a pool's list has empty places.
+2. P1: an old club's own file (BALI UNITED's, from the option file) written on a free code of Other Teams (Asia), with
+   its pictures, **without its players** (a team-info file), imported with *Apply player and squad data* off. Is it in
+   the pool, by name, with its crest and kits?
+3. P2: the same with its players, *Apply player and squad data* on. Before: note how many players AL NASSR (the club on
+   its old code) has. After: is the club in the pool with its squad, and did AL NASSR or any other club lose players?
+4. P3: a second old club on a second free code of the same pool, to see whether a pool takes more than one.
+5. P4, only if 2 to 4 pass: the same on a pool code that already has a team. Which of the two does the game keep?
+
+| The game shows | What it means for the app |
+|---|---|
+| P1 in the pool with pictures | A free pool code is the way: when a league is replaced, the studio offers to move each old club to a free code of its region's pool. |
+| P1 refused, or not listed | The pool's free codes are not places the game fills from a file: the studio stops offering them, and the old clubs stay in the project only. |
+| P2 took players from other clubs | Old clubs move as team-info files only, or after their players are given free IDs; the export says which. |
+| P3 fails where P1 passed | A pool takes a limited number: the studio counts the free places and says when none is left. |
+
+**Result:** (not tested yet)
+
+---
+
+## 53. Can a league have fewer or more teams than the game gives it?
+
+**What the user wants.** "how to reduce or increase number of teams in a league."
+
+**What is known.**
+- A league is the set of team codes the game gives it; no team or competition file carries a list of teams (question 14).
+- The user's counts in the game, 3 December: Premier League 20, LaLiga EA SPORTS 20, Bundesliga 20, Sky Bet Championship
+  24, LaLiga Hypermotion 22, Roshn Saudi League 14, ADNOC Pro League 14. The Roshn package holds 18 clubs and the league
+  shows 14: the size followed the slot, not the package.
+- The user's table: number of teams ✕ for the game's own leagues, the World Cup and Classic Teams; ✓ for pools (question
+  52); the AFC Champions League has 32. **Open: leagues with a competition file.**
+- A team's own file on its own code cannot add it to a league (the 31-team files of 24 and 30 November). The game's Edit
+  had no add or swap option (the user, 24 November). Bytes 106 to 111 of a competition file changed nothing seen in Edit,
+  the number of teams included (question 32, 7 December).
+
+**What the studio does now.** A project may file any number of teams under a competition, but only a team holding a code
+of that league is in it in the game; the Summary lists the moves that cannot be made.
+
+**Test**
+1. Look only. Edit → Competitions (or Competition Structure): for one league with a competition file, is there any
+   option that changes which teams are in it or how many? Write down every option on that screen.
+2. **The game's own files.** Export from the game, to the USB drive, the competition files of two leagues of different
+   size (Sky Bet Championship, 24, and the Roshn Saudi League, 14), and one team of each. Nothing is imported: the two
+   competition files are compared byte by byte for a size or a list of teams.
+3. If step 1 found an option: use it once (move one team), export the same competition and both teams again, and send
+   the files. The difference is the place to write.
+4. N1, only if 2 or 3 found a place: the smaller league's file with that place set as the larger one's, with its logo.
+   Count the league's teams before and after, and start a League mode: how many fixtures per round?
+5. N2: the reverse, a league made one team smaller.
+
+| The game shows | What it means for the app |
+|---|---|
+| Step 1: no option, step 2: no size or list in the files | Number of teams is ✕ for these leagues too: a new club takes the code of a team that leaves, and the studio says so when a league is over its size. |
+| A place is found and N1 or N2 changes the count | The studio writes it: a league's size is set on the competition's page, within what the test showed. |
+| The count changes but League mode breaks | Offered only within the sizes seen working; the page says which. |
+
+**Result:** (not tested yet)
+
+---
+
+## 54. Can a team file bring a new player on a new player ID?
+
+**What the user wants.** "can we create new player IDs." Today a new player can only take the ID of a player who left
+(a free ID), so a project can never hold more players than the option file's files do.
+
+**What is known.**
+- THE LOCK (rule book, 25 November): the studio never writes a player on an ID no game file holds.
+- 1 December: three files with players on new IDs were each refused, "players who cannot be imported" (two new, one per
+  ID range, ten new). Those files were the option file's own with players added; whether anything else in them was at
+  fault was not ruled out.
+- 26 November: a downloaded league brought 81 players on created IDs and all showed by name, so created IDs can come in
+  from a file. That was another maker's file.
+- Refused since: 8-digit IDs only a package holds (question 36); an empty placeholder's ID (question 46).
+- A new player on an ID another club's player holds was accepted and showed by name; that club lost its player (25e, 41).
+
+**What the studio does now.** The lock: no new ID is offered or written; *Allocate free IDs* and *Make room* are the only
+ways.
+
+**Test**
+1. **The game's own file.** In the game, Edit → Players: create one new player (any name, write it down) and register
+   him in one team (U. DE CONCEPCIÓN). Export that team to the USB drive and send the file. Nothing is imported. It
+   shows the ID the game gives a created player and every byte of his record.
+2. Create a second player in another team and export it: do the two IDs follow each other?
+3. G1: U. DE CONCEPCIÓN's own file with **one** more player, written the way the game wrote its own in step 1, on the
+   next ID after the game's. Before: the squad's size. After: is he there by name, with his position and ratings?
+4. G2: the same player record on an ID of a range the game did not use in step 1 (one file per range, as on 1 December).
+5. G3, only if G1 passed: five new players at once in one team; then G4, one new player each in two teams, imported
+   together.
+6. After each: open two other clubs and check no player went missing.
+
+| The game shows | What it means for the app |
+|---|---|
+| G1 by name | New IDs work when written as the game writes them: the lock opens for that range, and the studio gives new players the next ID, never one in use. |
+| G1 refused, though built from the game's own record | A team file cannot bring a new ID: the lock stays for good, and only free IDs are used. |
+| G2 refused, G1 not | Only the game's own range works: the studio uses that range alone. |
+| G3 or G4 fails | New players go in one team, or a few, at a time: the export splits them and says so. |
+
+**Result:** (not tested yet)
+
+---
+
+## 55. Can a team file bring a new team on a new team ID?
+
+**What the user wants.** "can we create new team IDs." Today a new club must take the code of a team the game has.
+
+**What is known.**
+- A file on a code the user's game does not have is refused, "doesn't exist": 2496 and 2497 (NEW YORK RED BULLS and TORONTO
+  in the option file) on 3 December; the J1, J2 and Other Teams (Africa) codes in tests 62 to 64.
+- The one rule of 7 December: a team with no confirmed game ID is not in the game, and an unconfirmed ID is taken off.
+- Whether the game has any way of its own to add a team was never looked for.
+
+**What the studio does now.** Never a made-up ID: a new club takes a free code of its league or pool, or stays in the
+project without one.
+
+**Test**
+1. Look only. In Edit → Teams and Edit → Competitions: is there any option to create a team, or to copy one? In
+   Import/Export → Import Team: when a file is for a team the game does not have, what exactly does the message say?
+2. T1: a team file that is U. DE CONCEPCIÓN's own, with its pictures, written on **one** code no team of the game has
+   (the number after the highest code of Other Teams (Latin America)), without players, *Apply player and squad data*
+   off. Accepted? Is there one more team in the pool?
+3. T2: the same on a code inside the game's range that no team holds (a gap in the game's list).
+4. T3, only if T1 or T2 passed: with its players.
+
+| The game shows | What it means for the app |
+|---|---|
+| T1 and T2 refused, and step 1 finds no option | New team IDs do not exist: the rule stays, and the studio never offers one. |
+| T2 accepted, T1 refused | The game has places it does not list: those codes join the game's list as free codes of their league or pool. |
+| T1 accepted | The game adds teams from files: the studio offers a new code when a league or pool is full, within what the test showed. |
+
+**Result:** (not tested yet)
+
+---
+
+## 56. What happens to a player whose ID is replaced with his eFootball ID?
+
+**What the user wants.** "what happens to players when their IDs is replaced with efootball new IDs (i recently deleted
+this row from updated data)." A Live update finds a player in eFootball under eFootball's own number; the question is
+whether that number may ever become his ID in a PES 2021 team file.
+
+**What is known.**
+- eFootball's numbers are not PES 2021's. Some are the same man, some another man (Callum Styles' eFootball number is
+  M. BROWNE's ID in the option file), some an ID the game does not have.
+- An 8-digit ID the game does not have is refused with the whole file (question 36).
+- A player written on an ID another club's player holds is accepted and shows by name, and that club loses its player
+  (25e, question 41). Whether he keeps the other man's face, boots or ratings was not looked at.
+- The studio no longer changes a player's ID from a Live update: eFootball's number is kept apart (`efPid`), only to
+  find him there again.
+
+**What the studio does now.** Nothing: a player's game ID never changes by an update.
+
+**Test** (one team, one player per file, each with the before-values on the page: his name, face, position and overall
+rating in the game, and the same for the other man where there is one)
+1. E1, the control: a player whose eFootball number equals his own PES 2021 ID. The file is his team's own. Nothing
+   should change.
+2. E2: a player moved to his eFootball number, where the game holds **another man** on that number. In his team: who
+   shows, with whose face and ratings? In the other man's team: is he still there?
+3. E3: a player moved to his eFootball number, where **no file of the game holds it** and it is under 8 digits. Accepted?
+   Does he show, with which face?
+4. E4: the same with an 8-digit number (refused in question 36; run once more on a file with nothing else changed).
+
+| The game shows | What it means for the app |
+|---|---|
+| E2 shows the right name with the other man's face, or takes the other man from his club | An eFootball number must never be written as an ID: the rule stays as it is, for good. |
+| E3 accepted and he shows as himself | Such a number works as a new ID: it joins question 54's answer, and the studio may use it for a player who has no ID. |
+| E3 and E4 refused | eFootball's numbers are only for looking a player up; nothing else changes. |
+
+**Result:** (not tested yet)
