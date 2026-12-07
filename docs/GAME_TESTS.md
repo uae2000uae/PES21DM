@@ -79,6 +79,27 @@ Folder: `D:\PES21-local-test\final-exports\game-tests-new\WEPES` (21 team files)
 
 ---
 
+## The run of 7 December 2026 on older questions (46, 7, 17, 32), chosen by the user
+
+The earlier runs of questions 7, 17 and 32 judged nothing: their team and competition files went in without the picture
+files they name, which leaves a team without its pictures (question 48), and the page gave no before-values. Built again
+on 7 December 2026, each file in a folder with every picture it names; results page `docs/game-test-run-2026-12-07-old.html`,
+published as "Old Questions Tests". Folder `D:\PES21-local-test\final-exports\game-tests-2026-12-07-old-questions`. Not tested yet.
+- **46:** T1 and T2 of 3 December (`game-tests-2026-12-03-alahli-3`, already with their pictures), as they are.
+- **7** (teams unchanged since the install of 29 November, one change each): `Q07A_366.ted` LEVANTE UD, crest handed back
+  to the game as *Remove reference* writes it (number 0xFFFF, no name, mark off); `Q07B_2350.ted` SC FREIBURG, 1st kit
+  handed back (blank kit header and name); `Q07C_1760.ted` BRISTOL CITY, sponsor board 1's name blanked; `Q07D_2551.ted`
+  U. DE CONCEPCIÓN (no boards), board 1 named `Sky1.png`.
+- **17** (teams fixed by PES, Liga Argentina, one field each): `Q17A_2730.ted` SARMIENTO, short name SAR to T17;
+  `Q17B_2538.ted` UNIÓN, stadium name Estadio 15 de Abril to T17 TEST STADIUM; `Q17C_1236.ted` ARGENTINOS JUNIORS,
+  manager name G. MILITO to T17 MANAGER (46 bytes at 677).
+- **32:** the five competition files of 30 November, unchanged, each with its logo picture in `Logo`: Q32A, Q32B, Q32E on
+  LaLiga Hypermotion (80), Q32C, Q32D on the Roshn Saudi League (52). The page asks for title, logo and number of teams
+  against how they were.
+- Restore: `3 Restore teams` and `3 Restore competitions`, the same teams' and competitions' own files with their pictures.
+
+---
+
 ## Seen in the game by the user, 7 December 2026: which teams of the big leagues are locked
 
 The user: "in Premier League, only Arsenal, Manchester United cannot edit the team name and emblem and home ground, while
