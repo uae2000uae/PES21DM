@@ -65,6 +65,17 @@ locks *Short name* and *Stadium* from these rows (`infoTab`). The *What can chan
 reason under the table (`ledgerNotesHTML`). Detailed Settings asks the ledger for every section too (`tdLock`): colours through the
 sign row for a file that leaves its strips to the game, the team sheet, rival teams and banners through `gameRule`.
 
+**The ledger is edited in the studio** (the user, 7 December 2026: "make the ledger editable from the studio in game codes
+page"). Game codes → *What can change* → *The ledger of game rules*: every row has its answer (Can change, Cannot, Not
+tested yet) and its reason to change; a rule can be added for one league or one team; a league's or team's row can be
+removed and put back; the marks of the table by kind are edited in a grid; *Put the whole ledger back as it ships* drops
+every edit. An edit applies at once to the tags, the locks, the export and the page. A rule needs its reason: an empty
+one is refused. The rows in `js/app-ledger.js` are the ledger as it ships (`LEDGER_BASE`); your edits are kept in the
+project, `settings.ledgerEdits`, by the row's key (who|what), and `LEDGER` is always the two together (`ledgerSync`). The
+two sign rows are switches: while a sign's row says Cannot, the sign counts. A rule the user states in chat is still added
+to the file, so it ships with the studio. *Where:* `ledgerSync`, `ledgerEdit`, `ledgerKey` (app-ledger.js);
+`ledgerNotesHTML`, `CH.lgSet`, `CH.lgWhy`, `ACT.lgAdd`, `ACT.lgDel`, `ACT.lgBack`, `ACT.lgBackAll` (app-boot.js).
+
 ### In the game, or not: one rule
 
 **A team or competition is in the game when it holds a confirmed game ID, and not in the game when it holds none. There

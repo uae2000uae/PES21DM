@@ -285,6 +285,11 @@ given a free code of the league, or the code of a team it replaces. It is kept t
 built from another baseline starts with all of them empty (rule book, "What Health check hid or picked belongs to the
 baseline option file").
 
+`settings.ledgerEdits` holds the user's edits to the ledger of game rules, by a row's key (`team:101|tnames`,
+`league:thai-league|tnames`, `kind:pool|logo`, `fixed|tshort`, `any|tboards`, `sign:ownCrest|tnames`): `{a, why}` changes
+a built-in row or adds one, `{del:true}` takes a built-in row out; no entry means the row as the studio ships it.
+`settings.ledgerAt` is when they last changed.
+
 `settings.spNums` holds the number the studio gave a new sponsor board picture, by picture name in lower case (rule book,
 "A sponsor board is written with its name, a number and two marks"); a picture the option file already numbers keeps that.
 

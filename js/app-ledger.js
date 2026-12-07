@@ -87,18 +87,38 @@ lgRow({any:true},'tkits','y','Game tests 48 and 49, 7 December 2026: a new 3rd s
 lgRow({any:true},'tshort','y','Not tested on a team that is not fixed; offered as before');
 lgRow({any:true},'tstadium','y','Offered as before; a fixed team took one in game test 17');
 
+/* ---- YOUR EDITS (the user, 7 December 2026: "make the ledger editable from the studio in game codes page") ----
+   The rows above are the ledger as it ships (LEDGER_BASE). What you change on Game codes → What can change is kept in the
+   project, settings.ledgerEdits, by the row's key (who|what): {a, why} changes a row or adds one, {del:true} takes a
+   built-in row out, and removing the entry puts the original back. LEDGER is always the two together, rebuilt whenever
+   the edits change (ledgerSync), so every reader sees your edits at once. A row is its key: one answer per who and what. */
+const LEDGER_BASE=LEDGER.map(r=>Object.assign({},r));
+const lgWhoKey=w=>w.kind?'kind:'+w.kind:w.league?'league:'+w.league:w.team?'team:'+w.team:w.fixed?'fixed':w.any?'any':'sign:'+w.sign;
+const ledgerKey=r=>lgWhoKey(r.who)+'|'+r.what;
+const lgWhoOf=k=>{const s=k.split('|')[0],i=s.indexOf(':'),a=i<0?s:s.slice(0,i),b=i<0?'':s.slice(i+1);return a==='kind'?{kind:b}:a==='league'?{league:b}:a==='team'?{team:+b}:a==='fixed'?{fixed:true}:a==='any'?{any:true}:{sign:b}};
+const LEDGER_HOOKS=[];let _LGS={ref:undefined,at:undefined};
+function ledgerSync(){const st=typeof S!=='undefined'&&S&&S.settings?S.settings:null,E=st?st.ledgerEdits||null:null,at=st?st.ledgerAt||0:0;if(_LGS.ref===E&&_LGS.at===at)return;_LGS={ref:E,at};
+  LEDGER.length=0;const seen=new Set();
+  LEDGER_BASE.forEach(r=>{const k=ledgerKey(r),e=E&&E[k];seen.add(k);if(e&&e.del)return;LEDGER.push(e&&e.a?Object.assign({},r,{a:e.a,why:e.why||r.why,edited:true}):Object.assign({},r))});
+  if(E)Object.keys(E).forEach(k=>{const e=E[k];if(seen.has(k)||!e||e.del||!e.a)return;LEDGER.push({who:lgWhoOf(k),what:k.split('|')[1],a:e.a,why:e.why||'',added:true})});
+  LEDGER_HOOKS.forEach(f=>{try{f()}catch(err){console.warn('ledger hook',err)}})}
+// one edit: patch {a, why} or {del:true}; null puts the original back (or removes a row you added)
+function ledgerEdit(key,patch){const E=S.settings.ledgerEdits||(S.settings.ledgerEdits={});if(patch===null)delete E[key];else E[key]=Object.assign({},patch.del?{}:E[key],patch,{at:Date.now()});
+  S.settings.ledgerAt=Date.now();saveSettings();ledgerSync()}
+
 // ---- reading the ledger ----
-const ledgerKind=(kind,what)=>{const r=LEDGER.find(x=>x.who.kind===kind&&x.what===what);return r?r.a:'w'};
-const ledgerLeagueRow=(key,what)=>LEDGER.find(x=>x.who.league===key&&x.what===what)||null;
-const ledgerTeamRow=(code,what)=>LEDGER.find(x=>x.who.team===+code&&x.what===what)||null;
-const ledgerTeamRows=what=>LEDGER.filter(x=>x.who.team&&x.what===what);
-const ledgerFixedRow=what=>LEDGER.find(x=>x.who.fixed&&x.what===what)||null;
-const ledgerAnyRow=what=>LEDGER.find(x=>x.who.any&&x.what===what)||null;
+const ledgerKind=(kind,what)=>{ledgerSync();const r=LEDGER.find(x=>x.who.kind===kind&&x.what===what);return r?r.a:'w'};
+const ledgerLeagueRow=(key,what)=>{ledgerSync();return LEDGER.find(x=>x.who.league===key&&x.what===what)||null};
+const ledgerTeamRow=(code,what)=>{ledgerSync();return LEDGER.find(x=>x.who.team===+code&&x.what===what)||null};
+const ledgerTeamRows=what=>{ledgerSync();return LEDGER.filter(x=>x.who.team&&x.what===what)};
+const ledgerFixedRow=what=>{ledgerSync();return LEDGER.find(x=>x.who.fixed&&x.what===what)||null};
+const ledgerAnyRow=what=>{ledgerSync();return LEDGER.find(x=>x.who.any&&x.what===what)||null};
+const ledgerSignRow=(sign,what)=>{ledgerSync();return LEDGER.find(x=>x.who.sign===sign&&x.what===what)||null};
 /* THE ONE QUESTION for a team: can this change, and which row says so. code: its team code; key: its league in the game;
    kind: its kind of competition; fixed: whether the game keeps its name (nameFixed, which reads the ledger's team, league
    and sign rows for Team names). The most specific row wins: the team's, its league's, the fixed-team row, its kind's,
    then the row for every team. */
-function ledgerTeam(code,key,kind,what,fixed){if(what==='tnames'&&fixed)return{a:'n',row:ledgerTeamRow(code,what)||ledgerLeagueRow(key,what)||LEDGER.find(x=>x.who.sign==='ownCrest')};
+function ledgerTeam(code,key,kind,what,fixed){ledgerSync();if(what==='tnames'&&fixed)return{a:'n',row:ledgerTeamRow(code,what)||ledgerLeagueRow(key,what)||LEDGER.find(x=>x.who.sign==='ownCrest')};
   const row=ledgerTeamRow(code,what)||ledgerLeagueRow(key,what)||(fixed?ledgerFixedRow(what):null)||LEDGER.find(x=>x.who.kind===kind&&x.what===what)||ledgerAnyRow(what)||null;
   return{a:row?row.a:'w',row}}
 

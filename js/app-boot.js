@@ -675,14 +675,61 @@ function codeRulesHTML(q){const cell=(k,tip)=>{const [g,col,t]=CR_ICON[k];const 
 /* The rest of the ledger, under the What can change table (the user, 7 December 2026: the ledger "is also the driver for
    'what can change' page"): the rows for single leagues and single teams, for a team the game keeps the name of, for every
    team, and the game rules that are not marks. Each with its reason, straight from js/app-ledger.js. */
-function ledgerNotesHTML(){const mark=k=>{const [g,col,tt]=CR_ICON[k]||CR_ICON.w;return `<span style="color:${col};font-size:15px" title="${esc(tt)}" role="img" aria-label="${esc(tt)}">${g}</span> <span class="small">${esc(tt)}</span>`};
-  const who=w=>w.team?esc(pesTeamName(w.team)||'Team')+' <span class="small muted">(code '+w.team+')</span>':w.league?esc(csLeagueName(w.league)):w.fixed?'A team the game keeps the name of (Fixed by PES)':w.sign==='ownCrest'?'A league where most team files keep the game\'s own crest':w.sign==='gameStrips'?'A team whose file leaves its strips to the game':'Every other team';
-  const tbl=(title,why,rows)=>rows.length?`<h3 style="margin:18px 0 4px">${esc(title)}</h3><p class="small muted" style="margin:0 0 6px">${why}</p><div class="tw"><table class="codes"><thead><tr><th style="width:30%">Who</th><th style="width:22%">What</th><th style="width:16%">Answer</th><th>Why</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${who(r.who)}</td><td>${esc(LG_WHAT[r.what]||r.what)}</td><td>${mark(r.a)}</td><td class="small">${esc(r.why)}</td></tr>`).join('')}</tbody></table></div>`:'';
+// the marks of the table follow the ledger, your edits included; the fixed-name answers are worked out again
+LEDGER_HOOKS.push(()=>{CR_GROUPS.forEach(g=>{g[2]=LG_KEYS.map(w=>ledgerKind(g[0],w))});if(typeof PCV!=='undefined')PCV++});
+const LG_ANS=[['y','Can change'],['n','Cannot'],['w','Not tested yet']];
+const lgWhoText=w=>w.team?esc(pesTeamName(w.team)||'Team')+' <span class="small muted">(code '+w.team+')</span>':w.league?esc(csLeagueName(w.league)):w.kind?esc((LG_KINDS.find(k=>k[0]===w.kind)||[,w.kind])[1]):w.fixed?'A team the game keeps the name of (Fixed by PES)':w.sign==='ownCrest'?'A league where most team files keep the game\'s own crest':w.sign==='gameStrips'?'A team whose file leaves its strips to the game':'Every other team';
+function ledgerNotesHTML(){ledgerSync();const E=S.settings.ledgerEdits||{};const n=Object.keys(E).length;
+  const sel=(key,a)=>`<select data-ch="lgSet" data-key="${esc(key)}" aria-label="Answer">${['y','n','w'].includes(a)?'':`<option value="${esc(a)}" selected>${esc((CR_ICON[a]||['','',a])[2])}</option>`}${opts(LG_ANS,a)}</select>`;
+  const tr=r=>{const k=ledgerKey(r),base=LEDGER_BASE.some(b=>ledgerKey(b)===k),one=!!(r.who.team||r.who.league);
+    return `<tr><td>${lgWhoText(r.who)}${r.edited?' <span class="tag t-upd">Changed by you</span>':r.added?' <span class="tag t-add">Added by you</span>':''}</td><td>${esc(LG_WHAT[r.what]||r.what)}</td><td>${sel(k,r.a)}</td>
+      <td><input type="text" data-ch="lgWhy" data-key="${esc(k)}" value="${esc(r.why)}" aria-label="Why" style="width:100%"></td>
+      <td style="white-space:nowrap">${r.edited?`<button class="sm ghost" data-act="lgBack" data-key="${esc(k)}" title="Puts the original answer and reason back">Original</button>`:''}${r.added||(one&&base)?`<button class="sm ghost danger" data-act="lgDel" data-key="${esc(k)}" title="${r.added?'Removes the row you added':'Takes this row out: the league\'s or the kind\'s answer applies instead. It can be put back below'}">Remove</button>`:''}</td></tr>`};
+  const tbl=(title,why,rows)=>rows.length?`<h3 style="margin:18px 0 4px">${esc(title)}</h3><p class="small muted" style="margin:0 0 6px">${why}</p><div class="tw"><table class="codes"><thead><tr><th style="width:24%">Who</th><th style="width:16%">What</th><th style="width:14%">Answer</th><th>Why</th><th style="width:12%"></th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>`:'';
   const one=LEDGER.filter(r=>r.who.team||r.who.league).sort((x,y)=>(x.who.league?0:1)-(y.who.league?0:1)||(x.who.team||0)-(y.who.team||0));
-  return tbl('Single leagues and teams','These come before everything else: a team\'s own answer first, then its league\'s.',one)
+  const gone=LEDGER_BASE.filter(b=>(E[ledgerKey(b)]||{}).del);
+  const leagues=[...new Set((PES21_TEAMS||[]).map(t=>t.league))].sort((a,b)=>csLeagueName(a).localeCompare(csLeagueName(b)));
+  const whats=Object.keys(LG_WHAT).filter(w=>!['logo','name','teams','nteams','players','nplayers'].includes(w));
+  const add=`<h3 style="margin:18px 0 4px">Add a rule</h3><p class="small muted" style="margin:0 0 6px">For one league or one team of the game. It comes before the answers of its kind, and a team's rule before its league's.</p>
+    <div class="form" id="lg-add" style="align-items:end">
+      <label class="f">For<select id="lg-who" data-ch="lgWhoKind"><option value="league"${S.ui.lgWho==='team'?'':' selected'}>A league</option><option value="team"${S.ui.lgWho==='team'?' selected':''}>A team</option></select></label>
+      ${S.ui.lgWho==='team'?`<label class="f">Team code<input type="number" id="lg-team" min="1" step="1" placeholder="e.g. 101"></label>`:`<label class="f">League<select id="lg-league">${leagues.map(k=>`<option value="${esc(k)}">${esc(csLeagueName(k))}</option>`).join('')}</select></label>`}
+      <label class="f">What<select id="lg-what">${whats.map(w=>`<option value="${w}">${esc(LG_WHAT[w])}</option>`).join('')}</select></label>
+      <label class="f">Answer<select id="lg-a">${opts(LG_ANS,'n')}</select></label>
+      <label class="f" style="flex:2">Why (the test, or what you saw)<input type="text" id="lg-why" placeholder="e.g. Seen in the game, 8 December 2026"></label>
+      <button class="primary" data-act="lgAdd">Add the rule</button></div>`;
+  const grid=`<details style="margin-top:18px" ${S.ui.lgGrid?'open':''} data-lg="grid"><summary><b>Edit the marks of the table above</b> <span class="small muted">by kind of competition</span></summary>
+    <div class="tw" style="margin-top:8px"><table class="codes"><thead><tr><th style="width:24%">Kind</th>${LG_KEYS.map(w=>`<th style="text-align:center">${esc(LG_WHAT[w])}</th>`).join('')}</tr></thead><tbody>${LG_KINDS.map(([k,label])=>`<tr><td>${esc(label)}</td>${LG_KEYS.map(w=>{const r=LEDGER.find(x=>x.who.kind===k&&x.what===w);return `<td style="text-align:center">${r?sel(ledgerKey(r),r.a)+(r.edited?'<div class="small muted">changed</div>':''):''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return `<h2 style="margin:22px 0 2px">The ledger of game rules</h2><p class="small muted" style="margin:0">Every rule behind the table, the <b>Fixed by PES</b> tags and the locks. Change an answer or its reason and it applies at once, everywhere. ${n?`<b>${n}</b> ${n===1?'row is':'rows are'} changed, added or removed by you. <button class="sm ghost" data-act="lgBackAll">Put the whole ledger back as it ships</button>`:'Nothing here is changed by you.'}</p>`
+    +tbl('Single leagues and teams','These come before everything else: a team\'s own answer first, then its league\'s.',one)
+    +(gone.length?`<p class="small" style="margin:6px 0 0">Removed by you: ${gone.map(b=>`${lgWhoText(b.who)} · ${esc(LG_WHAT[b.what]||b.what)} <button class="sm ghost" data-act="lgBack" data-key="${esc(ledgerKey(b))}">Put back</button>`).join(' &nbsp; ')}</p>`:'')
+    +add
     +tbl('Teams the game keeps the name of','What else such a team can and cannot change. A league is one of these when most of its team files keep the game\'s own crest, unless a row above says otherwise.',LEDGER.filter(r=>r.who.fixed||r.who.sign))
     +tbl('Every other team','What a team file can set when no row above applies.',LEDGER.filter(r=>r.who.any))
-    +`<h3 style="margin:18px 0 4px">Other game rules the studio follows</h3><div class="tw"><table class="codes"><thead><tr><th>Rule</th><th style="width:34%">Why</th></tr></thead><tbody>${LEDGER_ELSEWHERE.map(r=>`<tr><td>${esc(r[0])}</td><td class="small">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`}
+    +grid
+    +`<h3 style="margin:18px 0 4px">Other game rules the studio follows</h3><p class="small muted" style="margin:0 0 6px">These are not marks: each is built into how files are written, so they are listed, not edited.</p><div class="tw"><table class="codes"><thead><tr><th>Rule</th><th style="width:34%">Why</th></tr></thead><tbody>${LEDGER_ELSEWHERE.map(r=>`<tr><td>${esc(r[0])}</td><td class="small">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`}
+/* Editing the ledger. Every change is kept in the project (settings.ledgerEdits), applies at once and says what it did. */
+const lgRowNow=key=>LEDGER.find(r=>ledgerKey(r)===key)||null;
+const lgSay=(key,txt)=>{const w=lgWhoOf(key),what=key.split('|')[1];toast((LG_WHAT[what]||what)+' for '+lgWhoText(w).replace(/<[^>]+>/g,'')+': '+txt,'ok')};
+const lgStamp=()=>'Set on Game codes, '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+CH.lgSet=el=>{const key=el.dataset.key,r=lgRowNow(key);if(!r||!['y','n','w'].includes(el.value))return;if(r.a===el.value)return;const base=LEDGER_BASE.find(b=>ledgerKey(b)===key);
+  if(base&&base.a===el.value&&!r.added){ledgerEdit(key,null);lgSay(key,'back to the original answer')}else{ledgerEdit(key,{a:el.value,why:r.edited||r.added?r.why:lgStamp()+' (was: '+r.why+')'});lgSay(key,(LG_ANS.find(x=>x[0]===el.value)||[])[1].toLowerCase())}
+  S.ui.lgGrid=!!el.closest('[data-lg=grid]');rerender()};
+CH.lgWhy=el=>{const key=el.dataset.key,r=lgRowNow(key);if(!r)return;const v=el.value.trim();if(!v){toast('A rule needs its reason: say which test or what you saw','err');el.value=r.why;return}if(v===r.why)return;
+  ledgerEdit(key,{a:r.a,why:v});lgSay(key,'reason saved');rerender()};
+ACT.lgBack=el=>{ledgerEdit(el.dataset.key,null);lgSay(el.dataset.key,'the original is back');rerender()};
+ACT.lgDel=el=>{const key=el.dataset.key,base=LEDGER_BASE.some(b=>ledgerKey(b)===key);ledgerEdit(key,base?{del:true}:null);lgSay(key,'removed'+(base?'; put it back from the line under the list':''));rerender()};
+ACT.lgBackAll=async()=>{const n=Object.keys(S.settings.ledgerEdits||{}).length;if(!n)return;if(!await ask('Put the whole ledger back?',`Your ${n} change${n===1?'':'s'} to the ledger ${n===1?'is':'are'} dropped: every answer and reason goes back to the ones the studio ships with, and the tags and locks follow at once.`,'Put it back',true))return;
+  S.settings.ledgerEdits={};S.settings.ledgerAt=Date.now();saveSettings();ledgerSync();toast('The ledger is as it ships again','ok');rerender()};
+CH.lgWhoKind=el=>{S.ui.lgWho=el.value==='team'?'team':'league';rerender()};
+ACT.lgAdd=()=>{const v=id=>{const e=document.getElementById(id);return e?String(e.value).trim():''};const team=S.ui.lgWho==='team',what=v('lg-what'),a=v('lg-a'),why=v('lg-why');
+  if(!LG_WHAT[what]||!['y','n','w'].includes(a)){toast('Choose what the rule is about and its answer','err');return}
+  if(!why){toast('A rule needs its reason: say which test or what you saw','err');return}
+  let who;if(team){const c=+v('lg-team');if(!c||c!==Math.round(c)||c<1){toast('Give the team\'s code, a whole number','err');return}
+    if(PES21_TEAMS&&!PES21_TEAMS.some(t=>+t.id===c)&&!teamsArr().some(t=>+t.gameId===c)){toast('Code '+c+' is not a team code the game or this project has','err');return}who={team:c}}
+  else{const k=v('lg-league');if(!k){toast('Choose a league','err');return}who={league:k}}
+  const key=lgWhoKey(who)+'|'+what;if(lgRowNow(key)){toast('There is a rule for that already: change its answer in the list','err');return}
+  ledgerEdit(key,{a,why});lgSay(key,'rule added');rerender()};
 {const _c=codeRulesHTML;codeRulesHTML=q=>_c(q)+(q?'':ledgerNotesHTML())}
 VIEWS.codes=()=>{const tab=['rules','comp','team','pl','img','free'].includes(S.ui.codeTab)?S.ui.codeTab:'rules',q=norm((S.ui.codeF||{}).q||'');
   if(!PES21_TEAMS){pes21Teams().then(()=>{if(location.hash==='#codes')rerender()})}

@@ -52,7 +52,7 @@ function tdTidy(t){const d=t.det;if(!d)return;if(d.strips&&!Object.keys(d.strips
 /* What the ledger of game rules (js/app-ledger.js) forbids here, with its reason: colours for a team whose file leaves its
    strips to the game (the ledger's sign row; F.own is how that sign is read from the file), and anything a row locks for
    this team, its league or its kind (gameRule). Every section of the popup asks this, nothing else. */
-function tdLock(t,F,what){if(what==='tcolours'&&!F.own){if(!LEDGER.some(x=>x.who.sign==='gameStrips'&&x.what==='tcolours'&&x.a==='n'))return'';return 'This team plays in the game\'s own strips: the game keeps its colours and strips for itself'+'.'}
+function tdLock(t,F,what){if(what==='tcolours'&&!F.own){if((ledgerSignRow('gameStrips','tcolours')||{}).a!=='n')return'';return 'This team plays in the game\'s own strips: the game keeps its colours and strips for itself'+'.'}
   return typeof teamRuleLock==='function'?teamRuleLock(t,what):''}
 const tdLockNote=why=>`<p class="small muted" style="margin:0">${esc(why)}</p>`;
 function tdSetCol(t,F,key,c){c=detClean(c);if(c&&key==='back'){const d=t.det=t.det||{};if(tdSame(F.back,c))delete d.back;else d.back=c;tdTidy(t);return true}if(!c||tdLock(t,F,'tcolours'))return false;const d=t.det=t.det||{};d.strips=d.strips||{};

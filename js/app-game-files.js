@@ -531,8 +531,8 @@ let _NF={v:-1,p:null,m:null,own:null,lg:null};
 function nameFixedMap(){if(_NF.v===PCV&&_NF.p===PES21_TEAMS)return _NF.m;const own=new Map();pcFileList().forEach(f=>{const x=PC.files.get(f.ref);if(x&&+f.team)own.set(+f.team,own.get(+f.team)||!!x.ownCrest)});
   const m=new Map(),lg=new Map();
   if(PES21_TEAMS){const by=new Map();PES21_TEAMS.forEach(t=>{const g=by.get(t.league)||by.set(t.league,{n:0,k:0}).get(t.league);if(own.has(+t.id)){g.n++;if(own.get(+t.id))g.k++}});
-    by.forEach((g,key)=>{const r=ledgerLeagueRow(key,'tnames');lg.set(key,r?r.a==='n':g.n>0&&g.k*2>=g.n)});/* a league's own row in the ledger, else the sign */PES21_TEAMS.forEach(t=>{if(lg.get(t.league))m.set(+t.id,2)})}
-  else own.forEach((v,code)=>{if(v)m.set(code,2)});// until the game's team list is read: the file sign alone
+    const sign=(ledgerSignRow('ownCrest','tnames')||{}).a==='n';/* the sign counts while its row says ✕ */by.forEach((g,key)=>{const r=ledgerLeagueRow(key,'tnames');lg.set(key,r?r.a==='n':sign&&g.n>0&&g.k*2>=g.n)});/* a league's own row in the ledger, else the sign */PES21_TEAMS.forEach(t=>{if(lg.get(t.league))m.set(+t.id,2)})}
+  else if((ledgerSignRow('ownCrest','tnames')||{}).a==='n')own.forEach((v,code)=>{if(v)m.set(code,2)});// until the game's team list is read: the file sign alone
   ledgerTeamRows('tnames').forEach(r=>{if(r.a==='n')m.set(r.who.team,2);else m.delete(r.who.team)});/* a team's own row in the ledger comes first */
   _NF={v:PCV,p:PES21_TEAMS,m,own,lg};return m}
 const nameFixed=code=>+code>0?nameFixedMap().get(+code)||0:0;
