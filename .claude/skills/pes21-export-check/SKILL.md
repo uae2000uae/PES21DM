@@ -60,7 +60,7 @@ Map findings to studio fixes:
 - Team code the game doesn't have: Game codes, give the team a free code of its league.
 - Competition code/slot: Game codes; the file must be rebuilt through `CED.build` (`cedSetCode` writes the pair).
 - Order table, gaps, numbers, duplicate IDs, no goalkeeper: open the team, or Health check, *Squads that will show "---"*,
-  *Give numbers*, *Fix automatically*; `TED.build` rewrites the order table on every build.
+  *Give numbers*, *Apply all suggested actions*; `TED.build` rewrites the order table on every build.
 - Missing image: tick it in the export, or clear the name in Health check (*Images the team files name but the option
   file doesn't include*).
 - Player ID given to a different player: if the losing team is being given up, say so and move on; otherwise the new

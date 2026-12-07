@@ -12,8 +12,6 @@ const QF_ACTIONS=[
   {name:'Export Option File: Changes only',words:'export changes changed edited zip usb game',sub:'Import / Export',href:'#optionfile',ui:{ofTab:'ofexp',ofExpSub:'changes'}},
   {name:'Import Option File',words:'upload package build zip',sub:'Import / Export',href:'#optionfile',ui:{ofTab:'of'}},
   {name:'Health check',words:'problems errors issues check',sub:'Open the page',href:'#health'},
-  {name:'Fix automatically',words:'health auto fix duplicates shirt numbers',sub:'Health check · asks first',href:'#health',act:'hcAutoFix',
-    none:()=>hcAutoPlan(healthIssues()).total?'':'The health check has nothing to fix automatically.'},
   {name:'Process and Review: Apply all',words:'apply all batches pending accept changes',sub:'Process and Review · asks first',href:'#review',act:'revApplyAll',when:()=>Object.keys(S.pending).length>0},
   {name:'Game codes',words:'codes ids code book',sub:'Open the page',href:'#codes'},
   {name:'Settings: Backup',words:'backup restore computer',sub:'Settings',href:'#settings',el:'st-backup',when:()=>!!LOCAL_SAVE}];

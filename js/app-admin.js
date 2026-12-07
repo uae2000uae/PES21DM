@@ -85,7 +85,6 @@ const hcFlowHTML=()=>`<p class="small">How data comes into the studio: the butto
 // ---- 2. the commands. [group, button label, command name(s), when or why it is offered, what it does, where, audit]
 // audit: 'ok' (checked, nothing to change), 'fixed: …' (changed in the audit of 2026-11-25), 'open: …' (known, not changed)
 const CMD_ROWS=[
- ['Health check: page','Fix N teams automatically','hcAutoFix','A team has duplicate entries or repeated shirt numbers.','Removes the duplicates and renumbers, in every such team, after one question.','Health check → status card','fixed: takes a snapshot first; works its plan out again after the question; says so when there is nothing to fix'],
  ['Health check: page','Apply all suggested actions','hcBulk','A sub-group has rows whose first fix can run for many teams.','Runs each row\'s first fix: script fixes at once, look-ups queued.','Health check → each sub-group header','fixed: snapshot first; names the items that failed; dead ID branch removed'],
  ['Health check: page','Must fix / Should fix / Information / Everything','hcSev','Always.','Filters the page by level.','Health check → tiles and filter bar','ok'],
  ['Health check: page','Show all N','hcMore','A sub-group has more than 40 rows.','Shows the rest.','Health check → sub-group','ok'],

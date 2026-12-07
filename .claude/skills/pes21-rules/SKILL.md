@@ -2277,7 +2277,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   row whose command is gone from the code. *Where:* `js/app-admin.js`.
 - **No health check button repeats another** (audit of 2026-11-25, the user: "remove any buttons that are redundant along
   with their function"). Removed with their commands: More checks' *Number every team*, *Use flags*, *Pull missing teams*
-  and *Fill player details* (each repeated a group's *Fix automatically* or *Apply all suggested actions*; only the World
+  and *Fill player details* (each repeated a group's *Apply all suggested actions*; only the World
   Cup pull from FIFA stays there), the second *Merge* in Cup copies' header, the pulls on the Duplicate entries row (its
   fix is *Remove duplicates*; a squad left too small has its own row), the ratings half of *Claude fill* (ratings are
   their own row), `codeOpen` (now `hcCodes`), and commands no row could reach (`useFileId`, `dropTeamFile`, `fcFill`,
@@ -2294,9 +2294,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   `codesFor`, as the shared-ID fix). It never leaves a player without an ID: with fewer free IDs than players nothing
   changes and Make room opens. *Use the game ID* stays the first fix (and what *Apply all suggested actions* runs).
   *Where:* `ACT.mislinkNew`, `ACT.mislinkNewAll`, `mislinkApply`, `mislinkOf`.
+- **The page's top button *Fix N teams automatically* is gone** (the user, 7 December 2026: "it's useless now"), with its
+  command, its plan and its quick-find entry (`hcAutoFix`, `hcAutoPlan`). What it did, removing duplicate entries and giving
+  clean shirt numbers in every such team, is each group's own *Apply all suggested actions* and each row's button.
 - **Every health check command follows the command rules** (same audit; `.claude/skills/pes21-commands`): a command over
-  many teams takes a snapshot first (*Fix automatically*, *Apply all suggested actions*, *Random fill all*, *Put N in the
-  league found*, *Repair the squad*); *Fix automatically* works its plan out again after the question; *Remove
+  many teams takes a snapshot first (*Apply all suggested actions*, *Random fill all*, *Put N in the
+  league found*, *Repair the squad*); *Remove
   duplicates* removes exactly what the row reports (name, age and position for players without an ID) and names them;
   *Use the game ID* drops a link only where the game has the player under that ID; the health check's *Live Update* is
   the team's Live Update and asks with the estimate; a job already queued or running for a team is never queued twice

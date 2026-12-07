@@ -49,7 +49,7 @@ The top rule of the rule book: what doesn't work in PES 2021 is not accepted. In
 - **Fix where the problem is shown.** A count, a warning or a red flag is itself a link or has its fix button beside it;
   the user never has to remember which page fixes it.
 - **One click from the menu to every page; at most two to any common command.** The menu (`#rail`, `data-v` links) holds
-  the pages; a command used every session (Back up now, Export Option File, Fix automatically, Process and Review's Apply
+  the pages; a command used every session (Back up now, Export Option File, Process and Review's Apply
   all) is on the page the user is already on, or on the Overview.
 - **Quick find (Ctrl+K, or "/" outside a field; `js/app-find.js`) reaches everything by name**: pages (read from the
   menu), competitions, teams, players, and what was opened lately. When you add a page, add it to the menu and quick find

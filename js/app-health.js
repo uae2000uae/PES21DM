@@ -364,8 +364,6 @@ const hcFixing=id=>id?hcFixMap().get(id)||null:null;
 const hcLastHTML=id=>{const fx=hcFixing(id);if(fx)return `<div class="small" style="color:var(--accent)">${fx==='running'?'Being fixed now…':'Fix queued: it runs in turn'}</div>`;const L=typeof HC_LAST!=='undefined'&&id&&HC_LAST[id];return L&&L.text?`<div class="small muted">Last fix, ${esc(new Date(L.at).toLocaleString([],{dateStyle:'short',timeStyle:'short'}))}: ${esc(L.text)}</div>`:''};
 const hcBtns=i=>hcActs(i).map((a,k)=>`<button class="sm${k===0&&a.label&&a.label!=='Open'?' primary':''}" data-act="${a.a}" data-id="${a.id}">${esc(a.label||'Open')}</button>`).join('');
 // the fixes that are safe to run on every squad at once: duplicate entries and shirt numbers
-function hcAutoPlan(iss){const dd=new Set(),nb=new Set();iss.forEach(i=>{if(i.sev==='info'||i.sev==='note')return;hcActs(i).forEach(a=>{if(a.a==='dedupeTeam')dd.add(a.id);if(a.a==='fixNumbers')nb.add(a.id)})});
-  const D=[...dd].filter(id=>S.teams[id]),Nb=[...nb].filter(id=>S.teams[id]);return{dd:D,nb:Nb,total:new Set([...D,...Nb]).size}}
 /* ----- Health check layout (rule book "Health check layout", 2026-11-21) -----
    Every problem has a key, a level and a fixed place: group → sub-group. Levels: Must fix, Should fix, Suggestion, Information.
    Only teams and competitions in the game (with a code) are checked; what has no code is listed under "Files not in the game". */
@@ -728,7 +726,7 @@ ACT.natAddGo=()=>{const x=pcFind(S.ui.natAdd),sel=$('#nat-add-to'),T=sel&&S.team
 VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});if(!['needs','err','warn','info','note','all'].includes(f.sev))f.sev='needs';
   const open=S.ui.hfOpen||(S.ui.hfOpen={}),more=S.ui.hfMore||(S.ui.hfMore={});
   const iss=healthIssues(),cups=findCupDuplicates().filter(x=>!twinDone(x.cup,x.league)),dpAll=findDuplicatePlayers(),dp=dpAll.filter(a=>a.filter(x=>!isNationalTeam(x.t)).length>1);
-  const auto=hcAutoPlan(iss);const q=norm(f.q);
+  const q=norm(f.q);
   const vis=sv=>f.sev==='all'||(f.sev==='needs'?(sv==='err'||sv==='warn'):sv===f.sev);
   // the sections that are lists of their own, each with one level
   const cupHTML=cups.length?`<p class="why">In PES, cups use the league teams. These teams are copies under a cup. <b>Update from …</b> gives a cup's team that has a code of its own the league team's details, kits, crest and players, each player with an ID of his own. <b>Merge</b> removes the copy instead: the league team is kept, takes over anything it is missing, and is listed as a participant of the cup. A snapshot is saved first.</p>
@@ -766,8 +764,7 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
   const fixN=jobsArr().filter(j=>j.autoApply&&(j.status==='queued'||j.status==='running')).length;
   const fixing=fixN?`<div class="card" role="status" style="margin-bottom:10px;border-color:var(--accent)"><b>${hcPl(fixN,'fix','fixes')} in progress.</b> <span class="small muted">Each result goes to <a href="#review">Process and Review</a>; an issue clears once you apply its result there. Closing or reloading the page is fine: the fixes carry on when you open the studio again.</span>${S.ui.ai.running?'':' <button class="sm primary" data-act="qResume">Continue now</button>'}</div>`:'';
   const status=fixing+`<div class="card hc-status ${st==='err'?'bad':st==='warn'?'warn':'good'}" role="status"><span class="sev ${st}">${st==='err'?'Not ready':st==='warn'?'Almost ready':'Ready'}</span>
-    <div class="txt"><div class="big">${big}</div>${small?`<div class="small muted">${small}</div>`:''}</div>
-    ${auto.total?`<button class="primary" data-act="hcAutoFix" title="Removes duplicate entries and gives clean shirt numbers. You can undo it from the change history.">Fix ${hcPl(auto.total,'team')} automatically</button>`:''}</div>`;
+    <div class="txt"><div class="big">${big}</div>${small?`<div class="small muted">${small}</div>`:''}</div></div>`;
   // 2. the levels
   const tile=(k,n,l)=>`<button class="hc-tile${f.sev===k?' on':''}" data-act="hcSev" data-sev="${k}" aria-pressed="${f.sev===k}"><div class="n" style="color:${k==='err'?'var(--bad)':k==='warn'?'var(--warn)':k==='info'?'var(--info)':k==='note'?'var(--muted)':'var(--text)'}">${n}</div><div class="l">${l}</div></button>`;
   const tiles=`<div class="hc-tiles">${tile('err',N.err,'Must fix')}${tile('warn',N.warn,'Should fix')}${tile('info',N.info,'Suggestions')}${tile('note',N.note,'Information')}${tile('all',N.err+N.warn+N.info+N.note,'Everything')}</div>`;
@@ -812,7 +809,7 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
   const body=HC_LAYOUT.map(grpHTML).join('')||`<div class="card"><p class="small" style="margin:0">${q?'Nothing matches “'+esc(f.q)+'”.':f.sev==='needs'?'Nothing to fix.'+(N.info||N.note?' There '+(N.info+N.note===1?'is ':'are ')+(N.info?hcPl(N.info,'suggestion'):'')+(N.info&&N.note?' and ':'')+(N.note?N.note+' for your information':'')+'.':''):'Nothing here.'}</p></div>`;
   // 4. more checks: the tools
   const tool=(act,label,txt)=>`<div class="hc-tool"><p class="small">${txt}</p><button class="sm" data-act="${act}">${label}</button></div>`;
-  // one tool only: every other one repeated a group's own button (Fix automatically, Apply all suggested actions)
+  // one tool only: every other one repeated a group's own button (Apply all suggested actions)
   const toolsHTML=`<div style="padding:4px 14px 10px">${efAvailable()?tool('fifaAll','Live update','For every national team of yours in the newest World Cup: FIFA\'s official team, with new players rated from EA SPORTS FC. Results go to Process and Review.'):'<p class="small muted">The World Cup pull needs the studio\'s server (start.bat or the website).</p>'}</div>`;
   const tOpen=open['x:tools']!==undefined?open['x:tools']:false;
   return `<h1>Health check</h1><p class="sub">Checks the teams and competitions in the game for anything the game will reject or that's easy to miss, and fixes most of it in one click.</p>
@@ -822,14 +819,6 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&(d.cl
 ACT.hcSev=el=>{const f=S.ui.hf;f.sev=f.sev===el.dataset.sev&&el.dataset.sev!=='needs'?'needs':el.dataset.sev;rerender()};
 ACT.hcMore=el=>{(S.ui.hfMore||(S.ui.hfMore={}))[el.dataset.hk]=true;rerender()};
 IN.hcQ=el=>{S.ui.hf.q=el.value;clearTimeout(S.ui.hcq);S.ui.hcq=setTimeout(()=>{rerender();const i=$('[data-in=hcQ]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)};
-ACT.hcAutoFix=async()=>{const P=hcAutoPlan(healthIssues());if(!P.total){toast('Nothing here can be fixed automatically','ok');return}const plans=P.dd.map(id=>Object.assign({t:S.teams[id]},dedupePlan(S.teams[id])));const rm=plans.reduce((n,x)=>n+x.n,0);
-  const li=[plans.length?`<li>Remove <b>${rm}</b> duplicate entr${rm===1?'y':'ies'} from <b>${plans.length}</b> team${plans.length===1?'':'s'}. Each player is kept once, as his most complete entry, and IDs too long for the game are cleared.</li>`:'',
-    P.nb.length?`<li>Give clean shirt numbers in <b>${P.nb.length}</b> team${P.nb.length===1?'':'s'}. Numbers that are already unique stay.</li>`:''].join('');
-  if(!await ask('Fix automatically?',`<ul style="margin:0 0 8px;padding-left:18px">${li}</ul>You can undo this from the change history.`,'Fix now'))return;
-  await takeSnapshot('Before the health check\'s automatic fixes',true);
-  histLabel('Health check: automatic fixes','Health',()=>{P.dd.forEach(id=>{const t=S.teams[id];if(t)dedupeApply(t,dedupePlan(t))});
-    P.nb.forEach(id=>{const t=S.teams[id];if(t){renumber(t);saveTeam(t)}})});
-  toast('Fixed '+hcPl(P.total,'team'),'ok');rerender()};
 // Which team or competition the game shows for this one, so you know what to open in Edit mode. The option file the project is
 // built from is the one installed in the game, so its file at the same game ID is the answer. PES's own default teams never come
 // into it: with an option file in use, a hand-typed "replaces" name is ignored.
