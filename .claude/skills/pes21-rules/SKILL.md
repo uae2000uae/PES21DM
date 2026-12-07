@@ -203,6 +203,13 @@ Any new command that gives player IDs or frees them goes through the same check 
   2026-11-18, the user: "this must be one export, either in full or only changes". *Where:* `ofPlan`, `ofChangesText`.
 - **Images no game file names are not read** (2026-11-23, replaces the "images named by no file" list and its *Allocate*
   fix): the option file is files and their links, so an image nothing names is not part of it.
+- **A team file never goes out without the pictures it names.** *Changes only* writes a changed team's crest, kits,
+  manager photo, stadium and board pictures beside its file even when the game already has them; a team that is not
+  written again sends none. *Why:* game test 48, 7 December 2026: HAMBURGER SV's own file with five colour bytes changed,
+  imported with no image file in the folder, left the team without crest and kits (the user: "No, pictures gone"). A test
+  or restore set of team files carries their image files too. Whether the pictures come back when the files are beside
+  the team file is still to be seen in the game (`docs/GAME_TESTS.md` 48, steps 2 and 3). *Where:* `ofPlan` (`imgOut`,
+  `hold`).
 - **A code is part of what was installed.** *Changes only* writes a team or competition again when its code changed since the
   last confirmed install, not only when its data did: a new club or league confirmed once with a code the game refused, then
   given a game code on Game codes, must go out again. *Why:* 2026-11-19, the user's changes export held 510 option-file team
@@ -1442,7 +1449,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     team colour 2 alone and with the 3rd strip's, the 2nd and goalkeeper's strip colours without moving the team colours,
     rival teams, banners, the goalkeeper of the starting eleven, captain and penalty taker, and all together in one file.
     Not tested: the other kick takers, and outfield places of the eleven. Pictures named in a file imported without its
-    image files did not show (T10 to T12): open, `docs/GAME_TESTS.md` 48.
+    image files did not show (T10 to T12), and the teams lost the ones they had: see "A team file never goes out
+    without the pictures it names"; the marks and the new strip's picture wait for `docs/GAME_TESTS.md` 48.
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.

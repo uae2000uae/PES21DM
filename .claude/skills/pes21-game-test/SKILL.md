@@ -56,6 +56,8 @@ fictional league's), so a test can't spoil the user's installed game.
   (`zz_restore_…`) that put touched teams back.
 - Keep every test file's name at 30 characters or fewer, `.ted` included: on 30 November 2026 the game's import list
   left out three valid files named with 37 to 40 characters (`docs/GAME_TESTS.md` 37).
+- Put beside every team file the image files it names, restore files too: a team file imported without them leaves the
+  team without its pictures (`docs/GAME_TESTS.md` 48, 7 December 2026).
 - Run the pes21-export-check script on the package (with `--baseline`): a test file that is broken for a reason the test
   isn't about tells us nothing.
 - Never press *PES imported it: make it the baseline* for a test export.

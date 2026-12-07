@@ -228,10 +228,14 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
   const known=k=>inst?!!(inst.images||{})[k]:Object.values(S.images).some(i=>String(i.ofName||'').toLowerCase()===k);
   const imgOut=async(id,dir,nm,kind,O)=>{const im=S.images[id];if(!im||!nm)return;const k=nm.toLowerCase();marks.images[k]=im.ref;const owner=O.owner;
     const prev=imgBy.get(k);if(prev&&prev!==id&&S.images[prev]&&S.images[prev].ref!==im.ref)notes.push('Two pictures go out under the image name '+nm+' ('+owner+' and another): the game keeps one of them. Give one of them its own name (Game codes → Images)');imgBy.set(k,id);
-    if(!full&&unchangedImg(id,nm))return;const resize=kind==='kit'?kitPx:0;
+    const resize=kind==='kit'?kitPx:0,hold=O.hold;if(hold)O=Object.assign({},O,{hold:undefined});
     const st=unchangedImg(id,nm)?'':known(k)?'edited':'added';
-    if(isOfRef(im.ref)&&!resize)put(dir+nm,Object.assign({ref:im.ref,size:+im.size||0,why:'image',kind,st},O));
-    else put(dir+nm,Object.assign({data:dry?EMPTY:await imgBlobFor(id,resize),size:+im.size||0,why:'image',kind,st},O))};
+    const out=async why=>{if(isOfRef(im.ref)&&!resize)put(dir+nm,Object.assign({ref:im.ref,size:+im.size||0,why,kind,st},O));
+      else put(dir+nm,Object.assign({data:dry?EMPTY:await imgBlobFor(id,resize),size:+im.size||0,why,kind,st},O))};
+    // a picture the game already has still goes out beside its team's file when that file is written: the game showed no
+    // picture for a team whose file was imported without them (docs/GAME_TESTS.md 48, 7 December 2026)
+    if(!full&&unchangedImg(id,nm)){if(hold)hold.push(()=>out('image its team file names (the game needs it beside the file)'));return}
+    await out('image')};
   {const K0=typeof ruleKept==='function'?ruleKept():{n:0,T:[],C:[]};const K=only?{T:K0.T.filter(x=>only.teams.has(x[0].id)),C:K0.C.filter(x=>only.comps.has(x[0].id))}:K0;if(only)K.n=K.T.length+K.C.length;if(K.n)notes.push(K.n+' team'+(K.n===1?'':'s')+' or competition'+(K.n===1?'':'s')+' hold a name or crest the game keeps for itself (the ✕ marks on Game codes → What can change): '+[...K.T,...K.C].slice(0,12).map(x=>x[0].name).join(', ')+(K.n>12?' …':'')+'. They are written as the project has them; the game will show its own. Press "Leave these to the game" there to clear them')}
   for(const t0 of teamsArr()){if(only&&!only.teams.has(t0.id))continue;if(t0.sameAs)continue;const t=t0;// what the project holds: the export arranges files, it fixes nothing (the user, 2026-12-03)
     if(t.noCode||!+t.gameId){if(only||!t.parked&&(t.players||[]).length&&!t.ruleKeepSquad)skip.noCode.push(t.name);continue}
@@ -243,18 +247,18 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     // the image names its file gives: its option file's, else the names the game has for this code, else new ones
     const own=(key,k)=>t.of&&t.of.names&&!codeMoved(t)?(key==='kit'?(t.of.names.kits||[])[k]:t.of.names[key])||'':'';
     const nameFor=(key,k,def)=>own(key,k)||((codeImgName(t,key,k)||{}).name)||def();// a new name only when none is known (by code: 5b)
-    const names={kits:[]};const nat=isNationalTeam(t);
-    if(t.emblem){names.emblem=nameFor('emblem',0,()=>ofImgCode(t.emblem,'emblem'));await imgOut(t.emblem,idir('emblem'),names.emblem,'emblem',{owner:t.name,team:t.id})}
-    if(S.images[t.managerPhoto]){names.manager=nameFor('manager',0,()=>ofImgCode(t.managerPhoto,'manager'));await imgOut(t.managerPhoto,idir('manager'),names.manager,'manager',{owner:t.name,team:t.id})}
-    if(!nat&&S.images[t.stadiumImg]){names.stadium=nameFor('stadium',0,()=>ofImgCode(t.stadiumImg,'stadium'));await imgOut(t.stadiumImg,idir('stadium'),names.stadium,'stadium',{owner:t.name,team:t.id})}
-    for(let i=0;i<3;i++){const id=spOf(t)[i];if(S.images[id]){const key='sp'+(i+1);names[key]=nameFor(key,0,()=>ofImgCode(id,'sponsor'));await imgOut(id,idir('sponsor'),names[key],'sponsor',{owner:t.name,team:t.id})}}
+    const names={kits:[]};const nat=isNationalTeam(t),hold=[];
+    if(t.emblem){names.emblem=nameFor('emblem',0,()=>ofImgCode(t.emblem,'emblem'));await imgOut(t.emblem,idir('emblem'),names.emblem,'emblem',{owner:t.name,team:t.id,hold})}
+    if(S.images[t.managerPhoto]){names.manager=nameFor('manager',0,()=>ofImgCode(t.managerPhoto,'manager'));await imgOut(t.managerPhoto,idir('manager'),names.manager,'manager',{owner:t.name,team:t.id,hold})}
+    if(!nat&&S.images[t.stadiumImg]){names.stadium=nameFor('stadium',0,()=>ofImgCode(t.stadiumImg,'stadium'));await imgOut(t.stadiumImg,idir('stadium'),names.stadium,'stadium',{owner:t.name,team:t.id,hold})}
+    for(let i=0;i<3;i++){const id=spOf(t)[i];if(S.images[id]){const key='sp'+(i+1);names[key]=nameFor(key,0,()=>ofImgCode(id,'sponsor'));await imgOut(id,idir('sponsor'),names[key],'sponsor',{owner:t.name,team:t.id,hold})}}
     // an untouched club of the option file goes out as its own file, byte for byte: no kit is drawn for it, and a squad the
     // option file has broken or players on IDs only it has are left as the game already has them (the user, 2026-12-03)
     const keepFile=ofUntouched(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
     // untouched but for its Detailed Settings: its own file with only those written over it (TED.detPatch), never a rebuild
     const detOnly=!keepFile&&!!teamDetKey(t)&&ofUntouched(Object.assign({},t,{det:undefined}))&&!codeMoved(t)&&!!S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
     for(const k of t.kits||[]){const i=OF_KIT_SLOT.indexOf(k.slot);if(i<0)continue;
-      if(k.img){names.kits[i]=nameFor('kit',i,()=>ofImgCode(k.img,'kit'));await imgOut(k.img,idir('kit'),names.kits[i],'kit',{owner:t.name,team:t.id})}
+      if(k.img){names.kits[i]=nameFor('kit',i,()=>ofImgCode(k.img,'kit'));await imgOut(k.img,idir('kit'),names.kits[i],'kit',{owner:t.name,team:t.id,hold})}
       else if(!own('kit',i)&&!keepFile&&!detOnly){names.kits[i]=nameFor('kit',i,()=>ofNewCode('K','drawn:'+t.id+':'+k.slot));names.drawn=(names.drawn||[]).concat(i)}}
     // the team file: written when its state differs from what the game has for this code
     // a broken file is marked apart, so it goes out once (Changes only too) and not again once that install is confirmed
@@ -262,7 +266,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const ng=(t.players||[]).filter(p=>p.ted&&notGamePid(p.ted.pid)).length,bad=BAD.has(code)||ng>0;
     const sig0=ofSig(t,names),sig=bad?sig0+'|rebuilt':sig0;marks.teams[code]=sig;marks.names['t'+code]=t.name;
     const was=inst?(inst.teams||{})[code]:(ofUntouched(t)&&!codeMoved(t)&&+t.of.code===code?sig0:'');
-    if(!full&&was===sig)continue;changed.push(t);const tst=full?(!t.of?'added':was===sig?'':'edited'):((inst?(inst.teams||{})[code]:t.of)?'edited':'added');
+    if(!full&&was===sig)continue;changed.push(t);for(const f of hold)await f();const tst=full?(!t.of?'added':was===sig?'':'edited'):((inst?(inst.teams||{})[code]:t.of)?'edited':'added');
     for(const i of names.drawn||[]){const k=(t.kits||[]).find(z=>z.slot===OF_KIT_SLOT[i]);put(idir('kit')+names.kits[i],{data:dry?EMPTY:await kitTextureBlob(t,k,kitPx||2048),why:'kit drawn from its colours',kind:'kit',owner:t.name,team:t.id,st:tst||'edited'})}
     const file=code+'.ted';// by its code only (5b)
     const same=keepFile
