@@ -930,7 +930,7 @@ empty placeholder there (no name, every rating 40, no callname). In the option f
 edit record (1073806730, V. Atangana Edoa in the export), so it is likely Otayf's own Konami ID. Next: T1 and T2 in
 `D:\PES21-local-test\final-exports\game-tests-2026-12-03-alahli-3` (one folder). T1 = R8 without the 1073806730 player; T2 = R8
 with that player's callname cleared. T1 or T2 in: a player whose callname is another listed player's ID clashes. Both
-refused: the game refuses 64906 itself, and a placeholder ID from a downloaded file is no free ID. T results: 7 December 2026 (the user's answers from the results page): T1 "Refused", T2 "Refused". So it is not the callname clash: the game refuses FRANCISCO TRINCÃO on 64906 itself. A record a downloaded package lists as an empty placeholder (no name, every rating 40) is not a free ID; he has to go on his own game ID (126673) or a free one.
+refused: the game refuses 64906 itself, and a placeholder ID from a downloaded file is no free ID. T results: 7 December 2026 (the user's answers from the results page): T1 "Refused", T2 "Refused". So it is not the callname clash: the game refuses FRANCISCO TRINCÃO on 64906 itself. A record a downloaded package lists as an empty placeholder (no name, every rating 40) is not a free ID; he has to go on his own game ID (126673) or a free one. In the code since that day: `placeholderPidSet`, `notGamePid`.
 
 ---
 

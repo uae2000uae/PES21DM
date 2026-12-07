@@ -337,6 +337,28 @@ def eight_digit_ids(R, base_teams, exp_teams):
                   "%d %s: %d, e.g. %s (%d)" % (c, v[0], len(bad), bad[0][1], bad[0][0]))
 
 
+def placeholder_ids(R, sources, base, pkg):
+    """Game test 46 (2026-12-07): a source package can list an empty placeholder in a squad place (an ID with no name).
+    The game refused AL AHLI SAUDI with a player written on such an ID (64906) and took the file without him."""
+    held = set()
+    if base:
+        for v in index_game(base)[0].values():
+            held.update(v[3])
+    ph = {}
+    for s in sources:
+        for c, v in index_game(s)[0].items():
+            for pid, nm in v[3].items():
+                if not nm.strip() and pid not in held:
+                    ph[pid] = "%d %s" % (c, v[0])
+    for c, v in sorted(index_game(pkg)[0].items()):
+        for pid, nm in v[3].items():
+            if pid in ph:
+                R.add("must", "Player on a placeholder ID of a downloaded package",
+                      "The game refuses the whole file (game test 46). The ID belongs to an empty record of the package, "
+                      "not to a player: give him his own game ID or a free one (Health check, Allocate free IDs).",
+                      "%d %s: %s (%d), an empty record in %s" % (c, v[0], nm, pid, ph[pid]))
+
+
 def check_team(R, p, d, teams, named, codes, info, base_codes):
     code = num(d, T, 4)
     name = text(d, T + 104, 70)
@@ -566,6 +588,8 @@ def main():
     ap.add_argument("package")
     ap.add_argument("--baseline")
     ap.add_argument("--repo")
+    ap.add_argument("--source", action="append", default=[],
+                    help="an option file imported on top of the baseline (repeatable): its empty placeholder records are checked")
     ap.add_argument("--json")
     ap.add_argument("--max", type=int, default=12, help="rows shown per problem (default 12)")
     o = ap.parse_args()
@@ -578,6 +602,12 @@ def main():
     repo = o.repo or find_repo(os.path.dirname(os.path.abspath(__file__)))
     codes, slots = load_repo_lists(repo)
     R, info, diff = check(pkg, base, codes, slots)
+    if o.source:
+        try:
+            placeholder_ids(R, [Package(s) for s in o.source], base, pkg)
+        except Exception as e:
+            print("Can't read a --source package:", e)
+            sys.exit(2)
 
     must, should = R.count("must"), R.count("should")
     verdict = "NOT READY: %d must-fix problem%s" % (must, "" if must == 1 else "s") if must else (

@@ -20,6 +20,8 @@ The detailed rules live in two places; this skill does not repeat them:
 python -I .claude/skills/pes21-export-check/scripts/check_export.py <export.zip|folder> [--baseline <zip|folder>] [--json out.json]
 ```
 
+- Pass `--source <zip>` for each option file imported on top of the baseline (the Roshn package): a player written on one
+  of its empty placeholder records is refused by the game (game test 46) and is reported as Must fix.
 - Always pass `--baseline` with the option file or the last confirmed export the game has (on this computer the baseline is
   in `D:\PES21-local-test\optionfiles\`; the coded one is `WEPES coded.zip`). Without it the script cannot know which images
   and team codes the game already has, so it reports those as notes instead of problems.

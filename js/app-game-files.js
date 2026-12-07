@@ -206,7 +206,14 @@ const isEditId=v=>+v>=0x40000000&&+v<=0xFFFFFFFF;
 let _BPID={r:null,pk:'',s:null};
 function basePidSet(){const R=typeof OF_RD!=='undefined'&&OF_RD.r,pk=(S.settings.ofPkg||{}).id||'';if(_BPID.r===R&&_BPID.pk===pk&&_BPID.s)return _BPID.s;const s=new Set();
   if(R&&pk)R.T.forEach(L=>L.forEach(x=>{if(x.src===pk)(x.P.players||[]).forEach(tp=>{if(+tp.pid)s.add(+tp.pid)})}));_BPID={r:R,pk,s};return s}
-const notGamePid=v=>+v>=10000000&&+v<0x40000000&&!basePidSet().has(+v);
+/* RULE (game test 46, 7 December 2026; the user: "yes, fix it"). A source package can list an empty placeholder in a squad
+   place: a record with an ID and no name (the Roshn package's AlAhli.ted, 64906, every rating 40). The game refused AL AHLI
+   SAUDI with FRANCISCO TRINCÃO written on that ID, and took the file without him. So the ID of a nameless record that only
+   a source package holds is no game ID either, whatever its size: the player is treated as the 8-digit ones above are. */
+let _PHID={r:null,pk:'',s:null};
+function placeholderPidSet(){const R=typeof OF_RD!=='undefined'&&OF_RD.r,pk=(S.settings.ofPkg||{}).id||'';if(_PHID.r===R&&_PHID.pk===pk&&_PHID.s)return _PHID.s;const s=new Set();
+  if(R&&pk){const base=basePidSet();R.T.forEach(L=>L.forEach(x=>{if(x.src!==pk)(x.P.players||[]).forEach(tp=>{if(+tp.pid&&!String(tp.name||'').trim()&&!base.has(+tp.pid))s.add(+tp.pid)})}))}_PHID={r:R,pk,s};return s}
+const notGamePid=v=>(+v>=10000000&&+v<0x40000000&&!basePidSet().has(+v))||placeholderPidSet().has(+v);
 /* THE LOCK ON NEW IDs (the user, 2026-11-25: "make sure the app never offers or creates new IDs till we test this thoroughly").
    A team file the studio writes lists only players a game file already holds (his own record, or a free one he was given:
    Allocate free IDs). It never writes a player under an ID no game file holds: not an ID a source gave him, not an edit ID,

@@ -220,7 +220,10 @@ Any new command that gives player IDs or frees them goes through the same check 
   December 2026, Liga Argentina). The team page locks *Short name* with *Team name* (`infoTab`).
 - **A player on a placeholder ID of a downloaded package is refused** (game test 46, 7 December 2026: FRANCISCO TRINCÃO on
   64906, an empty record in the Roshn package's file; refused alone, with and without the player whose callname is
-  that number). Not yet caught by the studio: `notGamePid` covers only the 8-digit IDs.
+  that number). Since that day the ID of a nameless record that only a source package holds is no game ID, whatever its
+  size (the user: "yes, fix it"): the player is treated as one on an 8-digit ID is (see "An 8-digit player ID is the
+  game's only when the base option file holds it"). The export check flags it as Must fix when given the package with
+  `--source`. *Where:* `placeholderPidSet`, `notGamePid` (app-game-files.js), `placeholder_ids` (check_export.py).
 - **A code is part of what was installed.** *Changes only* writes a team or competition again when its code changed since the
   last confirmed install, not only when its data did: a new club or league confirmed once with a code the game refused, then
   given a game code on Game codes, must go out again. *Why:* 2026-11-19, the user's changes export held 510 option-file team
