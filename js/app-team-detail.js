@@ -49,7 +49,13 @@ function tdTidy(t){const d=t.det;if(!d)return;if(d.strips&&!Object.keys(d.strips
   if(d.roles&&!Object.keys(d.roles).length)delete d.roles;if(!Object.keys(d).length)delete t.det}
 // set one colour; a team colour and its strip go together
 // rivals and banners of a team the game fixes are not kept either (TED.detWrite writes none there)
-function tdSetCol(t,F,key,c){c=detClean(c);if(c&&key==='back'){const d=t.det=t.det||{};if(tdSame(F.back,c))delete d.back;else d.back=c;tdTidy(t);return true}if(!c||!F.own)return false;const d=t.det=t.det||{};d.strips=d.strips||{};
+/* What the ledger of game rules (js/app-ledger.js) forbids here, with its reason: colours for a team whose file leaves its
+   strips to the game (the ledger's sign row; F.own is how that sign is read from the file), and anything a row locks for
+   this team, its league or its kind (gameRule). Every section of the popup asks this, nothing else. */
+function tdLock(t,F,what){if(what==='tcolours'&&!F.own){if(!LEDGER.some(x=>x.who.sign==='gameStrips'&&x.what==='tcolours'&&x.a==='n'))return'';return 'This team plays in the game\'s own strips: the game keeps its colours and strips for itself'+'.'}
+  return typeof teamRuleLock==='function'?teamRuleLock(t,what):''}
+const tdLockNote=why=>`<p class="small muted" style="margin:0">${esc(why)}</p>`;
+function tdSetCol(t,F,key,c){c=detClean(c);if(c&&key==='back'){const d=t.det=t.det||{};if(tdSame(F.back,c))delete d.back;else d.back=c;tdTidy(t);return true}if(!c||tdLock(t,F,'tcolours'))return false;const d=t.det=t.det||{};d.strips=d.strips||{};
   const strip=(id,v)=>{const s=tdStrip(F,id);if(!s)return;if(tdSame(s.base,v))delete d.strips[id];else d.strips[id]=v};
   if(key==='c1'||key==='c2'){const id=tdLinked(key);if(tdSame(F[key],c))delete d[key];else d[key]=c;strip(id,c);
     t.colors=Array.isArray(t.colors)&&t.colors.length>=2?t.colors.slice(0,2):['#1f4fd1','#ffffff'];t.colors[key==='c1'?0:1]=tdHex(c);t.detHex=t.colors.join('|').toLowerCase()}
@@ -77,8 +83,8 @@ function tdColRow(t,F,key,label,note){const v=tdVal(t,F,key),fileV=key.startsWit
 function tdSheetUse(t,F,key){const id=key==='c1'?0:key==='c2'?2:+key.slice(6),s=tdStrip(F,id);if(!s)return'';const k=(t.kits||[]).find(z=>z.slot===OF_KIT_SLOT[s.k]),a=k&&k.codes&&detClean(k.codes.jersey);
   if(!a||tdSame(a,tdVal(t,F,key)))return'';return `<div class="small" style="margin-top:6px"><button class="sm" data-act="tdColUse" data-key="${key}" data-c="${a.join(',')}">Use the kit sheet's shirt colour, ${a.join(' / ')}</button></div>`}
 function tdColours(t,F){
-  if(!F.own)return `<div class="row" style="gap:14px;align-items:center"><span><span class="sw" style="background:${tdHex(F.c1)}"></span> Team colour 1: ${F.c1.join(' / ')}</span><span><span class="sw" style="background:${tdHex(F.c2)}"></span> Team colour 2: ${F.c2.join(' / ')}</span></div>
-    <p class="small muted" style="margin:6px 0 0">This team plays in the game's own strips: the game keeps this team's colours and strips for itself, so they can't be changed here.</p>`;
+  const cl=tdLock(t,F,'tcolours');if(cl)return `<div class="row" style="gap:14px;align-items:center"><span><span class="sw" style="background:${tdHex(F.c1)}"></span> Team colour 1: ${F.c1.join(' / ')}</span><span><span class="sw" style="background:${tdHex(F.c2)}"></span> Team colour 2: ${F.c2.join(' / ')}</span></div>
+    <p class="small muted" style="margin:6px 0 0">${esc(cl)} They can't be changed here.</p>`;
   const s0=tdStrip(F,0),s2=tdStrip(F,2),apart=(a,s)=>s&&!tdSame(a,s.base)?'the strip has '+s.base.join(' / ')+', setting it here sets both':'';
   const rows=[tdColRow(t,F,'c1',s0?'Team colour 1 and Outfield 1st base colour':'Team colour 1',apart(F.c1,s0)),
     tdColRow(t,F,'c2',s2?'Team colour 2 and Outfield 3rd base colour':'Team colour 2',s2?apart(F.c2,s2):'this team has no 3rd strip')];
@@ -86,7 +92,7 @@ function tdColours(t,F){
   return `<p class="small muted" style="margin:0 0 8px">The game's colours: red, green and blue, each 0 to 63. All 63 is white, all 0 is black.</p><div class="grid g2">${rows.join('')}</div>`}
 const tdByPid=(t,pid)=>pid?(t.players||[]).find(p=>p.ted&&+p.ted.pid===+pid)||null:null;
 const tdPl=p=>p.name+' ('+p.pos+(p.number?', no. '+p.number:'')+')';
-function tdLineup(t,F){const ps=(t.players||[]).slice().sort((a,b)=>TED.POS.indexOf(a.pos)-TED.POS.indexOf(b.pos)||String(a.name).localeCompare(String(b.name)));
+function tdLineup(t,F){{const w=tdLock(t,F,'tsheet');if(w)return tdLockNote(w)}const ps=(t.players||[]).slice().sort((a,b)=>TED.POS.indexOf(a.pos)-TED.POS.indexOf(b.pos)||String(a.name).localeCompare(String(b.name)));
   if(!ps.length)return '<p class="small muted" style="margin:0">This team has no players in the studio: its squad stays as the game has it.</p>';
   const d=t.det||{},asFile=p=>'As the file has it: '+(p?p.name:'he has left, so the studio picks');
   const sel=(attr,cur,fileP,list)=>`<select ${attr}><option value="">${esc(asFile(fileP))}</option>${opts(list.map(p=>[p.id,tdPl(p)]),cur||'')}</select>`;
@@ -94,11 +100,11 @@ function tdLineup(t,F){const ps=(t.players||[]).slice().sort((a,b)=>TED.POS.inde
   const roles=['cap','pk','lfk','sfk','fk2','lck','rck'].map(r=>`<label class="f">${esc(TED.DET.ROLE_LBL[r])}${sel(`data-ch="tdRole" data-r="${r}"`,(d.roles||{})[r],tdByPid(t,F.roles[r]),ps)}</label>`).join('');
   return `<p class="small muted" style="margin:0 0 8px">The eleven who start, in the order of the formation's positions. The first is the goalkeeper, and only goalkeepers are offered there. The bench follows in the file's order.</p>
     <div class="form">${xi}</div><h4 style="margin:12px 0 6px">Captain and kick takers</h4><div class="form">${roles}</div>`}
-function tdRivals(t,F){const cur=(t.det&&t.det.rivals)||F.rivals,me=+t.gameId;
+function tdRivals(t,F){{const w=tdLock(t,F,'trivals');if(w)return tdLockNote(w)}const cur=(t.det&&t.det.rivals)||F.rivals,me=+t.gameId;
   const L=teamsArr().filter(x=>+x.gameId&&!x.sameAs&&!x.noCode&&+x.gameId!==me&&(typeof codePlaced!=='function'||codePlaced('team',x))).map(x=>[+x.gameId,x.name]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));const have=new Set(L.map(x=>x[0]));
   const extra=[...new Set([...cur,...F.rivals])].filter(c=>c&&!have.has(c)).map(c=>[c,(pesTeamName(c)||'Team code '+c)+' (not in this project)']);
   return `<div class="form">${[0,1,2].map(i=>`<label class="f">Rival ${i+1}<select data-ch="tdRival" data-i="${i}"><option value="0">None</option>${opts(extra.concat(L),cur[i]||0)}</select></label>`).join('')}</div>`}
-function tdBanners(t,F){const cur=(t.det&&t.det.banners)||F.banners;
+function tdBanners(t,F){{const w=tdLock(t,F,'tbanners');if(w)return tdLockNote(w)}const cur=(t.det&&t.det.banners)||F.banners;
   return `<div class="form">${[0,1,2,3].map(i=>`<label class="f">Banner ${i+1}<input type="text" maxlength="15" data-ch="tdBan" data-i="${i}" value="${esc(cur[i]||'')}" style="text-transform:uppercase"></label>`).join('')}</div>
     <p class="small muted" style="margin:6px 0 0">Up to 15 letters each, in capitals, as the game writes them.</p>`}
 function tdHTML(t,F){const sec=(h,body)=>`<div style="margin-top:14px"><h3 style="margin:0 0 8px">${h}</h3>${body}</div>`;
@@ -152,8 +158,8 @@ const TD_SOON=new Set();
 function tdFromColours(id){if(TD_SOON.has(id))return;TD_SOON.add(id);setTimeout(async()=>{TD_SOON.delete(id);try{const t=S.teams[id];if(!t||t.sameAs)return;
     const c=t.colors,key=Array.isArray(c)?c.join('|').toLowerCase():'';if(!key||t.detHex===key||c.length<2||!c.slice(0,2).every(isHex)||key==='#1f4fd1|#ffffff')return;
     const F=await tdFile(t);if(S.teams[id]!==t||!F)return;const hex=c.slice(0,2);
-    if(F.own){tdSetCol(t,F,'c1',hexTo63(hex[0]));tdSetCol(t,F,'c2',hexTo63(hex[1]))}
+    if(!tdLock(t,F,'tcolours')){tdSetCol(t,F,'c1',hexTo63(hex[0]));tdSetCol(t,F,'c2',hexTo63(hex[1]))}
     t.colors=hex;t.detHex=key;// the web colours stay as the source gave them; the game colours are in team.det
-    if(F.own&&t.det)tdSave(t,'Team colours from its sources turned into game colours');else{S.teams[t.id]=t;Store.put('teams',t)}
+    if(!tdLock(t,F,'tcolours')&&t.det)tdSave(t,'Team colours from its sources turned into game colours');else{S.teams[t.id]=t;Store.put('teams',t)}
     if(S.ui.teamId===id&&S.ui.view==='teams'&&!TD.id)rerender()}catch(e){console.warn('team colours',e)}},600)}
 {const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);try{if(t&&!t.sameAs&&Array.isArray(t.colors)&&t.colors.length>=2&&t.detHex!==t.colors.join('|').toLowerCase()&&t.colors.join('|').toLowerCase()!=='#1f4fd1|#ffffff')tdFromColours(t.id)}catch(e){}}}

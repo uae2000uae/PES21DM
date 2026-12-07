@@ -62,7 +62,8 @@ Rows added the same day from the game tests: a team the game keeps the name of k
 takes a stadium name, rival teams, banners and a team sheet; Arsenal, Manchester United and FC Barcelona keep their home
 ground; every other team takes colours, rivals, banners, a team sheet, sponsor boards and kit pictures. The team page
 locks *Short name* and *Stadium* from these rows (`infoTab`). The *What can change* page lists every such row with its
-reason under the table (`ledgerNotesHTML`).
+reason under the table (`ledgerNotesHTML`). Detailed Settings asks the ledger for every section too (`tdLock`): colours through the
+sign row for a file that leaves its strips to the game, the team sheet, rival teams and banners through `gameRule`.
 
 ### In the game, or not: one rule
 
