@@ -34,7 +34,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 26 | Can a team file change a team's emblem, licensed or not? | Answered (the user, 1 December 2026: "we did that 19th and 22nd"): emblems go with team names. The crest tests of 1 December decide nothing |
 | 28 | What can a team file change about THE ICONS and THE LEGENDS (Classic Teams)? | Mostly answered (1 December 2026). Open: can another club take a Classic Teams place with its own name, and can a third Classic team exist? |
 | 30 | Does a national team show a player added from his club's record, and a player whose record no file had? | Mostly answered (3 December 2026): a national team takes a club player whose record is in its file, and he stays at his club; an ID with no record is refused; a national player renamed in the national team's file showed "---" there and the new name at his club |
-| 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Run again on 7 December 2026 with logos beside the files: nothing seen to change on LaLiga Hypermotion and the logo stayed. On the Roshn Saudi League the title tag did not show: not explained |
+| 32 | What do the other fields of a competition file do (bytes 106 to 113 and 840)? | Run again on 7 December 2026 with logos beside the files: nothing seen to change, and the logo stayed. The Roshn Saudi League's two "title: No" answers are withdrawn (the user looked at LaLiga) |
 | 41 | Why were two teams left with 11 players after their squads were taken (test 54)? | Mostly answered (3 December 2026): a club loses exactly the players another club takes; a club left under 11 is back at 11. Which players fill it: not seen |
 | 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
@@ -123,8 +123,9 @@ Every file had its pictures beside it. In the user's words:
 What it settles: *Remove reference* works in the game for a crest, a kit and a sponsor board (the game's own picture
 shows). A fixed team takes a stadium name from its file but keeps its short name and manager name. Bytes 106 to 111 of a
 competition file change nothing seen in Edit, and a competition file keeps its logo when the picture is in the import
-(it was lost without it on 3 December). Left open: why the Roshn Saudi League's title tag did not show (on 3 December
-the user saw "tag added" for the same file); and question 50.
+(it was lost without it on 3 December). Left open: question 50. **Withdrawn, 7 December 2026:** the two "title tag: No" answers for the Roshn Saudi League (Q32C,
+Q32D); the user: "my bad, i was looking at Laliga, don't count it again. it was already established that it's an
+editable league".
 
 ---
 
