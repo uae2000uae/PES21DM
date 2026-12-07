@@ -984,6 +984,6 @@ user: "No, pictures gone". HAMBURGER SV's test file was its own with five colour
 restore file was its own, byte for byte; both went in with no image file in the folder. So a team file imported without
 the image files it names leaves the team without its pictures, whoever wrote the file. Since this day *Changes only*
 writes a changed team's pictures beside its file (`ofPlan`, `hold`). Steps 2 and 3 are open: the restore set with
-pictures is `D:\PES21-local-testinal-exports\game-tests-2026-12-07-restore-with-pictures\WEPES` (the 14 teams' own
+pictures is `D:\PES21-local-test\final-exports\game-tests-2026-12-07-restore-with-pictures\WEPES` (the 14 teams' own
 files, each with the image files it names from `WEPES.zip`). Not known: whether the earlier test runs (30 November, 3
 December), whose files went in without images, left their teams without pictures too.
