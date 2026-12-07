@@ -239,6 +239,21 @@ Any new command that gives player IDs or frees them goes through the same check 
   size (the user: "yes, fix it"): the player is treated as one on an 8-digit ID is (see "An 8-digit player ID is the
   game's only when the base option file holds it"). The export check flags it as Must fix when given the package with
   `--source`. *Where:* `placeholderPidSet`, `notGamePid` (app-game-files.js), `placeholder_ids` (check_export.py).
+- **Two files for one team code are a Must fix, in three kinds, each with its own offer** (the user, 7 December 2026:
+  "make subgroups"; "those are all a must fix"). Health check → Option files:
+  - *The same file twice* (the files are byte for byte one file): **Delete all duplicates**, or one at a time.
+  - *An older and a newer file* (one team, two squads): **Delete the older versions**. The newer file is the one the
+    option file's ZIP dates later (`mt` in the package manifest), which is often not the file in use: the last by file
+    name was the older one for 6 of the 10 pairs of the WEPES option file. Where the dates are the same the file in use
+    is kept. A team being read from the older file is read again from the newer.
+  - *Two different teams* (their names differ): a code is one place of one league of the game, so both are teams of
+    that league whatever folder the maker filed them in, and the game can have one. The team not in use is offered **a
+    free code of that league**; when none is free, **to be deleted**, or **to replace another team of the league**,
+    which is deleted with its file. A file given another code is read at that code from then on, rebuilds included
+    (`settings.ofFileCode`, by the file's reference).
+  All ask first, take a snapshot and are in the history. The option file itself is never changed. *Where:* `ofTwoKind`,
+  `ofTwoNewer`, `ofTwoSameHTML`, `ofTwoVerHTML`, `ofTwoDiffHTML`, `ACT.ofDupAll`, `ACT.ofOlderAll`, `ofOtherPlace`
+  (app-health.js); `ofRead` (`mt`, `ofFileCode`); `optionfile.py` (manifest `mt`).
 - **A code is part of what was installed.** *Changes only* writes a team or competition again when its code changed since the
   last confirmed install, not only when its data did: a new club or league confirmed once with a code the game refused, then
   given a game code on Game codes, must go out again. *Why:* 2026-11-19, the user's changes export held 510 option-file team

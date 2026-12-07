@@ -93,13 +93,14 @@ const OF_GF=new Map();async function ofGameFiles(pkg){if(!OF_GF.has(pkg))OF_GF.s
 function ofSources(){const pk=S.settings.ofPkg;const L=(S.settings.ofSources||[]).filter(x=>x&&x.id&&(!pk||x.id!==pk.id));return pk?[{id:pk.id,name:pk.name,codes:{},ccodes:{}}].concat(L):L}
 // every source's team files by code, competition files by code and images by name (lower case). Nothing about where they sit.
 const OF_RD={key:'',r:null};
-async function ofRead(only){const srcs=only||ofSources();const key=srcs.map(s=>s.id+':'+JSON.stringify(s.codes||{})+JSON.stringify(s.ccodes||{})).join('|');if(!only&&OF_RD.r&&OF_RD.key===key)return OF_RD.r;
+async function ofRead(only){const srcs=only||ofSources();const FC=S.settings.ofFileCode||{};const key=srcs.map(s=>s.id+':'+JSON.stringify(s.codes||{})+JSON.stringify(s.ccodes||{})).join('|')+'|'+JSON.stringify(FC);if(!only&&OF_RD.r&&OF_RD.key===key)return OF_RD.r;
   const T=new Map(),C=new Map(),I=new Map();
   for(const src of srcs){const man=await ofManifest(src.id);const gf=await ofGameFiles(src.id);const codes=src.codes||{},ccodes=src.ccodes||{};
+    const mtOf=new Map(man.map(e=>[e.path,e.mt||'']));
     man.forEach(e=>{if(!ofIsImg(e.path))return;const nm=ofBase(e.path);const k=nm.toLowerCase();(I.get(k)||I.set(k,[]).get(k)).push({name:nm,ref:ofRef(src.id,e.path),size:+e.size||0,src:src.id})});
     Object.keys(gf).sort((a,b)=>ofBase(a).toLowerCase().localeCompare(ofBase(b).toLowerCase())).forEach(path=>{const b64=gf[path],file=ofBase(path),ref=ofRef(src.id,path);
       try{const raw=TED.unb64(b64);
-        if(/\.ted$/i.test(path)){const P=TED.parse(raw);const code=+codes[P.team.teamId]||P.team.teamId;if(code<0)return;(T.get(code)||T.set(code,[]).get(code)).push({src:src.id,srcName:src.name,file,ref,b64,P,names:ofNames(TED.decrypt(raw)),code,fileCode:P.team.teamId})}
+        if(/\.ted$/i.test(path)){const P=TED.parse(raw);const code=+FC[ref]||+codes[P.team.teamId]||P.team.teamId;/* FC: a file given another code in Health check (two teams on one code) */if(code<0)return;(T.get(code)||T.set(code,[]).get(code)).push({src:src.id,srcName:src.name,file,ref,b64,P,mt:mtOf.get(path)||'',names:ofNames(TED.decrypt(raw)),code,fileCode:P.team.teamId})}
         else if(/\.ced$/i.test(path)){const X=CED.parse(raw);const code=+ccodes[X.compId]||X.compId;if(code<0)return;(C.get(code)||C.set(code,[]).get(code)).push({src:src.id,srcName:src.name,file,ref,b64,C:X,code,fileCode:X.compId})}}
       catch(err){aiLog('  '+file+': '+err.message)}})}
   if(only)return{T,C,I};OF_RD.key=key;OF_RD.r={T,C,I};Store.bg++;return OF_RD.r}

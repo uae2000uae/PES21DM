@@ -290,7 +290,8 @@ def _open(entry):
         if i.is_dir():
             continue
         ext = i.filename.rsplit(".", 1)[-1].lower() if "." in i.filename.rsplit("/", 1)[-1] else ""
-        manifest.append({"path": i.filename, "size": i.file_size, "crc": "%08x" % i.CRC, "ext": ext})
+        manifest.append({"path": i.filename, "size": i.file_size, "crc": "%08x" % i.CRC, "ext": ext,
+                         "mt": "%04d-%02d-%02d %02d:%02d" % tuple(i.date_time[:5])})  # the date the ZIP gives the file
     with _lock:
         _zips[entry["id"]] = (z, manifest, threading.Lock())
     return _zips[entry["id"]]
