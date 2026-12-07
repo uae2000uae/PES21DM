@@ -63,7 +63,7 @@ TED.banners=d=>Array.from({length:TED.BANNER.n},(_,i)=>TED.readStr(d,TED.BANNER.
      (0xFF = none), captain (Alavés: place 1, LAGUARDIA, who wears the armband in the film).
    - Byte 14816 is 0 in every file that carries its own 1st, 2nd and goalkeeper strip records (238) and 1 in every file that
      leaves them to the game (412): there the game keeps the team's colours, and they are not offered or written (the
-     user, 7 December 2026; what else of such a team can change is docs/GAME_TESTS.md 47).
+     user, 7 December 2026). Its rival teams, banners, goalkeeper and captain the game takes (docs/GAME_TESTS.md 47, T13, T14).
    The linked colours (the user, 7 December 2026): team colour 1 is the base colour of the outfield 1st strip, team colour 2
    that of the outfield 3rd strip; setting one sets the other. */
 TED.DET={C1:[[102,2],[103,0],[110,0]],C2:[[110,6],[104,0],[104,6]],LIST:128,RIV:168,BANIDX:180,KIT:1668,KITLEN:132,KITNAME:98,SHEET:1524,FORM:1044,ROLES:1564,OWN:14816,NONE:0x3FFFF,
@@ -87,8 +87,8 @@ const detClean=c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(63
 const banClean=s=>String(s||'').normalize('NFD').replace(/[^\x20-\x7e]/g,'').toUpperCase().trim().slice(0,15);
 // the team part of a team's Detailed Settings (team.det), written over the starting file; only what det holds is touched
 TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;
-  if(!own)return;// a team the game keeps the strips of: colours stay the game's; rivals and banners wait for a game test (GAME_TESTS 47)
-  {const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
+  // a team the game keeps the strips of: colours stay the game's; its rivals and banners are written (GAME_TESTS 47, T13, 7 December 2026)
+  if(own){const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
     for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c)}}
   if(Array.isArray(det.rivals)){const me=TED.readNum(d,TED.TEAM,4),L=[...new Set(det.rivals.map(v=>+v||0).filter(v=>v>0&&v<D.NONE&&v!==me))].slice(0,3);for(let i=0;i<3;i++)TED.writeNum(d,D.RIV+4*i,4,L[i]||D.NONE)}
   if(Array.isArray(det.banners)){const L=det.banners.map(banClean).filter(Boolean).slice(0,4);const B=TED.BANNER;

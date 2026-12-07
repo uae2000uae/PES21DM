@@ -19,8 +19,8 @@
      option files have them apart) are left as they are until you set the colour.
    - A team whose file leaves its main strips to the game (byte 14816 = 1, TED.detail().own false) is not offered colours:
      the game keeps them (the user, 7 December 2026: "they cannot change in the game. the locked teams (fixed by PES) have
-     some things that can change not the colors or the names"). Its rival teams and banners are shown only until a game
-     test says the game takes them (docs/GAME_TESTS.md 47); its starting eleven is squad data and is offered.
+     some things that can change not the colors or the names"). Its rival teams, banners, starting eleven and captain are
+     offered: the game took them from a file on 7 December 2026 (docs/GAME_TESTS.md 47, T13 and T14).
    - A team that is otherwise untouched is not built again for a setting: its own file's bytes get only the settings
      (TED.detPatch, ofPlan).
    - Colours a source gave the team as web colours (Live update, Claude, TheSportsDB, an import: team.colors) are turned into
@@ -88,12 +88,11 @@ function tdLineup(t,F){const ps=(t.players||[]).slice().sort((a,b)=>TED.POS.inde
   const roles=['cap','pk','lfk','sfk','fk2','lck','rck'].map(r=>`<label class="f">${esc(TED.DET.ROLE_LBL[r])}${sel(`data-ch="tdRole" data-r="${r}"`,(d.roles||{})[r],tdByPid(t,F.roles[r]),ps)}</label>`).join('');
   return `<p class="small muted" style="margin:0 0 8px">The eleven who start, in the order of the formation's positions. The first is the goalkeeper, and only goalkeepers are offered there. The bench follows in the file's order.</p>
     <div class="form">${xi}</div><h4 style="margin:12px 0 6px">Captain and kick takers</h4><div class="form">${roles}</div>`}
-const tdKept=(F,what,L)=>`<p class="small" style="margin:0">${L.length?esc(L.join(' · ')):'None.'}</p><p class="small muted" style="margin:4px 0 0">Shown only: the game fixes this team, and whether it takes ${what} from a team file has not been tested in the game yet.</p>`;
-function tdRivals(t,F){if(!F.own)return tdKept(F,'rival teams',F.rivals.filter(Boolean).map(c=>{const x=teamsArr().find(z=>+z.gameId===c&&!z.sameAs);return x?x.name:(pesTeamName(c)||'Team code '+c)}));const cur=(t.det&&t.det.rivals)||F.rivals,me=+t.gameId;
+function tdRivals(t,F){const cur=(t.det&&t.det.rivals)||F.rivals,me=+t.gameId;
   const L=teamsArr().filter(x=>+x.gameId&&!x.sameAs&&!x.noCode&&+x.gameId!==me&&(typeof codePlaced!=='function'||codePlaced('team',x))).map(x=>[+x.gameId,x.name]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));const have=new Set(L.map(x=>x[0]));
   const extra=[...new Set([...cur,...F.rivals])].filter(c=>c&&!have.has(c)).map(c=>[c,(pesTeamName(c)||'Team code '+c)+' (not in this project)']);
   return `<div class="form">${[0,1,2].map(i=>`<label class="f">Rival ${i+1}<select data-ch="tdRival" data-i="${i}"><option value="0">None</option>${opts(extra.concat(L),cur[i]||0)}</select></label>`).join('')}</div>`}
-function tdBanners(t,F){if(!F.own)return tdKept(F,'banners',F.banners.filter(Boolean));const cur=(t.det&&t.det.banners)||F.banners;
+function tdBanners(t,F){const cur=(t.det&&t.det.banners)||F.banners;
   return `<div class="form">${[0,1,2,3].map(i=>`<label class="f">Banner ${i+1}<input type="text" maxlength="15" data-ch="tdBan" data-i="${i}" value="${esc(cur[i]||'')}" style="text-transform:uppercase"></label>`).join('')}</div>
     <p class="small muted" style="margin:6px 0 0">Up to 15 letters each, in capitals, as the game writes them.</p>`}
 function tdHTML(t,F){const sec=(h,body)=>`<div style="margin-top:14px"><h3 style="margin:0 0 8px">${h}</h3>${body}</div>`;

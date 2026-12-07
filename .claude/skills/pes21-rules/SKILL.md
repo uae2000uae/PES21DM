@@ -1434,9 +1434,15 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **A team the game keeps the strips of keeps its colours** (the user, 7 December 2026: "they cannot change in the
     game. the locked teams (fixed by PES) have some things that can change not the colors or the names"). Its file has
     byte 14816 = 1 and no 1st, 2nd or goalkeeper strip record (412 of 650 files; the 238 others have 0 and all three).
-    Colours are not offered or written there. Its rival teams and banners are shown only, and not written, until a game
-    test says the game takes them (`docs/GAME_TESTS.md` 47); its starting eleven, captain and kick takers are squad data
-    and are offered.
+    Colours are not offered or written there. Its rival teams, banners, starting eleven, captain and kick takers are
+    offered and written: the game took rival teams and banners (CENTRAL CÓRDOBA SDE) and a goalkeeper and captain
+    (PATRONATO) from a file (`docs/GAME_TESTS.md` 47, T13 and T14, 7 December 2026).
+  - **Tested in the game on teams with their own strips** (`docs/GAME_TESTS.md` 47, 7 December 2026, T01 to T09, nine
+    teams of five leagues, every file accepted and every value as set): team colour 1 with the 1st strip's base colour,
+    team colour 2 alone and with the 3rd strip's, the 2nd and goalkeeper's strip colours without moving the team colours,
+    rival teams, banners, the goalkeeper of the starting eleven, captain and penalty taker, and all together in one file.
+    Not tested: the other kick takers, and outfield places of the eleven. Pictures named in a file imported without its
+    image files did not show (T10 to T12): open, `docs/GAME_TESTS.md` 48.
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.

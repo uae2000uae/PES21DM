@@ -39,7 +39,8 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 42 | How does a team get into a pool, and what does its country number decide? | Partly answered (3 December 2026): a new country number did not move a Latin America pool team; the Europe pool team could not be found afterwards. How a team reaches a pool: still open |
 | 43 | AFC Champions League: can its title, logo and teams be changed? | Mostly answered (3 December 2026): 32 teams; teams can be swapped in the game; title and logo cannot be edited in the game and the competition cannot be exported; another club's file on one of its codes was refused |
 | 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Open: T1 and T2 are built (`game-tests-2026-12-03-alahli-3`), not tested yet |
-| 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Open: files built on 7 December 2026 (`game-tests-2026-12-07-v2`), not tested yet |
+| 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered for colours, rivals, banners, goalkeeper, captain and penalty taker (7 December 2026: all as set, fixed teams too). The pictures of T10 to T12 did not show: question 48 |
+| 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Open: T10 to T12 of question 47 showed no picture, and the cause is not known |
 
 ---
 
@@ -930,5 +931,52 @@ offer it). No images are needed. The `zz_restore_` files are the teams' own file
 | T12 | `T12_4000.ted` | DEPORTIVO BINACIONAL (no 3rd strip): given a 3rd strip with the picture PenarolHomePesuni.png, which the game has as PEÑAROL's 1st kit; the record takes its 1st strip's settings, the strip number of an Outfield 3rd, and a line in the team's list of strips |
 | T13 | `T13_4995.ted` | CENTRAL CÓRDOBA SDE (a team fixed by PES): rivals set to RIVER PLATE, VÉLEZ SARSFIELD, ARGENTINOS JUNIORS (had none) and banners to T47 FIXED, T47 TEAM (had FERROVARIOS, LOS PIBES, SNTGO ESTERO, BARRA DEL ESTE) |
 | T14 | `T14_2729.ted` | PATRONATO (a team fixed by PES): F. RIVASSEAU (no. 1) put in goal in place of M. IBÁÑEZ (no. 12); captain set to R. GARCÍA (no. 22), was M. IBÁÑEZ (no. 12) |
+
+**Result:** 7 December 2026, the second build, every file imported and the restore files after. The user's answers from
+the results page, in their words:
+- T01 to T09: every file "Accepted" and every look "Yes": team colour 1 with the Outfield 1st base colour, team colour 2
+  alone and with the Outfield 3rd base colour, the Outfield 2nd and Goalkeeper's 1st base colours with the team colours
+  left alone, three rival teams, four banners, the goalkeeper, the captain and the penalty taker, and all of them together.
+- T13 and T14, teams fixed by PES: "Accepted"; rival teams "Yes", banners "Yes", goalkeeper "Yes", captain "Yes".
+- T10 (manager photo): "Accepted"; Manager's photo "No"; note: "McAvoy".
+- T11 (crest): "Accepted"; Crest "No"; note: "green and yellow, yellow and green, both using design 71. No image loaded."
+- T12 (new 3rd strip): "Accepted"; Strip list "Yes" (there is an Outfield 3rd); Picture "No"; note: "clear light blue same
+  as strip 1. no image for any strip is loaded."
+- Restore: "Done".
+
+What it settles: the places of `TED.DET` for colours, rival teams, banners, the team sheet's goalkeeper, captain and
+penalty taker are right, on teams with their own strips; a team fixed by PES takes rival teams, banners, goalkeeper and
+captain from a file (the studio writes them since this day). A new strip record with its ID and list line makes the game
+list an Outfield 3rd. What it leaves open: no picture named in T10 to T12 showed, and in T11 and T12 the team's other
+strips showed no picture either, although those files did not touch them. All test files went in without any image file
+beside them, so the marks and the new strip's picture are not judged: question 48.
+
+---
+
+## 48. Does a team file imported without its image files beside it show the pictures it names, when the game already has them?
+
+**Why it matters:** *Changes only* writes a changed team file without the images the game already has (rule book,
+"Exports reproduce the option file's files"), and Detailed Settings changes team files only. On 7 December 2026 the 14
+files of question 47 and their restore files were imported with no image in the folder. T11 (SOUTH AFRICA) and T12
+(DEPORTIVO BINACIONAL) then showed no picture on any strip ("No image loaded"; "no image for any strip is loaded"), though
+their files name the same kit pictures as before, and the crest and manager photo named in T10 and T11 did not show.
+Either the game drops a team's pictures when their files are not in the import, or these teams showed none before, or
+the writer used for T10 to T12 (`TED.build` wrapper) broke the links. Not known which.
+*Depends on it:* `ofPlan` (Changes only leaves out unchanged images), `TED.detPatch`, the marks in the `TED.build`
+wrapper (app-boot.js), the Kits tab.
+
+**Test**
+1. Look only, no import: after the restore of 7 December, open HAMBURGER SV, ALBACETE BALOMPIÉ and PORTSMOUTH FC (their
+   test files changed colours and banners only, by `TED.detPatch`) and SOUTH AFRICA and DEPORTIVO BINACIONAL. Do the
+   crest and the strips show their pictures?
+2. If a team lost its pictures: import its own team file again with its image files in the same folder. Do they come back?
+3. Then T10 to T12 again, each with the image files it names in the folder.
+
+| The game shows | What it means for the app |
+|---|---|
+| 1: all five teams show their pictures | The game keeps links by name; T11 and T12's notes need another cause, and T10 to T12 are run again with a look before and after. |
+| 1: the detPatch teams lost their pictures too | A team file must always go out with the image files it names, in every export, Changes only included. |
+| 1: only SOUTH AFRICA and BINACIONAL lost them | The `TED.build` wrapper path breaks picture links: compare its files byte by byte with a game export. |
+| 3: the pictures show with their files beside them | The marks and the new strip are right, and need the images in the import. |
 
 **Result:** (not tested yet)
