@@ -42,7 +42,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Answered (7 December 2026): yes, both another club's picture and a new picture showed |
-| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Open: named alone it did not show (Q07D, 7 December 2026); the files suggest a board number |
+| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Open: S1, S2, S3 built on 7 December 2026 (`game-tests-2026-12-07-all`), not tested yet |
 | 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
 
 ---
@@ -1096,8 +1096,25 @@ number (116, 120, 124), 0xFFFFFFFF in all 559 files without that board and a sma
 one (BRISTOL CITY 1, 0, 2); 42 files name a board and still carry 0xFFFFFFFF, and whether theirs show is not known.
 *Depends on it:* the sponsor writer (app-images.js), the Sponsors page.
 
-**Test:** the same file with board 1's number set to 0, with the picture; and look at one of the 42 teams that name
-boards without a number.
+**Read from the files on 7 December 2026 (not seen in the game):** the number belongs to the picture, not to the team.
+Of 216 board picture names, 215 carry one number wherever they are named (Sky4.png 0, Sky1.png 1, SKY2.PNG 2 at every
+Championship club), and no number is used by two names but one (31). 107 numbers are in use, 0 to 106. 42 files name a
+board with no number (INTER MIAMI, CSKA SOFIA, STURM GRAZ ...).
+
+**Test** (`D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES`, each file its team's own with board 1's name and number written, pictures beside it):
+- S1 `S1_2551.ted` U. DE CONCEPCIÓN: `Sky1.png` with that picture's number, 1.
+- S2 `S2_4005.ted` OLIMPIA: `Sky1.png` with the number of another picture, 0 (Sky4.png's).
+- S3 `S3_4038.ted` PEÑAROL: a new picture, `T50 NEW BOARD.png` (green and white squares, 256 x 128), with a number no
+  file uses, 107.
+- Look only: INTER MIAMI and CSKA SOFIA, whose files name boards without a number.
+Restore: `zz_restore_2551`, `_4005`, `_4038`.
+
+| The game shows | What it means for the app |
+|---|---|
+| S1 Sky1 | A board needs its picture's number: the studio writes it with the name (the number each picture has in the option file). |
+| S2 Sky1 too | Any number will do; S2 another Sky board: the number picks the picture, the name does not. |
+| S3 the new board | A new picture takes a free number: the studio gives new boards the next one. |
+| The look-only teams show their boards | A name alone works on some teams: compare them with U. DE CONCEPCIÓN. |
 
 **Result:** (not tested yet)
 

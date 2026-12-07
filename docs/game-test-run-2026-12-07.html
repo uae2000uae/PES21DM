@@ -51,7 +51,9 @@ input,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;margin-t
 <header class="band top"><div class="wrap"><h1>Detailed Settings tests</h1>
 <p>Fourteen team files, each with one thing changed. Import them in the game, then mark here what you see.</p></div></header>
 <div class="bar"><div class="wrap"><b id="prog"></b><span id="st" role="status">Connecting…</span></div></div>
-<section class="band"><div class="wrap"><h2>Fourth round: starters and kick takers</h2>
+<section class="band"><div class="wrap"><h2>Fifth round: sponsor boards</h2>
+<p>Import <code>S1_2551.ted</code>, <code>S2_4005.ted</code> and <code>S3_4038.ted</code> from <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES</code> with Import Team, together is fine. Their <code>zz_restore_</code> files (2551, 4005, 4038) put them back.</p>
+<h2 style="margin-top:28px">Fourth round: starters and kick takers</h2>
 <p>Import <code>X1_110.ted</code>, <code>X2_377.ted</code>, <code>K1_103.ted</code> and <code>K2_106.ted</code> from <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES</code> with Import Team, together is fine. Look in Game Plan. Their <code>zz_restore_</code> files (110, 377, 103, 106) put them back.</p>
 <h2 style="margin-top:28px">Third round: a club’s crest</h2>
 <p>Import <code>C1_4043.ted</code> and <code>C2_4044.ted</code> from <code>D:\PES21-local-test\final-exports\game-tests-2026-12-07-all\WEPES</code> with Import Team and fill in the first two blocks below. To put the two teams back, import <code>zz_restore_4043.ted</code> and <code>zz_restore_4044.ted</code> from the same folder.</p>
@@ -93,6 +95,10 @@ const T=[
 ['t14','T14_2729.ted','PATRONATO','Fixed by PES. M. IBÁÑEZ (12) was goalkeeper and captain.',[['Goalkeeper','F. RIVASSEAU (1)'],['Captain','R. GARCÍA (22)']]]];
 const LG={t01:'LaLiga Hypermotion',t02:'Other Teams (Latin America)',t03:'Other Teams (Europe)',t04:'Sky Bet Championship',t05:'Other Teams (Latin America)',t06:'Sky Bet Championship',t07:'Other Teams (Latin America)',t08:'LaLiga Hypermotion',t09:'Bundesliga',t10:'Sky Bet Championship',t11:'National teams (Africa)',t12:'Other Teams (Latin America)',t13:'Liga Argentina',t14:'Liga Argentina'};
 const T2=[
+['s1','S1_2551.ted','U. DE CONCEPCIÓN','Fifth round. Board 1 is the Sky Bet picture Sky1.png, now with that picture’s own number (1). Before: no boards.',[['Sponsor board 1','the Sky Bet board (Sky1)'],['Boards 2 and 3','the game’s own, as before']]],
+['s2','S2_4005.ted','OLIMPIA','Fifth round. Board 1 is named Sky1.png but carries the number of another Sky Bet picture (Sky4). Before: no boards. If it is not Sky1, say in the note which board shows.',[['Sponsor board 1','the Sky Bet board Sky1, not another']]],
+['s3','S3_4038.ted','PEÑAROL','Fifth round. Board 1 is a new picture, green and white squares, with a number no team uses. Before: no boards.',[['Sponsor board 1','green and white squares']]],
+['s0','no file','INTER MIAMI and CSKA SOFIA','Fifth round, look only. Their files name sponsor boards without a number. No import needed: press Accepted and answer.',[['INTER MIAMI: sponsor boards','its own pictures, not the game’s'],['CSKA SOFIA: sponsor boards','its own pictures, not the game’s']]],
 ['x1','X1_110.ted','VALENCIA CF','Fourth round. A substitute starts: A. DANJUMA (28) takes place 5 (LB). Before: JESÚS VÁZQUEZ (21) started there.',[['Game Plan, starting eleven','A. DANJUMA (28) starts at left back'],['JESÚS VÁZQUEZ (21)','on the bench'],['The other ten starters','as before']]],
 ['x2','X2_377.ted','BRIGHTON & HOVE ALBION','Fourth round. Two starters change places. Before: A. WEBSTER (4) at centre back, D. GÓMEZ (25) in midfield.',[['D. GÓMEZ (25)','at centre back, where A. WEBSTER was'],['A. WEBSTER (4)','in midfield, where D. GÓMEZ was'],['The other nine starters','as before']]],
 ['k1','K1_103.ted','LIVERPOOL FC','Fourth round. Free kick takers. Before: long V. VAN DIJK (4), short M. SALAH (11), second A. MAC ALLISTER (10).',[['Long free kick taker','J. GOMEZ (2)'],['Short free kick taker','J. FRIMPONG (30)'],['Second free kick taker','A. ROBERTSON (26)']]],
@@ -103,7 +109,7 @@ const T2=[
 ['p10','P10_4192.ted','PRESTON NORTH END','The same file as T10, now with its pictures in the folder.',[['Manager’s photo','the same photo as NEWCASTLE UNITED'],['Crest and kits','its own, showing']]],
 ['p11','P11_37.ted','SOUTH AFRICA','The same file as T11, now with its pictures in the folder.',[['Crest','OLIMPIA’s crest'],['Kits','its own, showing']]],
 ['p12','P12_4000.ted','DEPORTIVO BINACIONAL','The same file as T12, now with its pictures in the folder.',[['Strip list','has an Outfield 3rd'],['Picture on the Outfield 3rd','PEÑAROL’s 1st kit'],['Its other strips','its own pictures, showing']]]];
-Object.assign(LG,{x1:'LaLiga EA SPORTS',x2:'Premier League',k1:'Premier League',k2:'Premier League',c1:'Other Teams (Latin America)',c2:'Other Teams (Latin America)',r0:'All 14 teams of the first round',p10:'Sky Bet Championship',p11:'National teams (Africa)',p12:'Other Teams (Latin America)'});
+Object.assign(LG,{s1:'Other Teams (Latin America)',s2:'Other Teams (Latin America)',s3:'Other Teams (Latin America)',s0:'MLS and Other Teams (Europe)',x1:'LaLiga EA SPORTS',x2:'Premier League',k1:'Premier League',k2:'Premier League',c1:'Other Teams (Latin America)',c2:'Other Teams (Latin America)',r0:'All 14 teams of the first round',p10:'Sky Bet Championship',p11:'National teams (Africa)',p12:'Other Teams (Latin America)'});
 const ALL=[...T2,...T];
 const S={},$=i=>document.getElementById(i),st=$('st');let db=null;
 const seg=(id,k,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(v=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div>`;
@@ -121,7 +127,7 @@ function paint(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.id)[b.dataset.k]===b.dataset.v)));
   document.querySelectorAll('[data-k=note]').forEach(i=>{if(document.activeElement!==i)i.value=get(i.dataset.id).note||''});
   ALL.forEach(t=>{const e=$('b-'+t[0]);e.classList.toggle('done',done(t));e.classList.toggle('refused',get(t[0]).res==='Refused')});
-  $('prog').textContent='Rounds 2 to 4: '+T2.filter(done).length+' of '+T2.length+' done · First round: '+T.filter(done).length+' of '+T.length}
+  $('prog').textContent='Rounds 2 to 5: '+T2.filter(done).length+' of '+T2.length+' done · First round: '+T.filter(done).length+' of '+T.length}
 // one write at a time per test; dirty keeps a late snapshot from undoing an answer not saved yet
 const timers={},busy={},dirty={};
 async function flush(id){if(!db)return;if(busy[id])return;busy[id]=true;
