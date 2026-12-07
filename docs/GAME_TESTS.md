@@ -41,6 +41,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 46 | What in AL AHLI SAUDI's rebuilt file does the game refuse? | Open: T1 and T2 are built (`game-tests-2026-12-03-alahli-3`), not tested yet |
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
+| 49 | Does a club take a crest from its team file, when the picture is in the import? | Open: C1 and C2 built on 7 December 2026 (`game-tests-2026-12-07-crest`), not tested yet |
 
 ---
 
@@ -1007,3 +1008,27 @@ files, each with the image files it names from `WEPES.zip`). Step 3's files are 
 T10 to T12 files, each in a folder with every image file it names; export check READY); the results page has a second
 round for them. Not known: whether the earlier test runs (30 November, 3
 December), whose files went in without images, left their teams without pictures too.
+
+---
+
+## 49. Does a club take a crest from its team file, when the picture is in the import?
+
+**Why it matters:** the crest tests of 1 December (questions 7 and 26) went in without image files, which leaves a team
+without its pictures (question 48), so they judged nothing; P11 of 7 December was a national team, which keeps its crest.
+*Depends on it:* the crest name and mark written by the `TED.build` wrapper (app-boot.js), `ofPlan`.
+
+**Test** (`D:\PES21-local-test\final-exports\game-tests-2026-12-07-crest\WEPES`, each file in a folder with every picture it names; export check READY):
+- C1 `C1_4043.ted`, DELFIN (Other Teams (Latin America)): crest name set to `OlimpiaLOGpesuni.png`, a picture the game
+  has as OLIMPIA's; crest number (71) and mark as they were. 20 bytes changed.
+- C2 `C2_4044.ted`, LDU QUITO: crest name set to a new name, `T49 NEW CREST.png` (a green shield with a white cross,
+  490 x 490, in the folder); crest number (74) and mark as they were. One more byte differs: a space after the stadium
+  name, which the writer trims.
+Restore: the two teams' folders of `game-tests-2026-12-07-restore-with-pictures`.
+
+| The game shows | What it means for the app |
+|---|---|
+| Both crests as named | A club's crest follows the name in its file when the picture is imported with it. |
+| C1 yes, C2 no | A new image name needs more (an image import of its own, or a free space). |
+| Neither | The crest goes by its number, not its name: read the number's meaning from a game export. |
+
+**Result:** (not tested yet)
