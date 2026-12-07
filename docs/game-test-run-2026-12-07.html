@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Detailed Settings Tests</title>
-<meta name="claude:search" content="Results sheet for 14 PES 2021 import tests of team files. For each test you mark the file accepted or refused and whether each colour, rival team, banner, goalkeeper, captain or picture shows as set. Answers save as you go. One column with a green header and answer buttons; a test checklist or results form.">
+<meta name="claude:search" content="Results sheet for 14 PES 2021 import tests of team files. For each test you mark the file accepted or refused and whether each colour, rival team, banner, goalkeeper, captain or picture shows as set. Teams are also listed by league. Answers save as you go. One column with a green header and answer buttons; a test checklist or results form.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: work; a test sheet filled in beside the console.
@@ -28,6 +28,11 @@ ol{margin:0;padding-left:22px;max-width:75ch}li{margin-bottom:5px}
 code{font-size:14px;overflow-wrap:anywhere}
 .test{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 32px;padding:20px 0 20px 16px;border-top:1px solid var(--line);border-left:5px solid var(--pink)}
 .test.done{border-left-color:var(--em)}
+.lg{font-weight:600;color:var(--em);margin:0 0 4px}
+.lrow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:2px 20px;padding:8px 0;border-top:1px solid var(--line)}
+.lrow span{display:flex;flex-wrap:wrap;gap:2px 20px}
+.lrow a{color:var(--em);padding:4px 0}
+.test{scroll-margin-top:56px}
 .mut{color:var(--mut);font-size:14px}
 .sw{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid var(--mut);vertical-align:-3px;margin-right:4px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:6px 0}
@@ -41,7 +46,7 @@ input,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;margin-t
 .copy{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--em);color:var(--on);cursor:pointer}
 .how{background:var(--card)}
 @media(max-width:760px){.test{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.lrow{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="band top"><div class="wrap"><h1>Detailed Settings tests</h1>
 <p>Fourteen team files, each with one thing changed. Import them in the game, then mark here what you see.</p></div></header>
@@ -51,7 +56,7 @@ input,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;margin-t
 <li>Edit → Data Management → Import/Export → Import Team, with <b>Apply player and squad data on</b>. Tick T01 to T14, one at a time or all together. No images are needed.</li>
 <li>If an import of all of them is refused, import them one at a time to see which file it is.</li>
 <li>Look at each team, fill in its answers below, then import the <code>zz_restore</code> files last.</li></ol></div></section>
-<main class="band"><div class="wrap"><h2>The tests</h2><div id="tests"></div></div></main>
+<main class="band"><div class="wrap"><h2>Where to find the teams</h2><div id="leagues"></div><h2 style="margin-top:32px">The tests</h2><div id="tests"></div></div></main>
 <section class="band how"><div class="wrap"><h2>Put the teams back</h2>
 <p>Import all 14 <code>zz_restore</code> files together. They are the teams’ own files.</p>
 <div class="row"><span>Restore files</span><div class="seg" id="rest"></div></div>
@@ -76,13 +81,15 @@ const T=[
 ['t12','T12_4000.ted','DEPORTIVO BINACIONAL','Had no 3rd strip.',[['Strip list','has an Outfield 3rd'],['Picture on the Outfield 3rd','PEÑAROL’s 1st kit']]],
 ['t13','T13_4995.ted','CENTRAL CÓRDOBA SDE','Fixed by PES. Had no rivals; banners were FERROVARIOS, LOS PIBES, SNTGO ESTERO, BARRA DEL ESTE.',[['Rival Clubs','RIVER PLATE, VÉLEZ SARSFIELD, ARGENTINOS JUNIORS'],['Banner','T47 FIXED, T47 TEAM']]],
 ['t14','T14_2729.ted','PATRONATO','Fixed by PES. M. IBÁÑEZ (12) was goalkeeper and captain.',[['Goalkeeper','F. RIVASSEAU (1)'],['Captain','R. GARCÍA (22)']]]];
+const LG={t01:'LaLiga Hypermotion',t02:'Other Teams (Latin America)',t03:'Other Teams (Europe)',t04:'Sky Bet Championship',t05:'Other Teams (Latin America)',t06:'Sky Bet Championship',t07:'Other Teams (Latin America)',t08:'LaLiga Hypermotion',t09:'Bundesliga',t10:'Sky Bet Championship',t11:'National teams (Africa)',t12:'Other Teams (Latin America)',t13:'Liga Argentina',t14:'Liga Argentina'};
 const S={},$=i=>document.getElementById(i),st=$('st');let db=null;
 const seg=(id,k,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(v=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div>`;
 const sw=c=>c?`<span class="sw" style="background:rgb(${c.map(v=>Math.round(v*255/63)).join(',')})"></span>`:'';
-$('tests').innerHTML=T.map(([id,f,team,was,ch])=>`<article class="test" id="b-${id}"><div><h3>${team}</h3><p><code>${f}</code></p><p class="mut">${was}</p></div><div>
+$('tests').innerHTML=T.map(([id,f,team,was,ch])=>`<article class="test" id="b-${id}"><div><h3>${team}</h3><p class="lg">${LG[id]}</p><p><code>${f}</code></p><p class="mut">${was}</p></div><div>
 <div class="row"><b>Import</b>${seg(id,'res',['Accepted','Refused'],f+' import')}</div>
 ${ch.map(([w,x,c],i)=>`<div class="row chk"><span>${w}<br><span class="mut">Should be: ${sw(c)}${x}</span></span>${seg(id,'c'+i,['Yes','No'],w+' as it should be')}</div>`).join('')}
 <input type="text" id="n-${id}" data-id="${id}" data-k="note" aria-label="${f} note" placeholder="The game’s message, or what you saw instead"></div></article>`).join('');
+$('leagues').innerHTML=[...new Set(Object.values(LG))].sort().map(l=>`<div class="lrow"><b>${l}</b><span>${T.filter(x=>LG[x[0]]===l).map(x=>`<a href="#b-${x[0]}">${x[0].toUpperCase()} ${x[2]}</a>`).join('')}</span></div>`).join('')+'<p class="mut" style="margin-top:10px">To compare pictures: NEWCASTLE UNITED (T10) is in the Premier League; OLIMPIA (T11) and PEÑAROL (T12) are in Other Teams (Latin America).</p>';
 $('rest').outerHTML=seg('restore','res',['Done','Refused'],'Restore files');
 const get=id=>S[id]||{};
 const done=([id,,,,ch])=>{const x=get(id);return x.res==='Refused'||(x.res==='Accepted'&&ch.every((_,i)=>x['c'+i]))};
@@ -99,7 +106,7 @@ async function flush(id){if(!db)return;if(busy[id])return;busy[id]=true;
 function put(id,k,v){S[id]=Object.assign({},S[id],{[k]:v});dirty[id]=true;paint();if(db)st.textContent='Saving…';clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),400)}
 document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)put(b.dataset.id,b.dataset.k,get(b.dataset.id)[b.dataset.k]===b.dataset.v?'':b.dataset.v)});
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d.k==='note')put(d.id,'note',e.target.value)});
-const text=()=>['Detailed Settings tests (question 47)',...T.map(([id,f,team,,ch])=>{const x=get(id);return`${f} ${team}: ${x.res||'not filled in'}${x.res==='Refused'?'':ch.map(([w],i)=>`; ${w}: ${x['c'+i]||'?'}`).join('')}${x.note?'; note: '+x.note:''}`}),'Restore: '+(get('restore').res||'not filled in'),...(get('free').note?['Also: '+get('free').note]:[])].join('\n');
+const text=()=>['Detailed Settings tests (question 47)',...T.map(([id,f,team,,ch])=>{const x=get(id);return`${f} ${team} (${LG[id]}): ${x.res||'not filled in'}${x.res==='Refused'?'':ch.map(([w],i)=>`; ${w}: ${x['c'+i]||'?'}`).join('')}${x.note?'; note: '+x.note:''}`}),'Restore: '+(get('restore').res||'not filled in'),...(get('free').note?['Also: '+get('free').note]:[])].join('\n');
 $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());$('cpm').textContent='Copied'}catch(e){$('cpm').textContent='The browser refused to copy'}});
 paint();
 (async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
