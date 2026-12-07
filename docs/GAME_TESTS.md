@@ -42,7 +42,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 47 | Detailed Settings: does the game take colours, rival teams, banners, the team sheet and the new marks from a team file? | Answered (7 December 2026): all as set, fixed teams too for rivals, banners, goalkeeper and captain; a club's manager photo and a new 3rd strip show when their pictures are in the import; a national team's crest did not change |
 | 48 | Does a team file imported without its image files beside it show the pictures it names, when the game already has them? | Answered (7 December 2026): no. Without them the team loses its pictures; with them beside the file they show |
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Answered (7 December 2026): yes, both another club's picture and a new picture showed |
-| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Run on 7 December 2026: a name with a number did not show. The game's own export shows two more marks; S4 to S6 built with them, not tested yet |
+| 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Answered (7 December 2026): its name, a number and bits 5 and 6 of byte 113; with all three it showed on three teams, and the backdrop colour came in as set |
 | 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
 
 ---
@@ -1142,7 +1142,13 @@ to 93) and of the three kits, which the game wrote its own way too. No player by
 | None | Boards do not come in from a team file at all: the studio stops offering them and says to set them in the game. |
 | The backdrop as set | The backdrop colour in Detailed Settings is right. |
 
-**Result, S4 to S6:** (not tested yet)
+**Result, S4 to S6, 7 December 2026** (read from the results page): S4 "Accepted", board 1 the Sky Bet board "Yes",
+backdrop pink "Yes". S5 "Accepted", the new green and white board "Yes". S6 "Accepted", the three Sky boards "Yes",
+backdrop dark blue "Yes". So a board needs its name, a number and the two bits; the number may be the option file's
+for that picture (1), a new one no file uses (107) or the game's own (9, 10, 11); one picture serves several teams; and
+the backdrop colour comes in from a file. The studio writes boards this way since that day (`spNumFor`, the sponsor
+writer in app-images.js). Not tested: a board with the two bits and no number; the 42 option-file teams that name
+boards without a number still show none, and their files go out as they are.
 
 ---
 

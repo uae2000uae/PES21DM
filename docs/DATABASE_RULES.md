@@ -279,6 +279,9 @@ How to read the links:
   becomes `settings.ofInstalled` and the teams' and competitions' `inst` marks, and its snapshot (`ofPending.snap`)
   becomes the baseline snapshot (`settings.baseline`).
 
+`settings.spNums` holds the number the studio gave a new sponsor board picture, by picture name in lower case (rule book,
+"A sponsor board is written with its name, a number and two marks"); a picture the option file already numbers keeps that.
+
 ### Detailed Settings: `team.det` (7 December 2026)
 
 What the user set in Teams → a team → Team info → *Detailed Settings*, and nothing else: `c1`, `c2` (team colours, red,

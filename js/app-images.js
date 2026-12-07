@@ -356,10 +356,27 @@ const spOf=t=>{const a=Array.isArray(t.sponsorImgs)?t.sponsorImgs.slice(0,3):[];
 {const _t=impTargets;impTargets=kind=>kind==='stadium'?teamsArr().map(t=>['stadium:'+t.id,t.name+' stadium']):kind==='sponsor'?teamsArr().flatMap(t=>[0,1,2].map(i=>['sponsor:'+t.id+':'+i,t.name+' sponsor '+(i+1)])):_t(kind)}
 IMG_ROLE.stadium='Stadium image';IMG_ROLE.sponsor='Sponsor board';impPlace.stadium='Stadium image';impPlace.sponsor='Sponsor board';
 // team files: their sponsor names, and the studio writes stadium and sponsor names into the files it builds
-{const _p=TED.parse;TED.parse=raw=>{const r=_p(raw);try{const d=TED.decrypt(raw);r.team.sponsorFiles=[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3].map(o=>TED.readStr(d,o,TED.IMGLEN));r.team.stadiumFile=TED.readStr(d,OF_IMG.stadium,TED.IMGLEN)}catch(e){}return r}}
+/* RULE (game test 50, 7 December 2026). A sponsor board shows in the game only when its team file gives three things: the
+   picture's name, a number for it (4 bytes at 116, 120, 124; 0xFFFFFFFF = none), and bits 5 and 6 of byte 113. A name alone,
+   or a name and a number, did not show (Q07D, S1 to S3; INTER MIAMI and CSKA SOFIA, whose files name boards with no number);
+   with all three it showed on three teams that had no boards: a picture other teams use with the option file's number for
+   it, a new picture with a number no file uses, and the numbers the game itself wrote for another team (S4 to S6). So the
+   number goes with the picture: the one the option file gives that picture name, else one of the studio's own above every
+   number in use, kept per name (settings.spNums). A board handed back to the game loses its number, and the two bits go
+   when no board is left. */
+const SP_NUM=[116,120,124],SP_NONE=0xFFFFFFFF;let _SPN={r:null,m:null,max:0};
+function spNumFor(name){const k=String(name||'').toLowerCase();if(!k)return SP_NONE;const R=typeof OF_RD!=='undefined'&&OF_RD.r;
+  if(_SPN.r!==R||!_SPN.m){const m=new Map();let max=-1;if(R)R.T.forEach(L=>L.forEach(x=>{const T=x.P&&x.P.team;if(!T||!T.sponsorNums)return;T.sponsorNums.forEach((v,i)=>{if(v===SP_NONE)return;if(v>max&&v<0x10000)max=v;const n=String((T.sponsorFiles||[])[i]||'').toLowerCase();if(n&&!m.has(n))m.set(n,v)})}));_SPN={r:R,m,max}}
+  if(_SPN.m.has(k))return _SPN.m.get(k);const K=S.settings.spNums||(S.settings.spNums={});if(K[k]!=null)return K[k];
+  const v=Math.max(_SPN.max,106,...Object.values(K))+1;K[k]=v;saveSettings();return v}
+{const _p=TED.parse;TED.parse=raw=>{const r=_p(raw);try{const d=TED.decrypt(raw);r.team.sponsorFiles=[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3].map(o=>TED.readStr(d,o,TED.IMGLEN));r.team.sponsorNums=SP_NUM.map(o=>TED.readNum(d,o,4));r.team.stadiumFile=TED.readStr(d,OF_IMG.stadium,TED.IMGLEN)}catch(e){}return r}}
 {const _b=TED.build;TED.build=async(team,tpl,opts={})=>{const o=await _b(team,tpl,opts);if(opts.stadiumFile===undefined&&!opts.sponsorFiles)return o;
   const raw=o.bytes;const d=TED.decrypt(raw);if(opts.stadiumFile!==undefined)TED.writeStr(d,OF_IMG.stadium,TED.IMGLEN,opts.stadiumFile||'');
-  (opts.sponsorFiles||[]).forEach((n,i)=>{if(n!==undefined&&i<3)TED.writeStr(d,[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3][i],TED.IMGLEN,n||'')});o.bytes=await TED.encrypt(d,raw);return o}}
+  const SPO=[OF_IMG.sp1,OF_IMG.sp2,OF_IMG.sp3];
+  (opts.sponsorFiles||[]).forEach((n,i)=>{if(n===undefined||i>=3)return;const was=TED.readStr(d,SPO[i],TED.IMGLEN);TED.writeStr(d,SPO[i],TED.IMGLEN,n||'');
+    if(!n)TED.writeNum(d,SP_NUM[i],4,SP_NONE);else if(TED.readNum(d,SP_NUM[i],4)===SP_NONE||was.toLowerCase()!==String(n).toLowerCase())TED.writeNum(d,SP_NUM[i],4,spNumFor(n))});
+  if(opts.sponsorFiles){if(SPO.some(p=>TED.readStr(d,p,TED.IMGLEN)))d[113]|=0x60;else d[113]&=0x9F}
+  o.bytes=await TED.encrypt(d,raw);return o}}
 // the names a generated team file gives every image (each is written at export, drawn when the team has none)
 {const _n=teamFileNames;teamFileNames=(t,id)=>{const n=_n(t,id);const tag=String(id).padStart(6,'0');
   // a name only for a picture the club has (the user, 2026-12-03: "why does the system add a reference to an image that does not

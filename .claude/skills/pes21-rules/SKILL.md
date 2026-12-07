@@ -215,7 +215,16 @@ Any new command that gives player IDs or frees them goes through the same check 
   import (`docs/GAME_TESTS.md` 32). *Where:* `ofPlan` (`chold`).
 - **Handing a picture back to the game works** (game test 7, 7 December 2026): a crest (number 0xFFFF, no name, mark off),
   a kit (blank header and name) and a sponsor board (blank name) each showed the game's own picture, with the team's
-  other pictures still there. A board named on a team that had none did not show (`docs/GAME_TESTS.md` 50, open).
+  other pictures still there.
+- **A sponsor board is written with its name, a number and two marks** (game test 50, 7 December 2026; the user set
+  boards in the game and exported OLIMPIA to compare). A name alone, or a name and a number, did not show; with bits 5
+  and 6 of byte 113 as well it showed on three teams that had no boards. The number (4 bytes at 116, 120, 124) goes
+  with the picture: the one the option file gives that picture name, else one of the studio's own above every number in
+  use, kept per name (`settings.spNums`). One picture can be the board of many teams (the user: "we should be able to
+  use one image for multiple teams"; LDU QUITO took OLIMPIA's three boards). A board handed back loses its number, and
+  the marks go when the team has no board left. The 42 teams of the option file that name boards without a number show
+  none in the game; their own files are not changed until the team is edited. *Where:* `spNumFor`, `SP_NUM`, the
+  `TED.build` wrapper (app-images.js).
 - **A team fixed by PES keeps its short name and manager name; its stadium name follows its file** (game test 17, 7
   December 2026, Liga Argentina). The team page locks *Short name* with *Team name* (`infoTab`).
 - **A player on a placeholder ID of a downloaded package is refused** (game test 46, 7 December 2026: FRANCISCO TRINCÃO on
@@ -1491,7 +1500,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **The backdrop colour behind the sponsor boards is set here too** (the user, 7 December 2026: "to add this feature to
     the app"): red, green and blue, 0 to 63, three 6-bit values from byte 105 bit 4 (`TED.DET.BACK`, `det.back`), for
     every team. Read from the user's own export of OLIMPIA after setting dark blue in the game (3 / 11 / 27); the
-    studio's writer gives the same three bytes. Not yet seen coming in from an imported file (`docs/GAME_TESTS.md` 50, S4, S6).
+    studio's writer gives the same three bytes. Seen coming in from an imported file the same day: pink on U. DE
+    CONCEPCIÓN and dark blue on LDU QUITO (`docs/GAME_TESTS.md` 50, S4, S6).
   - **A web colour from a source becomes a game colour.** Team colours that Live update, Claude, TheSportsDB or an import
     give (`team.colors`, #rrggbb) are turned into 0 to 63 once per value and set through the same linked controls. The
     studio's placeholder blue and white is never written.
