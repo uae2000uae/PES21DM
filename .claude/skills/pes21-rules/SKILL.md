@@ -1003,7 +1003,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **"Has an ID" means an ID a game file holds a player under** (2026-11-21, the user, after a Live Update of West
     Bromwich Albion: its 25 new players, pulled from eFootball with eFootball's own IDs, were listed as "players with an
     ID"; "I expect that they show in No ID since they are new"). A number only a source gave him is not a game ID: he is
-    listed under *Players with no game ID* and takes a free ID. *Players the game has in another team's file* is left for a
+    listed under *Players with no game ID* and takes a free ID. *Transferred players: the game has them in another team's file* is left for a
     player whose ID the game does know, but whose record is in another team's file or in use by another player: that is
     why its fix is "find his team". The player under that ID must be him by name (`samePerson`): eFootball's numbers and
     the option file's can meet by chance (Callum Styles' eFootball ID is M. BROWNE's in the 2026-27 file). The typical
@@ -1056,6 +1056,18 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     one). The moves of one run are all worked out before any is made, and made together at the end (fixed 2026-11-28:
     worked out one by one, each move reset who holds which record for its two teams and the next player of the team
     was refused, "11 actions started. 21 failed"). *Where:* `healthIssues`, `hcBulkList`, `ACT.hcBulk`.
+  - **The section is named *Transferred players: the game has them in another team's file*, says what it is in plain
+    words, and has *Transfer all*** (2026-12-08, the user: "explain this, the description fails to clarify what this is
+    about. how come we don't give those players new IDs, if that fixes it?", then "rewrite the description, change the
+    title to add 'transferred' and add transfer all button"). The description says: each player is in two squads under
+    one game ID, mostly a transfer (this team's squad was updated, the team he left still holds his entry); a player is
+    in one club's file at a time, so he is left out until one lets him go; what each command does; and why he is not
+    given a new ID (he would be in the game twice, at his old team under his own ID and here under an ID with another
+    player's face and details). *Transfer all (N)* in the header runs *Move to this team* for every row that offers
+    it, whatever the row suggests first: one confirmation, a snapshot, one history entry, the moves worked out
+    together as in *Apply all suggested actions*. Never in it: *Keep in both teams* (club and country), *Keep it with
+    …* (two different players on one ID), *Move to <a third team>* and a row with no move to offer. *Where:* `HC_LAYOUT`,
+    `HC_WHY.notingame` / `leftout`, `PF_WHY` (app-health.js); `hcTransferList`, `ACT.hcBulk` with `data-tr` (app-images.js).
   - **Different players on one game ID have their own sub-heading and their own commands** (2026-11-28, the user:
     "different players with same ID must have its own sub heading in this section with a different set of commands. we
     offer them new IDs or free IDs. i should already have that in the health check elsewhere"). Game IDs → *Different
@@ -1064,7 +1076,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     the ID (the record carries his name, `pcOwnRec`) who is not linked to it because the other uses it in the studio
     (Fabio Depaoli and Luca Caldirola on 111175): the row says whose ID it is, he comes first, *Allocate free IDs*
     keeps it with him (`sharedKeeper`), and keeping it links him to the record. Such a pair is no longer a row of
-    *Players the game has in another team's file* (the entry below stays as the fallback for a holder the game files
+    *Transferred players: the game has them in another team's file* (the entry below stays as the fallback for a holder the game files
     are not read for yet).
   - **A different player on his record is "two different players on one game ID", and the ID stays with the player the
     game has under it** (2026-11-28, the user, on Anthony Lopes of Angers SCO and Marcos Lavín of Académico de Viseu FC,
@@ -2030,7 +2042,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     different game IDs" checks each have a key. Suggest a merge to the user; never do it unasked.
   - **A player without an ID and a player whose ID no game file has are two problems, and no player is in both.** With an
     option file in use, each player no game file has gets one row: without an ID it goes under *Players with no game ID*,
-    with one under *Players the game has in another team's file*; both rows offer the free ID to take. The per-team "N players
+    with one under *Transferred players: the game has them in another team's file*; both rows offer the free ID to take. The per-team "N players
     have no game ID" row shows only when no option file is in use.
   - **The page must redraw fast** (2026-11-21, the user: commands froze the page for seconds). Lists that are costly to work
     out are kept until what they depend on changes: `teamsArr()` is sorted once per change (`Store.rev`, raised by every

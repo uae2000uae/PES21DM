@@ -39,7 +39,7 @@ const HID_KINDS=[
    rm:k=>{delete (S.settings.sqLooked||{})[k];saveSettings()},clr:()=>{S.settings.sqLooked={};saveSettings()}},
   {k:'bldis',t:'Dismissed notice: a newer baseline',w:'The notice that a newer baseline option file is on the site is not shown for this one.',
    list:()=>S.settings.blDismissed?[{key:'x',label:'Package '+S.settings.blDismissed}]:[],rm:()=>{delete S.settings.blDismissed;saveSettings()},clr:()=>{delete S.settings.blDismissed;saveSettings()}},
-  Object.assign({k:'pf',t:'Look-up answers: the team a player plays for',w:'Kept in this browser for season '+'%s'+': Players the game has in another team\'s file uses them to suggest a team.'},
+  Object.assign({k:'pf',t:'Look-up answers: the team a player plays for',w:'Kept in this browser for season '+'%s'+': Transferred players: the game has them in another team\'s file uses them to suggest a team.'},
     hidAns(()=>pfStore(),()=>pfSave(),(k,r)=>{const f=typeof findPlayer==='function'&&findPlayer(k);return (f?f.p.name+' ('+f.t.name+')':'a player')+': '+(r.note||r.club||'no answer')})),
   Object.assign({k:'dp',t:'Look-up answers: the club of a player in two teams',w:'Kept in this browser for season %s: Same player in two teams uses them to suggest a club.'},
     hidAns(()=>dpStore(),()=>dpSave(),(k,r)=>k.split('|')[0]+': '+(r.note||r.club||'no answer'))),
