@@ -87,8 +87,8 @@ VIEWS.settings=()=>{const s=S.settings,p=prefs(),adm=setAdmin(),[role,roleText]=
   const n=setCountsText();
   const danger=`<h2>Danger zone</h2><div class="card dangerzone"><h3>Start from scratch</h3>
     <p class="small"><b>This deletes your whole project and cannot be undone.</b> ${n?'It now holds '+n+'. All of it goes, with its history.':'Your project is empty now.'} Your preferences above stay.${isGuest()?'':' Pack the project first if you may want it back (Copy and move, above).'}</p>
-    <div class="row"><button class="danger solid" data-act="startEmpty">Delete the project and start empty…</button>${standalone?'<button class="danger" data-act="loadBaseline">Delete it and build from the site\'s option file…</button>':''}</div>
-    <p class="small muted">Each button asks you to confirm first. To start from your own option file instead, use Import / Export → Import Option File.</p></div>`;
+    <div class="row"><button class="danger solid" data-act="startOver">Start from scratch…</button></div>
+    <p class="small muted">It lists the stored full option files to build the project from, and starting empty. Nothing is deleted until you pick one and confirm. To add an option file of your own to the list, upload it on Import / Export → Import Option File.</p></div>`;
   return `<h1>Settings</h1><p class="sub"><span class="chip on">${role}</span> ${roleText}</p>${mine}${project}${backup}${admin}${danger}`};
 window.addEventListener('studio-me',()=>{if(S.ui.view==='settings'&&$('#main'))rerender()});
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)return;
@@ -110,6 +110,26 @@ function askRisk(title,what,okLabel){const n=setCountsText(),bk=LOCAL_SAVE&&LOCA
    <label class="c" style="display:flex;gap:8px;margin:12px 0"><input type="checkbox" id="risk-ok"> <span>I understand that my whole project will be deleted and cannot be brought back.</span></label>
    <div class="row end"><button data-act="askNo">Cancel</button><button class="danger solid" id="risk-go" data-act="askYes" disabled>${esc(okLabel)}</button></div>`)})}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='risk-ok'){const b=$('#risk-go');if(b)b.disabled=!e.target.checked}});
+/* Start from scratch opens on a choice (the user, 8 December 2026: "show a popup of a list of all stored full option files to
+   choose from"): every stored full option file, newest first, and starting empty. Partial option files are not listed: a
+   project is never built from one (optionfile.py, is_full). A pick goes on to the command that builds from it, which shows
+   the risk and asks for the tick (startFresh, askRisk). A visitor who is not signed in builds from the site's option file only. */
+ACT.startOver=async()=>{let L=[],err='';
+  if(ofAvailable()){try{await miniBusy('Reading the stored option files…',async()=>{L=(await ofApi('packages')).packages||[]})}catch(e){err=e.message}}
+  const pk=S.settings.ofPkg,guest=isGuest(),nPart=L.filter(p=>!p.full).length;
+  const full=L.filter(p=>p.full&&(!guest||p.baseline)).sort((a,b)=>(b.at||0)-(a.at||0));
+  modal(`<div class="mhead"><h2>Start from scratch</h2></div>
+   <p class="small">Pick what the project starts from. Your current project is deleted first; the next step shows what goes and asks you to confirm.</p>
+   ${err?`<div class="warnbox">The stored option files could not be read: ${esc(err)}</div>`:''}
+   <p style="margin:12px 0 6px"><b>Build from a stored full option file</b></p>
+   ${full.length?`<div class="tw" style="max-height:340px"><table><tbody>${full.map(p=>`<tr><td><b>${esc(p.name)}</b>${pk&&pk.id===p.id?' <span class="tag t-add">in use</span>':''}${p.baseline?' <span class="tag t-upd">site baseline</span>':''}<div class="small muted">${kb(p.size||0)} · ${esc(ofKindCount(p))}${p.at?' · added '+fmtDate(p.at*1000):''}</div></td><td style="text-align:right"><button class="sm danger" data-act="soPick" data-id="${esc(p.id)}" data-name="${esc(p.name)}">${pk&&pk.id===p.id?'Rebuild from it…':'Build from it…'}</button></td></tr>`).join('')}</tbody></table></div>`
+     :`<p class="small muted">${!ofAvailable()?'Option files are handled by the site\'s server: open the studio from start.bat or the website.':'No full option file is stored'+(guest?' on this site':'')+' yet. Upload one on Import / Export → Import Option File.'}</p>`}
+   ${nPart&&!guest?`<p class="small muted">${nPart} partial option file${nPart===1?' is':'s are'} stored too and not listed: a project is not built from a partial one.</p>`:''}
+   ${guest&&full.length?'<p class="small muted">Sign in to build from an option file of your own.</p>':''}
+   <p style="margin:14px 0 6px"><b>Or start with nothing</b></p>
+   <div class="row"><span class="small">No option file: the studio opens empty and asks how you want to start.</span><span class="spacer"></span><button class="sm danger" data-act="startEmpty">Start empty…</button></div>
+   <div class="row end" style="margin-top:14px"><button data-act="close">Cancel</button></div>`,true)};
+ACT.soPick=async el=>{const d={dataset:{id:el.dataset.id,name:el.dataset.name}};closeModal();if(isGuest())return ACT.loadBaseline();return ACT.ofBuild(d)};
 ACT.startEmpty=async()=>{if(!await askRisk('Delete the project and start empty?','The whole project is deleted and the studio opens empty, asking how you want to start.','Delete my project'))return;
   try{await miniBusy('Clearing the project…',wipeProject)}catch(e){toast('Could not clear the project: '+e.message,'err');return}
   sessionStorage.removeItem('xferAsked');location.hash='overview';location.reload()};

@@ -149,6 +149,8 @@ Club crests and competition logos come from [FootyLogos](https://www.footylogos.
 
 A real PES 2021 option file (for example *PES 2021 Option File 2026-2027*) is the benchmark for everything the studio writes. The studio builds its project from the option file and exports **the same file set, in the same structure, with the same names**.
 
+**Full or partial.** A stored option file is *full* when it holds 300 or more team files, otherwise *partial* (a league, a few teams). Import / Export → Import Option File tags each one; a project is built, and Settings → Start from scratch chooses, only from a full one. A partial one is added on top with *Add to Option file*.
+
 **How an option file is built** (2026-27: 3,742 entries, 3.2 GB unzipped; 715 team files, 57 competition files, 2,125 images):
 - `USB 1/WEPES/1 … 7/<NN. League>/Teds…/*.ted` – one team file per club (14,820 bytes), and `…/Images/<Club>/*.png` – that club's crest, kits, manager photo, stadium and sponsor images.
 - `USB 1/WEPES/1/00. Competitions/*.ced` (852 bytes each) and its `Logos/`.

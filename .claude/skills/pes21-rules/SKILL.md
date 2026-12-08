@@ -693,6 +693,28 @@ Any new command that gives player IDs or frees them goes through the same check 
   dialog, and in CHANGES.txt). Since clubs start in their slot's league, the list holds only the moves you make. *Why:*
   2026-11-18, the user. *Where:* `csPlan`, `slotGuideHTML`, `csMoveNote`, `csText`.
 - **Never copy package images** into browser storage or baselines; refer to them as `o:<package>|<path>`. *Where:* `ofRef`, `ofBuild`.
+- **An option file is full or partial, and a project is built only from a full one** (the user, 8 December 2026:
+  "identify the partial and full option files in import option file page, so that you don't rebuild the system from a
+  partial option file").
+  - **Told by what is inside, never by the name**: a full option file holds 300 or more team files (`FULL_MIN_TEAMS`); a
+    partial one fewer (a league, a few teams, an update with none). One imported on top of a project (`kind: "source"`) is
+    always partial, and so is one whose ZIP cannot be read. Measured that day on the nine stored option files: the full
+    ones hold 553 to 679 team files, the partial ones 0 to 28. The counts are read once from the ZIP's list of files and
+    kept on the package's registry entry (`teds`, `ceds`).
+  - **Import Option File tags every stored option file Full or Partial**, with its team and competition file counts and,
+    for a partial one, the reason. Only a full one has *Build the project from it*, *Make a coded copy* and *Make it the
+    site baseline*; a partial one points to *Add to Option file*. An upload says which kind it was added as.
+  - **The guard is in the command, not only on the button**: `startFresh` refuses a partial option file whatever asked
+    for it, and the server never gives a partial one as the site's baseline (`baseline`) nor accepts one (`set_baseline`).
+  - **Partial option files imported since are still read on every rebuild** (`ofSources`): that rule is unchanged.
+  - **Settings → Start from scratch is one button that opens a choice** (the same day: "show a popup of a list of all
+    stored full option files to choose from"): every stored full option file, newest first, with *in use* and *site
+    baseline* marked, and *Start empty*. Partial ones are not listed (the popup says how many there are). Nothing is
+    deleted by the popup: a pick goes on to the build command, which shows the risk and asks for the tick (`askRisk`). A
+    visitor who is not signed in is offered the site's option file only.
+  - *Where:* `is_full`, `_count`, `_counted`, `packages`, `baseline`, `set_baseline` (optionfile.py); `ofKindTag`,
+    `ofPartialWhy`, `ofNotFullWhy`, `VIEWS.optionfile` (app-option-file.js); `startFresh` (app-jobs.js); `ACT.startOver`,
+    `ACT.soPick` (app-settings.js).
 - **Building from an option file starts over with a clean slate.** The site's baseline and a user's own upload alike: the
   whole project is deleted first (teams, competitions, images, snapshots, review queue, history, stored files and the
   `pes21.*` lookup caches; online through `POST /api/wipe`, which keeps the account's own uploaded option files), the page

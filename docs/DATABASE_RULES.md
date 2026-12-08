@@ -473,6 +473,11 @@ file no competition), so it cannot be changed. The rules that follow:
    (`startFresh` → `wipeProject`; online `POST /api/wipe` → `cloud.wipe_project`, which keeps `users/<id>/optionfiles/`).
    The page reloads empty and `finishFresh` builds from the option file alone. Nothing is merged; `ofBuild` refuses a
    project that still has teams.
+   **Only from a full option file** (8 December 2026). A stored option file is *full* when its ZIP holds 300 or more team
+   files (`optionfile.is_full`, `FULL_MIN_TEAMS`), else *partial*; one kept as a project's source (`kind: "source"`) is
+   always partial. The counts (`teds`, `ceds`) are kept on the package's registry entry. `startFresh` refuses a partial
+   one, and `optionfile.baseline` / `set_baseline` never give or take one as the site's baseline. Partial option files
+   imported since are still read by every rebuild (5a).
 3. **Files and their links, by code (5a).** Every team file and competition file of the option file and of the option files
    imported since is read, folders never; one team per team code and one competition per competition code (5a, 2), the
    images found by the names the files give.

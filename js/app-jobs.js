@@ -526,6 +526,8 @@ async function wipeProject(){
   else{Store.mem.clear();Store.memBlobs.clear()}
   Object.keys(localStorage).filter(k=>k.startsWith('pes21.')).forEach(k=>localStorage.removeItem(k))}
 async function startFresh(pkg,label,base){
+  // never from a partial option file, whatever asked for it (the user, 8 December 2026)
+  {const why=typeof ofNotFullWhy==='function'?await ofNotFullWhy(pkg,label):'';if(why){toast(why,'err');return false}}
   const n=teamsArr().length+compsArr().length+Object.keys(S.snaps).length+Object.keys(S.pending).length+Object.keys(S.images).length;const nSrc=(S.settings.ofSources||[]).filter(x=>x&&x.id!==pkg).length;
   if(n&&!await askRisk('Start over from '+label+'?','Building from an option file starts from a <b>clean slate</b>: the whole current project is deleted first.'+(nSrc?' It is then built from <b>'+esc(label)+'</b> and the <b>'+nSrc+'</b> option file'+(nSrc===1?'':'s')+' imported since, read again in order; anything else you changed is not kept.':' Nothing of it is kept or merged.'),'Delete and start over'))return false;
   // the option files imported since and your picks (Health check) come along: a rebuild reads them all again (DATABASE_RULES 5a).

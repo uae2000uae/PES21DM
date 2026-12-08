@@ -33,6 +33,11 @@ REGISTRY = "optionfiles/registry.json"  # in the bucket
 _lock = threading.Lock()
 _zips = {}  # package id -> (ZipFile, manifest)
 GAME_EXT = (".ted", ".ced")
+# Full or partial (the user, 8 December 2026: "identify the partial and full option files ... so that you don't rebuild
+# the system from a partial option file"). Told by what is inside, never by the name: a full option file holds a team
+# file for most of the game's teams, a partial one a league or a few teams. Measured on the stored option files that
+# day: the full ones hold 553 to 679 team files, the partial ones 0 to 28 (the game has 727 teams).
+FULL_MIN_TEAMS = 300
 CTYPE = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "txt": "text/plain; charset=utf-8",
          "ted": "application/octet-stream", "ced": "application/octet-stream"}
 
@@ -141,23 +146,55 @@ def _pid(name, size):
     return hashlib.sha1(("%s|%s" % (name, size)).encode("utf-8")).hexdigest()[:12]
 
 
+def _count(entry):
+    """How many team and competition files the package holds, kept on its registry entry (read once from the ZIP's
+    directory). True when the entry changed."""
+    if isinstance(entry.get("teds"), int) and isinstance(entry.get("ceds"), int):
+        return False
+    try:
+        m = _open(entry)[1]
+    except Exception:
+        return False  # a ZIP that cannot be opened stays uncounted: it is shown as not read and never built from
+    entry["teds"] = sum(1 for e in m if e["ext"] == "ted")
+    entry["ceds"] = sum(1 for e in m if e["ext"] == "ced")
+    entry["files"] = len(m)
+    return True
+
+
+def _counted(scope=None):
+    """The registry with every package counted; saved when a count was added."""
+    reg = _registry(scope)
+    if [1 for p in reg["packages"] if _count(p)]:
+        _save(reg, scope)
+    return reg
+
+
+def is_full(p):
+    """A full option file: one a project can be built from. Never one imported on top of a project (kind "source"),
+    never one whose team files could not be counted."""
+    return p.get("kind") != "source" and isinstance(p.get("teds"), int) and p["teds"] >= FULL_MIN_TEAMS
+
+
 def baseline():
-    """The site's baseline: the option file every visitor and account starts from. The one the owner chose, else the
-    newest site package (None when the site has none)."""
-    reg = _registry(None)
+    """The site's baseline: the option file every visitor and account starts from. The full option file the owner
+    chose, else the newest full one (None when the site has none)."""
+    reg = _counted(None)
     pk = reg["packages"]
-    chosen = [p for p in pk if p["id"] == reg.get("baseline")]
-    # an option file imported into a project and kept for its rebuilds (kind "source") is never the site's baseline
-    full = [p for p in pk if p.get("kind") != "source"]
+    # a partial option file, or one imported into a project and kept for its rebuilds, is never the site's baseline
+    full = [p for p in pk if is_full(p)]
+    chosen = [p for p in full if p["id"] == reg.get("baseline")]
     best = chosen[0] if chosen else (max(full, key=lambda p: p.get("at") or 0) if full else None)
     return {k: best.get(k) for k in ("id", "name", "size", "files", "at")} if best else None
 
 
 def set_baseline(pid):
     """The owner makes one of the site's packages the baseline for everyone."""
-    reg = _registry(None)
-    if not any(p["id"] == pid for p in reg["packages"]):
+    reg = _counted(None)
+    hit = [p for p in reg["packages"] if p["id"] == pid]
+    if not hit:
         raise LookupError("unknown option-file package")
+    if not is_full(hit[0]):
+        raise ValueError("That is a partial option file: a project cannot be built from it, so it cannot be the site's baseline.")
     reg["baseline"] = pid
     _save(reg, None)
     return baseline()
@@ -166,10 +203,10 @@ def set_baseline(pid):
 def packages(scope=None):
     """The site's packages (read-only for everyone; the baseline marked) and, for an account, its own uploads."""
     base = (baseline() or {}).get("id")
-    keys = ("id", "name", "size", "files", "at", "kind")
-    out = [dict({k: p.get(k) for k in keys}, site=True, baseline=p["id"] == base) for p in _registry(None)["packages"]]
+    keys = ("id", "name", "size", "files", "at", "kind", "teds", "ceds")
+    out = [dict({k: p.get(k) for k in keys}, site=True, baseline=p["id"] == base, full=is_full(p)) for p in _counted(None)["packages"]]
     if scope is not None:
-        out += [{k: p.get(k) for k in keys} for p in _registry(scope)["packages"]]
+        out += [dict({k: p.get(k) for k in keys}, full=is_full(p)) for p in _counted(scope)["packages"]]
     return out
 
 
@@ -209,7 +246,8 @@ def register_object(obj, name="", scope=None, kind=""):
         entry["kind"] = "source"
     reg["packages"].append(entry)
     _open(entry)  # reads the ZIP's directory now, so a broken file is refused at once
-    entry["files"] = len(_zips[pid][1])
+    _count(entry)
+    entry["full"] = is_full(entry)  # for the answer only; packages() works it out each time
     _save(reg, scope)
     return entry
 
