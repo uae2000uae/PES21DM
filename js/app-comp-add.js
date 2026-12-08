@@ -202,11 +202,53 @@ ACT.fpOk=el=>{const sel=[...document.querySelectorAll('select[data-fp]')];const 
 document.addEventListener('change',e=>{const s=e.target&&e.target.closest&&e.target.closest('select[data-fp]');if(!s)return;const w=document.querySelector('[data-fpw="'+s.dataset.fp+'"]');if(w)w.hidden=s.value!=='keep'});
 
 // Process and Review's Apply, Apply all, and Import / Export's Install go through the gate, after their own confirmation
-{const _a=ACT.revApply;ACT.revApply=async el=>{const b=S.pending[el.dataset.b];if(!b)return;if(!await caSameGate([b])){rerender();return}const g=await compAddGate([b]);if(g===null){rerender();return}const tp=teamAddPrep([b]),fd=fpFound([b]);saveBatch(b);
+/* ----- Changes that wait for your answer (the user, 2026-12-08) -----
+   "when changes in process and review ask for a new team that matches an available team name, or any question needs user
+   action, disable the apply button for that item and don't include it in apply all, until the user chooses."
+   A change is HELD while its question is open: its tick is off and disabled, Apply and Apply all leave it out (applyBatchRun
+   skips it whatever its tick says) and it stays in its batch when the rest is applied. The questions:
+     same   a new team whose name matches a team of the project (Same club? Yes: update that team / No: a new club)
+     place  a new competition with no place in the game chosen yet (Choose its place: a vacancy, a competition it replaces,
+            or Leave it out, which unticks it). The answer is kept on the change (it.place) and checked again at apply.
+     dep    a change that needs a held one: a new team of a held new competition, a game ID that goes to a held new team
+   Only batches waiting in Process and Review are held this way; Import / Export's Install asks in popups as before. */
+const _RH=new WeakMap();
+function revSameOf(it){if(!(it&&it.kind==='team'&&it.op==='add'&&it.obj)||it.notSame||S.teams[it.obj.id])return null;
+  if(it.maybe&&S.teams[it.maybe])return S.teams[it.maybe];if(isCountryTeamName(it.obj.name))return null;
+  const r=clubMatch(it.obj.name,it.obj.country);return r.t&&r.v!=='no'?r.t:null}
+const revIsNewComp=it=>!!(it&&it.kind==='comp'&&it.op==='add'&&it.obj&&!it.obj.worldCup&&!S.comps[it.obj.id]&&!compsArr().some(x=>norm(x.name)===norm(it.obj.name)));
+function revPlaceOk(it){const p=it.place;if(!p||!+p.code)return false;const P=compAddPlaces(it.obj);return p.rep?P.rep.some(x=>x.code===+p.code&&x.comp.id===p.rep):P.vac.some(x=>x.code===+p.code)}
+function revHeld(b,it){if(!b||!it||S.pending[b.id]!==b)return null;const d=dataKey()+'|'+(it.accept?1:0)+'|'+(it.notSame?1:0)+'|'+(it.maybe||'')+'|'+JSON.stringify(it.place||0);const k=_RH.get(it);if(k&&k.d===d&&k.n===b.items.length)return k.v;
+  let v=null;const ex=revSameOf(it);
+  if(ex)v={k:'same',id:ex.id};
+  else if(revIsNewComp(it)&&it.accept&&!revPlaceOk(it))v={k:'place'};
+  else if(it.kind==='team'&&it.op==='add'&&it.obj&&it.obj.compId&&!S.comps[it.obj.compId]){const o=b.items.find(x=>x!==it&&revIsNewComp(x)&&x.obj.id===it.obj.compId&&x.accept&&!revPlaceOk(x));if(o)v={k:'dep',name:o.obj.name}}
+  else if(it.kind==='team'&&it.op==='codeoff'&&it.toTeam&&!S.teams[it.toTeam]){const o=b.items.find(x=>x.kind==='team'&&x.op==='add'&&x.obj&&x.obj.id===it.toTeam&&revSameOf(x));if(o)v={k:'dep',name:o.obj.name}}
+  _RH.set(it,{d,n:b.items.length,v});return v}
+const revHeldItems=b=>(b&&b.items||[]).filter(it=>revHeld(b,it));
+// the same batches without their held changes: what an apply will really do (for the steps that prepare and follow it)
+const revLive=bs=>bs.map(b=>({id:b.id,items:(b.items||[]).filter(it=>!revHeld(b,it))}));
+// the places chosen for the new competitions an apply adds: [{id, code, rep, how}], as compAddGate gives them
+const revPlaces=bs=>bs.flatMap(b=>(b.items||[]).filter(it=>it.accept&&revIsNewComp(it)&&!revHeld(b,it)).map(it=>({id:it.obj.id,code:+it.place.code,rep:it.place.rep?S.comps[it.place.rep]||null:null,how:it.place.how||''})));
+function revHeldHTML(b,it,i,hw){
+  if(hw.k==='same'){const ex=S.teams[hw.id];return `<b>Same club?</b> A team called <b>${esc(ex.name)}</b> is already in your project (${esc(compName(ex.compId)||'no competition')}${+ex.gameId&&!ex.noCode?', code '+ex.gameId:''}). <button class="sm primary" data-act="revSame" data-b="${b.id}" data-i="${i}">Yes, the same club: update ${esc(ex.name)}</button><button class="sm" data-act="revNotSame" data-b="${b.id}" data-i="${i}">No, a new club</button>`}
+  if(hw.k==='place')return `<b>Where does it go in the game?</b> ${it.place?'The place chosen is no longer free. ':''}A new competition is in the game only on a slot: a vacancy, or the slot of a competition it replaces. <button class="sm primary" data-act="revPlace" data-b="${b.id}" data-i="${i}">Choose its place…</button>`;
+  return `Waits for <b>${esc(hw.name)}</b>, which needs your answer first.`}
+ACT.revPlace=async el=>{const b=S.pending[el.dataset.b],it=b&&b.items[+el.dataset.i];if(!it||!revIsNewComp(it))return;await fixedReady();try{await pes21Teams()}catch(e){}
+  const ch=await compAddAsk(it.obj);if(!ch){rerender();return}
+  if(ch==='skip'){it.accept=false;delete it.place;saveBatch(b);toast(it.obj.name+' is left out: tick it again to choose a place','ok');rerender();return}
+  let how='';if(ch.rep){how=await codeLoseAsk([ch.rep],it.obj,ch.code);if(!how){rerender();return}}
+  const other=Object.values(S.pending).flatMap(o=>o.items||[]).find(x=>x!==it&&x.accept&&revIsNewComp(x)&&x.place&&+x.place.code===+ch.code);
+  if(other){toast(other.obj.name+', also waiting in Process and Review, was given that place: choose another','err');rerender();return}
+  it.place={code:+ch.code,rep:ch.rep?ch.rep.id:null,how};saveBatch(b);toast(it.obj.name+' takes slot '+(slotOf(ch.code)||ch.code)+(ch.rep?', replacing '+ch.rep.name:'')+' when the batch is applied','ok');rerender()};
+{const _a=ACT.revApply;ACT.revApply=async el=>{const b=S.pending[el.dataset.b];if(!b)return;await fixedReady();const L=revLive([b]);
+  if(!L[0].items.some(i=>i.accept)){toast('Nothing to apply: the ticked changes wait for your answer','err');rerender();return}
+  const g=revPlaces([b]);const tp=teamAddPrep(L),fd=fpFound(L);saveBatch(b);
   await _a(el);compAddFinish(g);await actProg(3,4);await teamPlaceAsk(tp,g);await filesToCodes(await foundPlaceAsk(fd,g),g);await actProg(4,4);rerender()}}
-ACT.revApplyAll=async()=>{const bs=Object.values(S.pending).sort((a,b)=>a.createdAt-b.createdAt);const n=bs.reduce((a,b)=>a+b.items.filter(i=>i.accept).length,0);
-  if(!await ask('Apply all batches',`Apply the ticked changes in all ${bs.length} batches (${n} changes)? One snapshot is saved first so you can restore it.`,'Apply all'))return;
-  if(!await caSameGate(bs)){rerender();return}const g=await compAddGate(bs);if(g===null){rerender();return}const tp=teamAddPrep(bs),fd=fpFound(bs);bs.forEach(saveBatch);
+ACT.revApplyAll=async()=>{const bs=Object.values(S.pending).sort((a,b)=>a.createdAt-b.createdAt);await fixedReady();const L=revLive(bs);const n=L.reduce((a,b)=>a+b.items.filter(i=>i.accept).length,0),hd=bs.reduce((a,b)=>a+revHeldItems(b).length,0);
+  if(!n){toast(hd?'Nothing to apply: '+hd+' change'+(hd===1?' waits':'s wait')+' for your answer':'Nothing is ticked','err');return}
+  if(!await ask('Apply all batches',`Apply the ticked changes in all ${bs.length} batches (${n} changes)? One snapshot is saved first so you can restore it.${hd?`<br><br><b>${hd} change${hd===1?' waits':'s wait'} for your answer</b> and ${hd===1?'is':'are'} left out: ${hd===1?'it stays':'they stay'} in Process and Review until you choose.`:''}`,'Apply all'))return;
+  const g=revPlaces(bs);const tp=teamAddPrep(L),fd=fpFound(L);bs.forEach(saveBatch);
   // the button fills as it goes: the snapshot, each batch, then placing new clubs (progress steps: bs.length + 2)
   const P=bs.length+2;await actProg(0,P);await takeSnapshot('Before applying '+bs.length+' batches',true);await actProg(1,P);let t=0,sk=0,fx=0;
   for(let i=0;i<bs.length;i++){const r=applyBatch(bs[i]);t+=r.n;sk+=r.skipped;fx+=r.fixed||0;await actProg(i+2,P)}
@@ -270,7 +312,9 @@ findClub=(name,country)=>{const r=clubMatch(name,country);return r.v==='yes'?r.t
 const caLeagueOf=id=>{if(S.comps[id])return S.comps[id].name;for(const b of Object.values(S.pending))for(const i of b.items)if(i.kind==='comp'&&i.op==='add'&&i.obj&&i.obj.id===id)return i.obj.name+' (new, in Process and Review)';return 'no competition'};
 // a batch made before this check (or before the club was in the project) is checked when it is shown: a namesake is asked about
 {const _ih=itemHTML;itemHTML=(b,it,i)=>{if(it.kind==='team'&&it.op==='add'&&it.obj&&it.maybe===undefined&&!it.sameChecked){it.sameChecked=true;const r=clubMatch(it.obj.name,it.obj.country);if(r.t&&r.v!=='no'&&!S.teams[it.obj.id])it.maybe=r.t.id;setTimeout(()=>saveBatch(b),0)}
-  const h=_ih(b,it,i);const ex=it.maybe&&S.teams[it.maybe];if(!ex||it.kind!=='team'||it.op!=='add')return h;const o=it.obj;
+  const h=_ih(b,it,i);
+  // a new competition whose place is chosen says so, with a way to change it
+  if(revIsNewComp(it)&&it.accept&&revPlaceOk(it)){const r=it.place.rep&&S.comps[it.place.rep];return h.replace(/<\/div>\s*$/,`<div class="small" style="margin-top:6px">Its place in the game: <b>slot ${esc(slotOf(it.place.code)||it.place.code)}</b>${r?', replacing '+esc(r.name)+(it.place.how==='del'?' (deleted with its teams)':' (kept out of the game)'):''}. <button class="sm" data-act="revPlace" data-b="${b.id}" data-i="${i}">Change</button></div></div>`)}
   return h}}
 // the question: both clubs with country, league and code; when the project's club is licensed (it can't move), what each
 // answer means in the game. pop: the popup version that Apply opens (Yes / No / Stop)
@@ -283,7 +327,9 @@ function caSameBox(b,it,i,pop){const ex=S.teams[it.maybe],o=it.obj;const fx=type
     <div class="row">${pop?`<button data-act="askNo">Stop</button><button data-act="caSameNo">No, a new club</button><button class="primary" data-act="caSameYes">Yes, the same club: update ${esc(ex.name)}</button>`
       :`<button class="sm primary" data-act="revSame" data-b="${b.id}" data-i="${i}">Yes, the same club: update ${esc(ex.name)}</button><button class="sm" data-act="revNotSame" data-b="${b.id}" data-i="${i}">No, a new club</button>`}</div></div>`}
 // the question also stands at the top of its batch, since the groups below start folded
-{const _bh=batchHTML;batchHTML=b=>{const h=_bh(b);const q=b.items.map((it,i)=>[it,i]).filter(([it])=>it.kind==='team'&&it.op==='add'&&it.maybe&&S.teams[it.maybe]);if(!q.length)return h;const k=h.indexOf('<details');const box=q.map(([it,i])=>caSameBox(b,it,i)).join('');return k<0?h.replace(/<\/div>\s*$/,box+'</div>'):h.slice(0,k)+box+h.slice(k)}}
+{const _bh=batchHTML;batchHTML=b=>{const h=_bh(b);b.items.forEach(it=>{const ex=revSameOf(it);if(ex&&it.maybe!==ex.id)it.maybe=ex.id});
+  const q=b.items.map((it,i)=>[it,i]).filter(([it])=>it.kind==='team'&&it.op==='add'&&it.maybe&&S.teams[it.maybe]&&!it.notSame),pq=b.items.map((it,i)=>[it,i]).filter(([it])=>{const w=revHeld(b,it);return w&&w.k==='place'});
+  if(!q.length&&!pq.length)return h;const k=h.indexOf('<details');const box=q.map(([it,i])=>caSameBox(b,it,i)).join('')+pq.map(([it,i])=>`<div class="warnbox small" style="margin-top:6px"><b>${esc(it.obj.name)}:</b> ${revHeldHTML(b,it,i,{k:'place'})}</div>`).join('');return k<0?h.replace(/<\/div>\s*$/,box+'</div>'):h.slice(0,k)+box+h.slice(k)}}
 // Yes: the new club's changes become an update of the project's club (and its country is recorded)
 function caSameYes(b,k){const it=b.items[k];const ex=it&&S.teams[it.maybe];if(!ex)return;
   const o=clone(it.obj);o.id=ex.id;o.name=ex.name;o.short=ex.short||o.short;if(!ex.country&&it.obj.country){ex.country=it.obj.country;saveTeam(ex)}

@@ -1379,9 +1379,21 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     club's country and league ("Same club?": *Yes* turns the new club into an update of the project's club and records
     its country; *No* keeps it new). A club's country: its Country field, a country word in its name, else its national
     league's country (`lgKey`); the game's team list, its team files and the eFootball index carry none for the clubs that
-    need it. Batches made before the check are checked when shown. **Apply never goes past an unanswered question**
-    (2026-11-22, the user: "the system didn't stop me"): Apply, Apply all and Install ask each one in a popup first
-    (Yes / No / Stop). When the project's club is licensed, the question says what each answer means in the game: Yes
+    need it. Batches made before the check are checked when shown. **A change that waits for your answer is held** (the user, 2026-12-08: "when changes in
+    process and review ask for a new team that matches an available team name, or any question needs user action,
+    disable the apply button for that item and don't include it in apply all, until the user chooses"; it replaces the
+    popup Apply opened since 2026-11-22). In Process and Review a held change has its tick off and disabled and the tag
+    *Needs your answer*, with its question on the row and at the top of its batch; Apply and Apply all leave it out
+    (the apply itself skips it, whatever its tick says), the batch's count and the Apply all question say how many
+    wait, and after the rest is applied it stays in its batch. Held: a new team whose name matches a team of the
+    project (asked whenever the match exists, also for a team that came into the project after the batch was made); a
+    new competition with no place in the game chosen (*Choose its place…*: a vacancy, a competition it replaces, or
+    *Leave it out*, which unticks it; the answer is kept on the change and checked again at apply); and a change that
+    needs a held one (a new team of that competition, a game ID that goes to that new team). The questions that come
+    after an apply (codes for the new clubs) stay popups with *Later*. Import / Export's Install, which has no rows to
+    answer on, still asks each one in a popup first (Yes / No / Stop). *Where:* `revHeld`, `revHeldItems`,
+    `revHeldHTML`, `revSameOf`, `revPlaceOk`, `revPlaces`, `revLive`, `ACT.revPlace` (app-comp-add.js);
+    `applyBatchRun`, `batchHTML`, `itemHTML` (app-claude.js). When the project's club is licensed, the question says what each answer means in the game: Yes
     keeps the update on that club, which can't move, so the new league won't have it; No gives the new league its own
     club, and players in both squads must come out of one (a player plays for one club only). A country from the club
     itself (Country field, a country word in its name) is firm; one from the league it is filed under only confirms a

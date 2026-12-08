@@ -353,12 +353,13 @@ VIEWS.review=()=>{
   return head+tabs+(tab==='changes'?reviewProgHTML():'')+body;
 };
 function batchHTML(b){
-  const n=b.items.length,on=b.items.filter(i=>i.accept).length;const groups={};
+  const HL=typeof revHeldItems==='function'?revHeldItems(b):[],hs=new Set(HL);const n=b.items.length,on=b.items.filter(i=>i.accept&&!hs.has(i)).length;const groups={};
   b.items.forEach((it,i)=>{const g=it.kind==='comp'?'Competitions':(S.teams[it.teamId]?S.teams[it.teamId].name:it.op==='add'&&it.kind==='team'?'New teams':'Other');(groups[g]=groups[g]||[]).push([it,i])});
   const counts={};b.items.forEach(i=>counts[i.op]=(counts[i.op]||0)+1);
   return `<div class="card" style="margin-bottom:16px"><div class="row"><div><div style="font:700 20px var(--font-display)">${esc(b.title)}</div><div class="small muted">${esc(b.source)} · ${fmtDate(b.createdAt)} · ${Object.entries(counts).map(([k,v])=>`${v} ${OPLBL[k][1].toLowerCase()}`).join(' · ')}</div></div><span class="spacer"></span>
    <button class="sm" data-act="revAll" data-b="${b.id}" data-v="1">Tick all</button><button class="sm" data-act="revAll" data-b="${b.id}" data-v="0">Untick all</button>
-   <button class="sm danger" data-act="revDiscard" data-b="${b.id}">Discard</button><button class="primary" data-act="revApply" data-b="${b.id}" ${on?'':'disabled'}>Apply ${on} of ${n}</button></div>
+   <button class="sm danger" data-act="revDiscard" data-b="${b.id}">Discard</button><button class="primary" data-act="revApply" data-b="${b.id}" ${on?'':'disabled'}${HL.length?` title="${HL.length} change${HL.length===1?' waits':'s wait'} for your answer and ${HL.length===1?'is':'are'} not applied until you choose"`:''}>Apply ${on} of ${n}</button></div>
+   ${HL.length?`<div class="warnbox small" style="margin-top:10px"><b>${HL.length} change${HL.length===1?' waits':'s wait'} for your answer.</b> ${HL.length===1?'It is':'They are'} not applied, by Apply or by Apply all, until you choose; the rest of the batch can be applied now, and ${HL.length===1?'it stays':'they stay'} here.</div>`:''}
    ${b.notes&&b.notes.length?`<div class="infobox small" style="margin-top:10px"><b>Notes:</b><br>${b.notes.map(linkify).join('<br>')}</div>`:''}
    ${Object.entries(groups).map(([g,list])=>`<details ${revIsOpen(b.id,g)?'open':''} data-rk="${esc(b.id+'|'+g)}" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">${esc(g)} <span class="muted small">(${list.length})</span></summary><div class="grid" style="gap:8px;margin-top:8px">${list.slice(0,revCap(b.id,g)).map(([it,i])=>itemHTML(b,it,i)).join('')}${revMoreBtn(b,g,list.length)}</div></details>`).join('')}</div>`;
 }
@@ -374,10 +375,11 @@ function itemHTML(b,it,i){
   const fields=(it.fields||[]).map((f,fi)=>{const num=NUMERIC.has(f.k);const scalar=typeof f.to!=='object'||f.to===null;const d=num&&isFinite(+f.from)&&isFinite(+f.to)&&f.from!==''?(+f.to)-(+f.from):null;
     return `<div class="fld"><input type="checkbox" data-act="revField" data-b="${b.id}" data-i="${i}" data-f="${fi}" ${f.accept?'checked':''} aria-label="Apply ${esc(LABEL[f.k]||f.k)}"><span class="muted">${esc(LABEL[f.k]||f.k)}</span><span>${f.k.startsWith('attrs.')?statHTML(f.from):fmtVal(f.k,f.from)}</span><span class="muted">→</span>
     <span class="row" style="gap:6px;flex-wrap:nowrap">${scalar&&!['compId','emblem','managerPhoto'].includes(f.k)?`<input type="${num?'number':'text'}" value="${esc(f.to??'')}" data-ch="revVal" data-b="${b.id}" data-i="${i}" data-f="${fi}" style="max-width:${num?'70px':'220px'}">`:fmtVal(f.k,f.to)}${d?`<span class="${d>0?'up':'down'} small">${d>0?'+':''}${d}</span>`:''}</span></div>`}).join('');
-  return `<div class="rev-item ${it.accept?'':'off'}"><div class="row"><input type="checkbox" data-act="revItem" data-b="${b.id}" data-i="${i}" ${it.accept?'checked':''} aria-label="Apply this change"><span class="tag ${cls}">${lbl}</span><b>${esc(it.name)}</b>${body}
-   ${it.fields&&it.fields.length?`<span class="spacer"></span><span class="small muted">${it.fields.filter(f=>f.accept).length}/${it.fields.length} fields</span>`:''}</div>${fields?`<div style="margin-top:6px">${fields}</div>`:''}</div>`;
+  const hw=typeof revHeld==='function'?revHeld(b,it):null;
+  return `<div class="rev-item ${it.accept?'':'off'}"><div class="row"><input type="checkbox" data-act="revItem" data-b="${b.id}" data-i="${i}" ${it.accept&&!hw?'checked':''}${hw?' disabled title="Waits for your answer"':''} aria-label="Apply this change">${hw?'<span class="tag t-mov">Needs your answer</span>':''}<span class="tag ${cls}">${lbl}</span><b>${esc(it.name)}</b>${body}
+   ${it.fields&&it.fields.length?`<span class="spacer"></span><span class="small muted">${it.fields.filter(f=>f.accept).length}/${it.fields.length} fields</span>`:''}</div>${hw?`<div class="small" style="margin-top:6px">${typeof revHeldHTML==='function'?revHeldHTML(b,it,i,hw):''}</div>`:''}${fields?`<div style="margin-top:6px">${fields}</div>`:''}</div>`;
 }
-ACT.revItem=el=>{const b=S.pending[el.dataset.b];const it=b.items[+el.dataset.i];it.accept=!it.accept;saveBatch(b);rerender()};
+ACT.revItem=el=>{const b=S.pending[el.dataset.b];const it=b.items[+el.dataset.i];if(typeof revHeld==='function'&&revHeld(b,it)){toast('This change waits for your answer: choose first','err');rerender();return}it.accept=!it.accept;saveBatch(b);rerender()};
 ACT.revField=el=>{const b=S.pending[el.dataset.b];const f=b.items[+el.dataset.i].fields[+el.dataset.f];f.accept=!f.accept;saveBatch(b);rerender()};
 ACT.revAll=el=>{const b=S.pending[el.dataset.b];const v=el.dataset.v==='1';b.items.forEach(i=>{i.accept=v;(i.fields||[]).forEach(f=>f.accept=v)});saveBatch(b);rerender()};
 CH.revVal=el=>{const b=S.pending[el.dataset.b];const f=b.items[+el.dataset.i].fields[+el.dataset.f];if(f.k==='gameId'||f.k==='gameSlot'){toast('A code is never typed: it is given on Game codes','err');rerender();return}f.to=NUMERIC.has(f.k)?(el.value===''?'':+el.value):el.value;f.accept=true;saveBatch(b)};
@@ -405,12 +407,14 @@ const RULE_FIELD_T={name:'tnames',emblem:'temblems'},RULE_FIELD_C={name:'name',s
 //  - one history entry per batch; teams changed are saved even if an item fails, and a failed batch stays waiting.
 function applyBatch(b){return histLabel('Applied: '+(b.title||'batch'),'Review',()=>applyBatchRun(b))}
 function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,skipped=0,fixed=0,err=null;
+  // a change that waits for your answer (revHeld, app-comp-add.js) is never applied, ticked or not: it stays in the batch
+  const held=new Set(typeof revHeldItems==='function'?revHeldItems(b):[]);
   const movedElsewhere=pid=>Object.values(S.pending).some(o=>o!==b&&(o.items||[]).some(i=>i.accept&&i.kind==='player'&&i.op==='move'&&i.playerId===pid));
   const sameClub=(it,x)=>norm(x.name)===norm(it.obj.name)&&!it.notSame&&(typeof clubVerdict!=='function'||isNationalTeam(x)||clubVerdict(it.obj.name,it.obj.country,x)!=='no');
   const CODE_F=new Set(['gameId','gameSlot']);
   try{
   const tl=(t,w)=>typeof teamRuleLock==='function'&&t?teamRuleLock(t,w):'',cl=(c,w)=>typeof compRuleLock==='function'&&c?compRuleLock(c,w):'';
-  for(const it of b.items){if(!it.accept)continue;n++;
+  for(const it of b.items){if(held.has(it)||!it.accept)continue;n++;
     let fieldsOn=(it.fields||[]).filter(f=>f.accept);
     {const before=fieldsOn.length;
       if(it.kind==='comp'&&it.op==='update'){const c=S.comps[it.compId];fieldsOn=fieldsOn.filter(f=>!(RULE_FIELD_C[f.k]&&cl(c,RULE_FIELD_C[f.k]))&&!(c&&CODE_F.has(f.k)&&c[f.k]))}
@@ -451,7 +455,7 @@ function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,ski
     touchedC.forEach(id=>{const c=S.comps[id];if(c&&Array.isArray(c.teams)){const k=c.teams.filter(x=>S.teams[x]);if(k.length!==c.teams.length){c.teams=k;saveComp(c)}}});
     touched.forEach(id=>S.teams[id]&&saveTeam(S.teams[id]))}
   if(err){toast('"'+(b.title||'A batch')+'" stopped part-way: '+(err.message||err)+'. What it had changed is saved, and it stays in Process and Review to apply again.','err');return{n,skipped:skipped+fixed,fixed,err}}
-  delete S.pending[b.id];Store.del('pending',b.id);ensureWorldCup();
+  if(held.size){b.items=b.items.filter(it=>held.has(it));saveBatch(b)}else{delete S.pending[b.id];Store.del('pending',b.id)}ensureWorldCup();
   // teams that took a place: each takes over the players at its code (reads team files, so after the apply)
   {const L=S.ui.takeAfter;S.ui.takeAfter=null;if(L&&L.length&&typeof pcTeamTake==='function')(async()=>{for(const id of L){try{if(S.teams[id])await pcTeamTake(S.teams[id])}catch(e){console.error(e)}}rerender()})()}
   return{n,skipped:skipped+fixed,fixed}}
