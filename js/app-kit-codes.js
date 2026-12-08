@@ -15,12 +15,14 @@
    and the first two are taken as shirt and shorts (codes.order says so, and the kit card says so too), but only when no
    reading saw a colour the others did not: otherwise they are listed and not placed (codes.unsure).
 
-   When: on its own, as a job (kitCodes), for every kit whose image has not been read yet (k.codesFor is the image the
+   When: on its own, as ONE job (kitCodes) for the whole set, which says how far it is (jobProg: "120 of 1,400 kit sheets"
+   on its tab of Process and Review; the user, 8 December 2026: "make it show the progress of the whole set at once"), for
+   every kit whose image has not been read yet (k.codesFor is the image the
    codes were read from). So a kit is read after any install that gives it an image (Add to Option file, Import Option
    File, Live update, the kit store, an upload), and again when its image changes. Numbers typed by hand on the kit card
    (k.codesBy 'hand') are never replaced. Reading saves the kit only: no history entry, nothing in a game file
    (docs/GAME_TESTS.md 33: where a team file holds them is not known). */
-const KC_CHUNK=60;let KC_W=null,KC_OFF='',KC_T=0;
+const KC_SAVE=20;/* sheets read between saves: a reload loses at most these, and the job carries on with what is left */let KC_W=null,KC_OFF='',KC_T=0;
 async function kcWorker(){if(KC_W)return KC_W;
   if(!window.Tesseract)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/tesseract/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('the text reader could not be loaded'));document.head.appendChild(s)});
   const u=p=>new URL('vendor/tesseract/'+p,location.href).href;
@@ -66,13 +68,13 @@ const kcJob=()=>jobsArr().find(j=>j.type==='kitCodes'&&(j.status==='queued'||j.s
 const kcSave=t=>{S.teams[t.id]=t;Store.put('teams',t)};
 function kcSoon(ms){clearTimeout(KC_T);KC_T=setTimeout(()=>{try{if(KC_OFF||kcJob())return;const n=kcPending().length;if(!n)return;
   queueAdd([{type:'kitCodes',label:'Kit settings written on the kit sheets ('+n+' to read)'}])}catch(e){console.warn('kit codes',e)}},ms==null?4000:ms)}
-JOB_RUN.kitCodes=async(j,signal)=>{const P=kcPending();if(!P.length){aiLog('  No kit sheet left to read');return}const part=P.slice(0,KC_CHUNK);progSetTotal(part.length);
-  const seen=new Map(),touched=new Map();let got=0,bad=0;aiLog('Reading the settings written on '+part.length+' kit sheet'+(part.length===1?'':'s')+(P.length>part.length?' ('+P.length+' to read in all)':'')+'…');
-  try{for(const [tid,i] of part){if(signal&&signal.aborted)break;const t=S.teams[tid],k=t&&t.kits&&t.kits[i];if(!k||!k.img){progStep();continue}const img=k.img;
+JOB_RUN.kitCodes=async(j,signal)=>{const P=kcPending();if(!P.length){aiLog('  No kit sheet left to read');return}const part=P;progSetTotal(part.length);let step=0;jobProg(j,0,part.length,'kit sheets');
+  const seen=new Map(),touched=new Map();let got=0,bad=0;aiLog('Reading the settings written on '+part.length+' kit sheet'+(part.length===1?'':'s')+'…');
+  try{for(const [tid,i] of part){if(signal&&signal.aborted)break;const t=S.teams[tid],k=t&&t.kits&&t.kits[i];if(!k||!k.img){progStep();jobProg(j,++step,part.length,'kit sheets');continue}const img=k.img;
       if(!seen.has(img)){let cd;try{cd=await kcRead(img)}catch(e){cd=undefined}seen.set(img,cd)}const cd=seen.get(img);
       if(S.teams[tid]===t&&k.img===img){if(cd===undefined)bad++;else if(cd)got++;
         if(k.codesBy!=='hand'){if(cd)k.codes=cd;else delete k.codes}k.codesFor=img;touched.set(tid,t)}
-      progStep()}}
+      progStep();jobProg(j,++step,part.length,'kit sheets');if(step%KC_SAVE===0){touched.forEach(kcSave);touched.clear()}}}
   finally{touched.forEach(kcSave)}
   aiLog('  '+got+' of '+part.length+' carry settings'+(bad?'; '+bad+' image'+(bad===1?'':'s')+' could not be opened':'')+(KC_OFF?'. The text reader is not available ('+KC_OFF+'): only Kit Man Cal lettering was read':''));
   if(signal&&signal.aborted)return;if(kcPending().length)kcSoon(300);else{kcWorkerEnd();if(S.ui.view==='teams'||S.ui.view==='studio')rerender()}};

@@ -103,7 +103,7 @@ async function laneRun(l){const L=LANES[l];if(L.run)return;
         j.attempts=(j.attempts||0)+1;const busy=/busy|rate|unavailable|timeout|network/i.test(e.message||'');
         if(busy&&j.attempts<4){j.status='queued';j.notBefore=Date.now()+15000*j.attempts;aiLog('  Busy, will retry ('+j.attempts+'/3): '+e.message)}
         else{j.status='error';j.error=e.message;j.failedAt=Date.now();aiLog('  Failed: '+e.message);j.detail=tr.join('\n');S.ui.ai.failedN=(S.ui.ai.failedN||0)+1;L.failed++}jobSave(j)}
-      finally{JOB_TRACE.delete(j);L.cur=null;L.done++;progPop(j);progSyncRoot()}}}
+      finally{JOB_TRACE.delete(j);JOB_PROG.delete(j.id);L.cur=null;L.done++;progPop(j);progSyncRoot()}}}
   finally{G.signal.removeEventListener('abort',stopAll);L.run=false;L.cur=null;
     if(!LANES.free.run&&!LANES.more.run){S.ui.ai.queue=false;endAI()}else reviewLive()}}
 // What a finished task found, kept on the task and shown on Process and Review: nothing finishes silently. A task that left
@@ -130,10 +130,20 @@ function reviewProgHTML(){const all=jobsArr(),c=s=>all.filter(j=>j.status===s).l
   return `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:nowrap"><div class="aiprog-slot" style="flex:1">${progHTML()}</div>${a.running?'<button class="sm danger" data-act="aiCancel">Stop</button>':c('queued')?'<button class="sm primary" data-act="qResume">Resume queue</button>':''}<a class="small" href="#ai">Log</a></div>
    <div class="row small muted" style="margin:8px 0 0">${a.running?'Working: the changes from each task appear under Changes as soon as it finishes.':'Not running.'}<span class="spacer"></span>${c('running')} running · ${c('queued')} waiting · ${c('done')} done · ${c('error')} failed${c('error')?' <button class="sm" data-act="qRetry">Retry failed</button>':''}${c('queued')+c('error')?` <button class="sm danger" data-act="qClearAll" title="Removes every task that hasn't run yet, and the failed ones">Remove all queued (${c('queued')+c('error')})</button>`:''}</div></div>`}
 // one tab's own progress: its bar, what it is doing, Stop or Resume, its counts, and what the dots on its rows mean
+/* A task that works through a list says how far it is (the user, 8 December 2026: the kit sheet check "do not show the
+   progress in the Process and review page, stuck at 0"): the tab's bar counted finished tasks only, so one task over a
+   thousand kit sheets stood at 0% until its end. jobProg(j, done, total, what) is kept in memory for the running task (never
+   saved with it); the tab's bar adds that part of the task to the tasks done and names the count ("120 of 1,400 kit sheets").
+   The bar is a slot of its own, redrawn with the other progress bars, so it moves without redrawing the page. */
+const JOB_PROG=new Map();
+function jobProg(j,done,total,what){if(!j)return;JOB_PROG.set(j.id,{done:Math.max(0,Math.min(done,total)),total:Math.max(1,total),what:what||''});progRender()}
+function laneBarHTML(l){const L=LANES[l];if(!L.run)return `<span class="small muted">${LANE_NAME[l]}: not running.</span>`;const all=laneJobs(l),c=s=>all.filter(j=>j.status===s).length;
+  const left=c('queued')+c('running'),tot=L.done+left,jp=L.cur&&JOB_PROG.get(L.cur.id),part=jp?jp.done/jp.total:0,pct=tot?Math.min(100,Math.round(100*(L.done+part)/tot)):0,cur=L.cur?(L.cur.label||JOB_KIND[L.cur.type]||L.cur.type):'';
+  return `<div class="aiprog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${LANE_NAME[l]}"><div class="bar"><i style="width:${pct}%"></i></div><div class="aiprog-t"><span><b>${pct}%</b> · ${esc(cur||'Starting…')}</span><span>${jp?jp.done.toLocaleString()+' of '+jp.total.toLocaleString()+(jp.what?' '+esc(jp.what):'')+' · ':''}${L.done} of ${tot} tasks · ${fmtDur(Date.now()-L.t0)}</span></div></div>`}
+{const _p=progRender;progRender=function(){_p();$$('.lane-slot').forEach(el=>{const h=laneBarHTML(el.dataset.lane);if(el._ph!==h){el._ph=h;el.innerHTML=h}})}}
 function laneProgHTML(l){const L=LANES[l],all=laneJobs(l),c=s=>all.filter(j=>j.status===s).length;if(!L.run&&!all.some(j=>j.status!=='done'))return'';
-  const left=c('queued')+c('running'),tot=L.done+left,pct=L.run&&tot?Math.round(100*L.done/tot):0,cur=L.cur?(L.cur.label||JOB_KIND[L.cur.type]||L.cur.type):'';
   const legend=(l==='free'?['free']:['free','claude',...(webAllowed()?['web']:[])]).map(k=>`<span class="sdot ${SRC_DOT[k][0]}" role="img" aria-label="${SRC_DOT[k][1]}"></span>${SRC_DOT[k][1]}`).join(' &nbsp; ');
-  return `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:nowrap"><div style="flex:1">${L.run?`<div class="aiprog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${LANE_NAME[l]}"><div class="bar"><i style="width:${pct}%"></i></div><div class="aiprog-t"><span><b>${pct}%</b> · ${esc(cur||'Starting…')}</span><span>${L.done} of ${tot} tasks · ${fmtDur(Date.now()-L.t0)}</span></div></div>`:`<span class="small muted">${LANE_NAME[l]}: not running.</span>`}</div>
+  return `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:nowrap"><div style="flex:1" class="lane-slot" data-lane="${l}">${laneBarHTML(l)}</div>
     ${L.run?`<button class="sm danger" data-act="aiCancel" data-lane="${l}" title="Stops this tab's tasks after the current request. The other tab goes on.">Stop</button>`:c('queued')?`<button class="sm primary" data-act="qResume" data-lane="${l}">Resume</button>`:''}<a class="small" href="#ai">Log</a></div>
    <div class="row small muted" style="margin:8px 0 0"><span title="One dot per source a task used, in order. Flashing: in use now. Dim: the source a waiting task starts with.">${legend}</span><span class="spacer"></span>${c('running')} running · ${c('queued')} waiting · ${c('done')} done · ${c('error')} failed${c('error')?` <button class="sm" data-act="qRetry" data-lane="${l}">Retry failed</button>`:''}${c('queued')+c('error')?` <button class="sm danger" data-act="qClearAll" data-lane="${l}" title="Removes every task of this tab that hasn't run yet, and its failed ones">Remove all queued (${c('queued')+c('error')})</button>`:''}</div></div>`}
 function reviewQueueHTML(lane){const all=lane?laneJobs(lane):jobsArr();

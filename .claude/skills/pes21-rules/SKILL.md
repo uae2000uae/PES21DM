@@ -2600,7 +2600,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   "automatically use and update the color code code in each image when available into the kit color setup in the settings
   for each kit during installation"). A kit whose image has not been read (`k.codesFor` is not `k.img`) is read by the
   `kitCodes` job (js/app-kit-codes.js), queued on its own after any save that gives a kit an image (Add to Option file,
-  Import Option File, Live update, the kit store, an upload) and at start, 60 sheets a job so other jobs get their turn;
+  Import Option File, Live update, the kit store, an upload) and at start, as one job for the whole set (the user, 8 December
+  2026: it "do not show the progress in the Process and review page, stuck at 0. make it show the progress of the whole
+  set at once"; before, 60 sheets a job). **A task that works through a list says how far it is** (`jobProg(j, done,
+  total, what)`, app-jobs.js): its tab's bar on Process and Review adds that part of the running task to the tasks done
+  and names the count ("120 of 1,400 kit sheets"), and moves without the page being redrawn (`laneBarHTML`, `.lane-slot`).
+  The kit job saves every 20 sheets, so a reload loses at most those and the job carries on with what is left;
   a new image is read again and replaces what the old one gave, and an image with nothing written clears it. Kit Man Cal's
   lettering is read by `kitCodes`; other makers' text ("COLLAR 6 (PC)", "41/02/09" beside a swatch, "56/56/56 - shirt") by
   the free text reader Tesseract (vendor/tesseract, loaded only when needed, nothing leaves the browser; never Claude).
