@@ -188,6 +188,85 @@ async function nlPlace(t,c){if(nlCanFile(t,c)){histLabel('Put '+t.name+' in '+c.
   const was=S.comps[t.compId];await fixedReady();if(!await teamFileUnder(t,c))return false;
   if(isCupComp(was)&&!(was.teams||[]).includes(t.id)){was.teams=[...(was.teams||[]),t.id];saveComp(was)}return true}
 CH.nlMove=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.value];if(!t||!isLeagueComp(c))return;await nlPlace(t,c);rerender()};
+/* ================= The sources' team list of a league (the user, 2026-12-08) =================
+   "when updating a competition, the competition card must keep and show a reference for the teams that are allocated for that
+   competition as per the sources. this reference should then be used in health check to show teams that do not belong to the
+   league as per the update to keep or move to its league (if known) or delete. we must be able to control what goes into the
+   pools for teams that has no leagues to go to."
+   comp.srcList = {src, season, at, teams:[{name, efId, id}]}: what the source listed, by name (with the source's own ID and the
+   project's team when one was matched), written when the update gets the list, whatever is then applied or discarded: it is
+   what the source says, not a change to the project. It is not a field of the competition's data (not in COMP_PATHS): it counts
+   as no change since the baseline and goes into no export. Each entry is matched to a team of the project when it is read
+   (the team it named, then the source's ID, then the name), so teams added, merged or renamed later still match.
+   The health check lists the teams filed under a league whose list, for this season, does not name them. Each is yours to
+   decide: Keep (remembered for that league and season: team.srcKeep), Move to its league when one is known (another league's
+   list names it, or the look-up of Teams without a league found one), Move to… any league or pool, or Delete. A move is a free
+   code of that league or pool (the top rule; teamFileUnder), so nothing goes into a pool unless you send it there. */
+function srcListPut(c,src,season,rows){if(!c||!S.comps[c.id]||typeof isLeagueComp!=='function'||!isLeagueComp(c)||!rows||!rows.length)return;
+  c.srcList={src:String(src||''),season:String(season||''),at:Date.now(),teams:rows.map(r=>({name:String(r.name||''),efId:+r.efId||0,id:r.id||''})).filter(r=>r.name)};
+  S.comps[c.id]=c;Store.put('comps',c)}// saved as it is: a reference is not an edit (no history entry, no "changed" date)
+let _SLT={k:'',m:new Map()};
+function srcListTeams(c){if(!c||!c.srcList)return[];const k=dataKey();if(_SLT.k!==k)_SLT={k,m:new Map()};const ck=c.id+'|'+c.srcList.at;if(_SLT.m.has(ck))return _SLT.m.get(ck);
+  const out=c.srcList.teams.map(e=>{let t=e.id&&S.teams[e.id]&&!S.teams[e.id].sameAs?S.teams[e.id]:null;
+    if(!t)try{t=(e.efId&&typeof liveClubFor==='function'?liveClubFor({name:e.name,efId:e.efId},c.country):findClub(e.name,c.country))||null}catch(x){t=null}
+    return{e,t:t&&!t.sameAs?t:null}});_SLT.m.set(ck,out);return out}
+// the list counts for the health check while it is this season's
+const srcListCur=c=>!!(c&&c.srcList&&c.srcList.teams&&c.srcList.teams.length&&isLeagueComp(c)&&c.srcList.season===S.settings.season);
+const srcKeepKey=c=>c.id+'|'+c.srcList.season;
+// the teams filed under the league that its list does not name: [{t, kept}]
+function srcListOff(c){if(!c||!c.srcList)return[];const ids=new Set(srcListTeams(c).map(x=>x.t&&x.t.id).filter(Boolean)),k=srcKeepKey(c);
+  return compMembers(c).filter(t=>!t.sameAs&&!isNationalTeam(t)&&!ids.has(t.id)).map(t=>({t,kept:t.srcKeep===k}))}
+const srcListAll=()=>compsArr().filter(srcListCur).sort((a,b)=>String(a.name).localeCompare(String(b.name))).flatMap(c=>srcListOff(c).filter(x=>!x.kept).map(x=>({c,t:x.t})));
+// the league a team belongs to, when it is known: the league whose own list names it, else the league the look-up found
+function srcListHome(t,cur){for(const c of compsArr()){if(c===cur||!srcListCur(c))continue;if(srcListTeams(c).some(x=>x.t&&x.t.id===t.id))return{c,why:c.srcList.src+' lists it there'}}
+  const s=typeof nlSug==='function'?nlSug(t):null;return s&&(!cur||s.id!==cur.id)?{c:s,why:'the look-up found it there'}:null}
+// the game's three pools, whether or not the project has a competition for them yet: [{key, name, comp}]
+const srcPools=()=>[...OTHER_POOL_KEYS].map(key=>{const comp=compsArr().find(c=>c.gameLeague===key)||null;return{key,comp,name:comp?comp.name:((typeof LEAGUE_NAME!=='undefined'&&LEAGUE_NAME[key])||csLeagueName(key))}}).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const srcFreeKey=key=>key&&typeof leagueFreeCodes==='function'?leagueFreeCodes(key).length:0;
+const srcFree=c=>c?srcFreeKey(c.gameLeague):0;
+const srcDate=at=>{try{return new Date(at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}catch(e){return''}};
+// the pools, with what each holds and has free: what goes into one is always your choice
+function srcPoolsHTML(){const P=srcPools();if(!P.length)return'';
+  return `<div class="infobox small" style="margin:8px 0"><b>The pools.</b> A team with no league to go to can go into a pool, and only when you send it there (<b>Move to…</b>): it takes a free code of that pool, so the pool it lands in is the one you chose. A pool with no free code takes a team only after one of its teams gives its code up (delete it, or move it out).
+   <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${P.map(p=>{const f=srcFreeKey(p.key);return `<span>${esc(p.name)}: ${hcPl(p.comp?compMembers(p.comp).length:0,'team')} · <b>${f}</b> free code${f===1?'':'s'}${p.comp?` <button class="sm" data-act="openCompTeams" data-id="${p.comp.id}">Teams</button>`:''}</span>`}).join('')}</div></div>`}
+function srcMoveSelect(t,cur){const lg=compsArr().filter(c=>isLeagueComp(c)&&!isOtherPool(c)&&c!==cur&&c.gameLeague&&!c.noCode).sort((a,b)=>String(a.name).localeCompare(String(b.name))),P=srcPools().filter(p=>p.comp!==cur);
+  const tail=key=>{const f=srcFreeKey(key);return typeof teamGameLeague==='function'&&teamGameLeague(t)===key?' · its code is there':' · '+(f?f+' free':'no free code')};
+  const o=x=>x.key?`<option value="k:${esc(x.key)}">${esc(x.name)}${tail(x.key)}</option>`:`<option value="${x.id}">${esc(x.name)}${tail(x.gameLeague)}</option>`;
+  return `<select data-ch="slMove" data-id="${t.id}" aria-label="Move ${esc(t.name)} to a league or a pool"><option value="">Move to…</option>${lg.length?`<optgroup label="Leagues">${lg.map(o).join('')}</optgroup>`:''}${P.length?`<optgroup label="Pools (no league to go to)">${P.map(o).join('')}</optgroup>`:''}</select>`}
+function srcListHTML(L){if(!L.length)return `<p class="why">${compsArr().some(srcListCur)?'Every team of a league with a team list from the sources is on that list, or kept by you.':'No league has a team list from the sources for this season yet: a Live update of a competition keeps one.'}</p>`;
+  const st=typeof nlStore==='function'?nlStore():{};
+  return `<p class="why">The last update of each league kept the teams the source lists for it this season (the competition's card → <b>Team list</b>). These teams are filed under a league whose list does not name them: relegated, renamed, or never in it. Decide each one: <b>Keep</b> it where it is, <b>move</b> it to its league when that is known, send it to another league or to a pool, or <b>delete</b> it. A move is a free code of the league or pool chosen, asked first. Nothing changes by itself.</p>
+   ${srcPoolsHTML()}
+   <div class="hc-rows">${L.slice(0,300).map(({c,t})=>{const why=typeof teamMoveWhy==='function'?teamMoveWhy(t):'',home=why?null:srcListHome(t,c),r=st[t.id],inGame=+t.gameId&&!t.noCode;
+     const msg=`Filed under <b>${esc(c.name)}</b>; ${esc(c.srcList.src)} does not list it there for ${esc(c.srcList.season)}. ${inGame?'In the game on code '+esc(t.gameId)+'.':'Out of the game (no game ID).'}${home?` Its league: <b>${esc(home.c.name)}</b> (${esc(home.why)}).`:''}${!home&&r&&r.note?' '+esc(r.note)+'.':''}${why?' '+esc(why):''}`;
+     const acts=(why?'':(home?`<button class="sm primary" data-act="slPut" data-id="${t.id}" data-c="${home.c.id}">Move to ${esc(home.c.name)}</button>`:`<button class="sm" data-act="nlFind" data-id="${t.id}" title="Looks the team up, in the free sources first and then with Claude. Nothing changes until you move it.">${r?'Look up again':'Find its league'}</button>`)+srcMoveSelect(t,c))
+       +`<button class="sm" data-act="slKeep" data-id="${t.id}" data-c="${c.id}" title="Stays in ${esc(c.name)} and is not listed here again this season">Keep</button><button class="sm" data-act="openTeamInfo" data-id="${t.id}">Open</button>${why?'':teamDelBtn(t,'nlDel','sm danger','Delete')}`;
+     return hcRow('warn',esc(t.name),msg,acts,{subject:t.id,tip:t.name})}).join('')}${L.length>300?hcMoreRow(L.length-300,''):''}</div>`}
+ACT.slKeep=el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c];if(!t||!c||!c.srcList)return;histLabel('Keep '+t.name+' in '+c.name,'Health',()=>{t.srcKeep=srcKeepKey(c);saveTeam(t)});toast(t.name+' stays in '+c.name+'. To list it again: the competition\'s card → Team list','ok');rerender()};
+ACT.slUnkeep=el=>{const t=S.teams[el.dataset.id];if(!t)return;histLabel('Stop keeping '+t.name,'Health',()=>{delete t.srcKeep;saveTeam(t)});const c=S.comps[el.dataset.c];if(c)modal(srcListModal(c),true);else rerender()};
+async function srcMove(t,c){if(!t||!c||!c.gameLeague)return false;await fixedReady();const why=teamGameLeague(t)===c.gameLeague?'':teamMoveWhy(t);if(why){toast(t.name+': '+why,'err');return false}
+  if(isOtherPool(c)){if(!await teamFileUnder(t,c))return false;return true}return nlPlace(t,c)}
+// into a pool the project has no competition for yet: the same move, and the pool's competition comes with it (teamMoveTo, slotComp)
+async function srcPoolMove(t,key){if(!t||!OTHER_POOL_KEYS.has(key))return false;const comp=compsArr().find(c=>c.gameLeague===key);if(comp)return srcMove(t,comp);
+  await fixedReady();const why=teamMoveWhy(t);if(why){toast(t.name+': '+why,'err');return false}const name=(typeof LEAGUE_NAME!=='undefined'&&LEAGUE_NAME[key])||csLeagueName(key);
+  const F=leagueFreeCodes(key);if(!F.length){toast(name+' has no free code: a team has to give its code up first (Game codes, Make room)','err');return false}
+  const x=F[0];if(!await ask('Move '+t.name+' to '+name+'?',`A team's place in the game is its code, so ${esc(t.name)} takes free code <b>${x.id}</b>${x.from?' (was '+esc(x.from)+')':''} of ${esc(name)}${+t.gameId&&!t.noCode?', and its code '+t.gameId+' is freed':''}.${x.may?' The game may keep the name of the team that was at this code.':''} A snapshot is taken first.`,'Move'))return false;
+  return teamMoveTo(t,key,x.id)}
+ACT.slPut=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c];if(!t||!c)return;await srcMove(t,c);rerender()};
+CH.slMove=async el=>{const t=S.teams[el.dataset.id],v=el.value||'';if(!t||!v){rerender();return}if(v.startsWith('k:'))await srcPoolMove(t,v.slice(2));else if(S.comps[v])await srcMove(t,S.comps[v]);rerender()};
+// the competition's card: one line, and the list itself in a window
+function srcListLine(c){if(!c||!c.srcList||!c.srcList.teams)return'';const L=c.srcList,off=srcListOff(c).filter(x=>!x.kept).length,old=L.season!==S.settings.season;
+  return `<div class="small" style="margin-top:4px">${L.teams.length} team${L.teams.length===1?'':'s'} as per ${esc(L.src||'the sources')} <span class="muted">(${esc(L.season)}${old?', an earlier season':''} · ${esc(srcDate(L.at))})</span>${off?` · <b>${off} here not listed</b>`:''} <button class="sm ghost" data-act="srcListOpen" data-id="${c.id}">Team list</button></div>`}
+function srcListModal(c){const L=c.srcList,R=srcListTeams(c),off=srcListOff(c);
+  const row=x=>{const t=x.t;const st=!t?'<span class="muted">not in your project</span>':t.compId===c.id?'in this competition'+(+t.gameId&&!t.noCode?'':' <span class="muted">(no game ID)</span>'):'<b>filed under '+esc(compName(t.compId)||'no competition')+'</b>';
+    return `<tr><td>${esc(x.e.name)}${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}</td><td class="small">${st}</td><td style="text-align:right">${t?`<button class="sm" data-act="openTeamInfo" data-id="${t.id}">Open</button>`:''}</td></tr>`};
+  return `<div class="mhead"><h2>${esc(c.name)}: teams as per ${esc(L.src||'the sources')}</h2></div>
+   <p class="small">The ${L.teams.length} teams ${esc(L.src||'the source')} listed for <b>${esc(L.season)}</b> at the update of ${esc(srcDate(L.at))}. The next update of this competition replaces the list.${L.season!==S.settings.season?' <b>It is an earlier season\'s list</b> (the project is on '+esc(S.settings.season)+'), so the health check does not use it: update the competition.':''}</p>
+   <div style="max-height:46vh;overflow:auto"><table><tbody>${R.map(row).join('')}</tbody></table></div>
+   ${off.length?`<h3 style="margin-top:12px">In this competition, not on the list (${off.length})</h3><div style="max-height:24vh;overflow:auto"><table><tbody>${off.map(x=>`<tr><td>${esc(x.t.name)}</td><td class="small">${x.kept?'kept by you':'to decide in the Health check'}</td><td style="text-align:right">${x.kept?`<button class="sm" data-act="slUnkeep" data-id="${x.t.id}" data-c="${c.id}">Stop keeping</button>`:''}<button class="sm" data-act="openTeamInfo" data-id="${x.t.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin-top:10px">Every team of this competition is on the list.</p>'}
+   <div class="row end" style="margin-top:14px">${off.some(x=>!x.kept)&&srcListCur(c)?'<button data-act="srcListHealth">Decide in the Health check</button>':''}<button class="primary" data-act="close">Close</button></div>`}
+ACT.srcListOpen=el=>{const c=S.comps[el.dataset.id];if(!c||!c.srcList)return;modal(srcListModal(c),true)};
+ACT.srcListHealth=()=>{closeModal();location.hash='health';toast('Health check → Team details → Teams not on their league\'s list','')};
 /* ----- Teams without a league: find its league (same pattern as "Find his current team") -----
    One queued job: the Transfermarkt dataset by team name (it knows each country's top league), then Claude for whoever is left,
    choosing from the project's own leagues. The answer is kept per team and season in this browser and only suggests. */

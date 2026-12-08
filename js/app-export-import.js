@@ -138,10 +138,11 @@ ACT.updClaude=async el=>{
 async function runCompCheck_(c,season,signal){
   aiLog('Checking teams in '+c.name+'…');const r=await aiJSON(compPrompt(c.name,c.country,season),signal);if(r.knowledgeNote)aiLog('  Note: '+r.knowledgeNote);
   const virt={};const seen=new Set();
-  const fresh=[];const cup=isCupComp(c);
+  const fresh=[];const cup=isCupComp(c),ref=[];
   (Array.isArray(r.teams)?r.teams:[]).filter(t=>t&&t.name).forEach(rt=>{const ex=findClub(rt.name,rt.country||c.country);
-    if(!ex){fresh.push(newTeam({name:rt.name,short:(rt.short||shortName(rt.name)).toUpperCase().slice(0,3),country:rt.country||c.country,stadium:rt.stadium||'',compId:cup?leagueOf(rt):c.id}));return}
-    seen.add(ex.id);if(cup)return;const t=clone(ex);t.compId=c.id;virt[t.id]=t});
+    if(!ex){fresh.push(newTeam({name:rt.name,short:(rt.short||shortName(rt.name)).toUpperCase().slice(0,3),country:rt.country||c.country,stadium:rt.stadium||'',compId:cup?leagueOf(rt):c.id}));ref.push({name:rt.name,id:fresh[fresh.length-1].id});return}
+    ref.push({name:rt.name,id:ex.id});seen.add(ex.id);if(cup)return;const t=clone(ex);t.compId=c.id;virt[t.id]=t});
+  if(!cup&&typeof srcListPut==='function')srcListPut(c,'Claude',season,ref);// the list is kept on the competition (its card, the health check)
   const notes=compUnlisted(c,seen,season,cup?[]:fresh);
   const inc=clone(c);inc.season=season;if(cup)inc.teams=cupParticipants(c,[...seen,...fresh.map(t=>t.id)]);if(r.competition&&r.competition.name&&norm(r.competition.name)!==norm(c.name))aiLog('  Claude calls it "'+r.competition.name+'" now; rename it on the Competitions page if you agree.');
   const b=batchFromData({comps:{[c.id]:inc},teams:virt},{title:'Claude: '+c.name+' teams ('+season+')',source:'Claude',removeMissing:false,teamScope:[]});b.notes=[...notes,...(b.notes||[])];compOffAdd(b,notes);finishBatch(b);

@@ -308,6 +308,17 @@ compares or replaces it. `team.detHex` remembers the web colours (`team.colors`)
 `team.colors` stays what the sources gave, for the crest and kit the studio draws. The file's places are `TED.DET`
 (js/app-team-files.js); the rules are in the rule book, "Detailed Settings".
 
+### A league's team list from the sources: `comp.srcList` (8 December 2026)
+
+`comp.srcList = {src, season, at, teams: [{name, efId, id}]}` is the list of teams the last update of the competition
+got from its source (eFootball, Transfermarkt or Claude), for leagues only. It is a reference, not data of the
+competition: it is written when the list arrives (no review, no history entry, no new "changed" date), it is not in
+`COMP_PATHS` (so it is no change since the baseline) and no export writes it. An entry links to a team by `id` when the
+update matched one; when read, an entry with no live `id` is matched again by the source's ID, then by name
+(`srcListTeams`). `team.srcKeep = "<competition id>|<season>"` records that the user keeps a team in a league whose
+list does not name it; it is cleared by *Stop keeping* and means nothing for another league or season. Deleting a team
+or a competition needs no clean-up: a dead `id` is matched again or shown as "not in your project".
+
 ### Link rules
 
 1. **Game files are the links.** A PNG is a crest, kit, stadium, sponsor board or manager photo only because a `.ted`

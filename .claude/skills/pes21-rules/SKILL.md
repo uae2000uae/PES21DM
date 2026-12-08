@@ -1558,6 +1558,34 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   `natShareRec` are right). Five players moved to a club with *Move to this team* showed as empty placeholders although
   the exported files are right; the cause is open (`docs/GAME_TESTS.md` question 10). Until it is answered, do not treat
   *Move to this team* as proven.
+- **A league keeps the team list its last update got from the sources, and the health check reads it** (2026-12-08,
+  the user: "when updating a competition, the competition card must keep and show a reference for the teams that are
+  allocated for that competition as per the sources. this reference should then be used in health check to show teams
+  that do not belong to the league as per the update to keep or move to its league (if known) or delete. we must be
+  able to control what goes into the pools for teams that has no leagues to go to").
+  - **The list** (`comp.srcList`: source, season, date, each team by name with the source's ID and the project's team
+    when one matched) is written when a competition update gets it (Live update from the free sources, or Claude),
+    whatever is then applied or discarded: it is what the source says, not a change to the project. Leagues only. It
+    is not part of the competition's data (`COMP_PATHS`): no change since the baseline, no export. Entries are matched
+    to the project's teams when read, so a team added, merged or renamed later still matches. The next update of the
+    competition replaces it.
+  - **The card** (Competitions) says "N teams as per <source> (season · date)", how many teams filed under it are not
+    on the list, and opens *Team list*: every listed team with where it is in the project, and the teams of the
+    competition that are not listed (those kept by you can be listed again: *Stop keeping*).
+  - **Health check → Team details → Teams not on their league's list** (Should fix) lists the teams filed under a
+    league whose list, for this season, does not name them. Each is the user's to decide, nothing changes by itself:
+    *Keep* (remembered for that league and season, `team.srcKeep`); *Move to <league>* when its league is known
+    (another league's list names it, else what *Find its league* found); *Move to…* any league or pool; *Delete* (a
+    game ID it holds is kept as a free code). A team the game keeps at its code is offered *Keep* only, with why.
+    An earlier season's list is shown on the card and not used by the health check.
+  - **Pools are chosen, never a default.** A move is a free code of the league or pool chosen (the top rule; game test
+    42: a pool team is in its pool by its code), asked first, so a team is in a pool only when the user sends it there.
+    The section shows the three pools with their teams and free codes; a pool with no free code takes a team only
+    after one of its teams gives its code up. A pool the project has no competition for gets it with the move.
+  *Where:* `srcListPut`, `srcListTeams`, `srcListOff`, `srcListAll`, `srcListHome`, `srcListHTML`, `srcPoolsHTML`,
+  `srcMoveSelect`, `srcMove`, `srcPoolMove`, `srcListLine`, `srcListModal`, `ACT.slKeep`, `ACT.slUnkeep`, `ACT.slPut`,
+  `CH.slMove`, `ACT.srcListOpen` (app-sources-fixes.js); `runLiveComp` (app-buckets.js), `runCompCheck_`
+  (app-export-import.js); `X['x:srclist']` (app-health.js); the card in `VIEWS.competitions` (app-pages.js).
 - **Teams without a league have a search** (2026-11-21, the user): *Find its league* per team and *Find their leagues (N)*
   for the group look the team up (job `nlFind`, `runNlFind`: the Transfermarkt dataset by name, then Claude choosing from
   the project's own leagues, with web search when unsure). The answer is kept per team and season in the browser

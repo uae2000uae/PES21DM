@@ -107,13 +107,15 @@ async function runLiveComp(c,season,signal,j={}){jobStage('free');aiLog('Looking
   const r=await dataLeagueTeams(c,signal);
   if(r.why){aiLog('  '+c.name+': '+r.why+'. It is listed in Process and Review under Ask Claude');askAdd({kind:'comp',teamId:'c:'+c.id,compId:c.id,why:r.why});return}
   aiLog('  '+r.src+' lists '+r.list.length+' teams');
-  const virt={},seen=new Set(),fresh=[];
+  const virt={},seen=new Set(),fresh=[],ref=[];
   // copies an earlier update added of a club the game already has: the team with the source's link that is not the game's own
   const dup=[];
   r.list.forEach(rt=>{const ex=liveClubFor(rt,c.country||r.country);
     if(ex&&rt.efId&&efClubByCode(rt)===ex)teamsArr().filter(t=>!t.sameAs&&t.id!==ex.id&&+t.efId===+rt.efId).forEach(t=>dup.push([t,ex]));
-    if(!ex){const t=newTeam({name:rt.name,short:shortName(rt.name).toUpperCase().slice(0,3),country:c.country||r.country,stadium:rt.stadium||'',compId:c.id});if(rt.efId)t.efId=rt.efId;fresh.push(t);virt[t.id]=t;return}
-    seen.add(ex.id);const t=clone(ex);t.compId=c.id;if(rt.efId&&!+t.efId&&norm(rt.name)!==norm(t.name))t.efId=rt.efId;virt[t.id]=t});
+    if(!ex){const t=newTeam({name:rt.name,short:shortName(rt.name).toUpperCase().slice(0,3),country:c.country||r.country,stadium:rt.stadium||'',compId:c.id});if(rt.efId)t.efId=rt.efId;fresh.push(t);virt[t.id]=t;ref.push({name:rt.name,efId:rt.efId,id:t.id});return}
+    ref.push({name:rt.name,efId:rt.efId,id:ex.id});seen.add(ex.id);const t=clone(ex);t.compId=c.id;if(rt.efId&&!+t.efId&&norm(rt.name)!==norm(t.name))t.efId=rt.efId;virt[t.id]=t});
+  // the list itself is kept on the competition, as the source gave it (its card shows it; the health check reads it)
+  if(typeof srcListPut==='function')srcListPut(c,r.src,season,ref);
   // a copy is not "a team that left": it is named on its own, with what to do about it
   const notes=compUnlisted(c,new Set([...seen,...dup.map(d=>d[0].id)]),season,fresh,new Set(dup.map(d=>d[0].id)));
   if(dup.length)notes.unshift(dup.length+' team'+(dup.length===1?' is a copy':'s are copies')+' of a club the game already has, added by an earlier update under the name the source uses: '+dup.map(([t,ex])=>t.name+' is '+ex.name+' (game ID '+ex.gameId+')').join('; ')+'. The game\'s own team is the one updated from now on. Delete the '+(dup.length===1?'copy':'copies')+' on '+(dup.length===1?'its team page':'their team pages')+(dup.some(d=>+d[0].gameId&&!d[0].noCode)?'; a copy that holds a game ID gives it back as a free ID':'')+'.');
