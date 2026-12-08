@@ -17,6 +17,17 @@ function ovPlayerIds(nP){const num=n=>Number(n).toLocaleString('en-US');
   const k=dataKey();if(_OVP.k!==k){const G=pcGame();let n=0;pcHeld().forEach((v,pid)=>{if(G.has(pid))n++});let no=0;if(!todo)noFileFind().bad.forEach(([t,L])=>no+=L.length);_OVP={k,n,no}}
   const ids=pcGame().size,no=_OVP.no,free=ids-_OVP.n;
   return{n:num(_OVP.n),sub:`${num(ids)} Players' IDs`,tip:`${num(_OVP.n)} of the game's ${num(ids)} player IDs are held by a player here, his own or a free one he was given (a player in his club's squad and his country's is one player; the squads have ${num(nP)} places). ${free>0?num(free)+(free===1?' ID is':' IDs are')+' free':'None is free'}${todo?'; the squads are still being checked, so these numbers may move':''}${no>0?`. ${num(no)} squad place${no===1?' has':'s have'} a player with no ID yet`:''}.`}}
+// The Teams tile, as one sum (the user, 2026-12-08: "675 Teams, 672 team files, 32 teams with no code · 10 free codes to give ... the
+// numbers don't add up, trace them"). Before, each number had its own rule: 675 counted cup copies too, 672 counted every club holding
+// a team file in the studio whether or not it has a code, so 675 - 32 was not 672. Now: clubs = in the game + with no code; a club in
+// the game is written one team file, a club with no code none; a cup copy is its league club (no file of its own), named in the tip.
+function ovTeamsTile(nT){const T=teamsArr().filter(t=>!t.sameAs),cop=nT-T.length;
+  if(!S.settings.ofPkg)return `<div class="tile"><div class="n">${nT}</div><div class="l">Teams</div></div>`;
+  let inG=0,kept=0;T.forEach(t=>{let ok=false;try{ok=codePlaced('team',t)}catch(e){ok=!!+t.gameId&&!t.noCode}if(ok)inG++;else if(t.of||S.teds[t.id])kept++});const nc=T.length-inG;
+  let fc=null;try{fc=codeFreeAll('team').length}catch(e){}
+  const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+  const tip=`${pl(T.length,'team')} = ${inG} in the game + ${nc} with no code. A team in the game has a code and is written one team file at export: ${pl(inG,'team file')}. A team with no code is not in the game and no file is written for it${kept?' ('+kept+' of them still '+(kept===1?'keeps':'keep')+' a team file in the studio, which is not exported)':''}; it needs a free code (Game codes).${fc===null?'':' '+(fc?pl(fc,'team code')+(fc===1?' is':' are')+' free to give':'No team code is free')+(nc&&fc<nc?', so '+(nc-fc)+' of the teams with no code cannot get one until a code is freed':'')+'.'}${cop?' Not counted: '+(cop===1?'1 cup copy':cop+' cup copies')+' of these teams (the same club listed in a cup).':''}`;
+  return `<div class="tile" title="${esc(tip)}"><div class="n">${T.length}</div><div class="l">Teams<div class="small muted">${pl(inG,'team file')}${nc?', '+pl(nc,'team')+' with no code':''}${fc===null?'':' · '+pl(fc,'free code')+' to give'}</div></div></div>`}
 /* ================= View: Overview ================= */
 VIEWS.overview=()=>{
   const nT=Object.keys(S.teams).length,nC=Object.keys(S.comps).length,nP=allPlayers().length,nI=Object.keys(S.images).length;
@@ -29,7 +40,7 @@ VIEWS.overview=()=>{
   ${seasonNote()}
   <div class="grid g4">
     <div class="tile"><div class="n">${nC}</div><div class="l">Competitions${(()=>{const f=typeof ofFileCounts==='function'&&ofFileCounts();return f?`<div class="small muted" title="${f.own} are the game's own competitions: no competition file is written for them">${f.ced} competition file${f.ced===1?'':'s'}</div>`:''})()}</div></div>
-    <div class="tile"><div class="n">${nT}</div><div class="l">Teams${(()=>{const f=typeof ofFileCounts==='function'&&ofFileCounts();if(!f)return '';/* the user, 2026-12-08: "675 Teams, 672 team files, 32 teams with no code · 10 free codes to give" */let nc=0,fc=null;teamsArr().forEach(t=>{if(!t.sameAs&&(!+t.gameId||t.noCode))nc++});try{fc=codeFreeAll('team').length}catch(e){}return `<div class="small muted" title="${f.ted} of the ${f.teams} teams have a team file. ${nc?nc+' team'+(nc===1?' has':'s have')+' no code, so '+(nc===1?'it is':'they are')+' not in the game until '+(nc===1?'it takes':'they take')+' one (Game codes)':'Every team has a code'}.${fc===null?'':' '+(fc?fc+' team code'+(fc===1?' is':'s are')+' free to give':'No team code is free')+'.'}">${f.ted} team file${f.ted===1?'':'s'}${nc?', '+nc+' team'+(nc===1?'':'s')+' with no code':''}${fc===null?'':' · '+fc+' free code'+(fc===1?'':'s')+' to give'}</div>`})()}</div></div>
+    ${ovTeamsTile(nT)}
     ${(()=>{const I=ovPlayerIds(nP);return `<div class="tile" title="${esc(I.tip)}"><div class="n">${I.n}</div><div class="l">Players<div class="small muted">${I.sub}</div></div></div>`})()}
     <div class="tile"><div class="n">${nI}</div><div class="l">Logos &amp; kits</div></div>
     <div class="tile ${nR?'warn':''}"><div class="n">${nR}</div><div class="l">Waiting for review</div></div>
