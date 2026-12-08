@@ -111,7 +111,7 @@ function askRisk(title,what,okLabel){const n=setCountsText(),bk=LOCAL_SAVE&&LOCA
    <div class="row end"><button data-act="askNo">Cancel</button><button class="danger solid" id="risk-go" data-act="askYes" disabled>${esc(okLabel)}</button></div>`)})}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='risk-ok'){const b=$('#risk-go');if(b)b.disabled=!e.target.checked}});
 /* Start from scratch opens on a choice (the user, 8 December 2026: "show a popup of a list of all stored full option files to
-   choose from"): every stored full option file, newest first, and starting empty. Partial option files are not listed: a
+   choose from"): every stored full option file and starting empty. Partial option files are not listed: a
    project is never built from one (optionfile.py, is_full). A pick goes on to the command that builds from it, which shows
    the risk and asks for the tick (startFresh, askRisk). A visitor who is not signed in builds from the site's option file only. */
 ACT.startOver=async()=>{let L=[],err='';
@@ -122,7 +122,7 @@ ACT.startOver=async()=>{let L=[],err='';
    <p class="small">Pick what the project starts from. Your current project is deleted first; the next step shows what goes and asks you to confirm.</p>
    ${err?`<div class="warnbox">The stored option files could not be read: ${esc(err)}</div>`:''}
    <p style="margin:12px 0 6px"><b>Build from a stored full option file</b></p>
-   ${full.length?`<div class="tw" style="max-height:340px"><table><tbody>${full.map(p=>`<tr><td><b>${esc(p.name)}</b>${pk&&pk.id===p.id?' <span class="tag t-add">in use</span>':''}${p.baseline?' <span class="tag t-upd">site baseline</span>':''}<div class="small muted">${kb(p.size||0)} · ${esc(ofKindCount(p))}${p.at?' · added '+fmtDate(p.at*1000):''}</div></td><td style="text-align:right"><button class="sm danger" data-act="soPick" data-id="${esc(p.id)}" data-name="${esc(p.name)}">${pk&&pk.id===p.id?'Rebuild from it…':'Build from it…'}</button></td></tr>`).join('')}</tbody></table></div>`
+   ${full.length?`<div class="tw" style="max-height:340px"><table><tbody>${full.map(p=>`<tr><td><b>${esc(p.name)}</b>${pk&&pk.id===p.id?' <span class="tag t-add">in use</span>':''}${p.baseline?' <span class="tag t-upd">site baseline</span>':''}<div class="small muted">${kb(p.size||0)} · ${esc(ofKindCount(p))}</div></td><td style="text-align:right"><button class="sm danger" data-act="soPick" data-id="${esc(p.id)}" data-name="${esc(p.name)}">${pk&&pk.id===p.id?'Rebuild from it…':'Build from it…'}</button></td></tr>`).join('')}</tbody></table></div>`
      :`<p class="small muted">${!ofAvailable()?'Option files are handled by the site\'s server: open the studio from start.bat or the website.':'No full option file is stored'+(guest?' on this site':'')+' yet. Upload one on Import / Export → Import Option File.'}</p>`}
    ${nPart&&!guest?`<p class="small muted">${nPart} partial option file${nPart===1?' is':'s are'} stored too and not listed: a project is not built from a partial one.</p>`:''}
    ${guest&&full.length?'<p class="small muted">Sign in to build from an option file of your own.</p>':''}

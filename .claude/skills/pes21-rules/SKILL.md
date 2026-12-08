@@ -708,7 +708,7 @@ Any new command that gives player IDs or frees them goes through the same check 
     for it, and the server never gives a partial one as the site's baseline (`baseline`) nor accepts one (`set_baseline`).
   - **Partial option files imported since are still read on every rebuild** (`ofSources`): that rule is unchanged.
   - **Settings → Start from scratch is one button that opens a choice** (the same day: "show a popup of a list of all
-    stored full option files to choose from"): every stored full option file, newest first, with *in use* and *site
+    stored full option files to choose from"): every stored full option file, with *in use* and *site
     baseline* marked, and *Start empty*. Partial ones are not listed (the popup says how many there are). Nothing is
     deleted by the popup: a pick goes on to the build command, which shows the risk and asks for the tick (`askRisk`). A
     visitor who is not signed in is offered the site's option file only.
@@ -2461,8 +2461,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
 - **Starting from scratch shows its risk first.** Every way of deleting the project to start over (empty, from the site's
   option file, from your own) goes through one dialog (`askRisk`): what will be deleted in numbers (teams, players,
   competitions, images, snapshots, waiting batches), what else goes (history, queue, confirmed exports), what stays, how
-  to keep a copy and when the last backup was, and a box that must be ticked before the red button works. The buttons
-  sit in a red "Danger zone" at the bottom of Settings. *Why:* 2026-11-22, the user: make the start-from-scratch button
+  to keep a copy and when the last backup was, and a box that must be ticked before the red button works. One button,
+  *Start from scratch…*, sits in a red "Danger zone" at the bottom of Settings and opens the choice of what to start
+  from (the stored full option files, or empty; 8 December 2026). *Why:* 2026-11-22, the user: make the start-from-scratch button
   show its risk.
 - **One place for every job.** A job type that is one function is registered in `JOB_RUN` and run from `runJob`; only what
   changes how other types run (free sources before Claude, the current-job bookkeeping) wraps `runJob`. Shared pieces have

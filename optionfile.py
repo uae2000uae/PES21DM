@@ -129,7 +129,8 @@ def _registry(scope=None):
     known = {p.get("file") for p in reg["packages"]}
     for z in sorted(LOCAL_DIR.glob("*.zip")):  # a ZIP dropped into data/optionfiles/ registers itself
         if z.name not in known:
-            reg["packages"].append({"id": _pid(z.name, z.stat().st_size), "name": z.stem, "file": z.name, "size": z.stat().st_size, "at": int(time.time())})
+            # "at" is the file's own date: a folder of ZIPs registered together would otherwise all carry this minute
+            reg["packages"].append({"id": _pid(z.name, z.stat().st_size), "name": z.stem, "file": z.name, "size": z.stat().st_size, "at": int(z.stat().st_mtime)})
             _save(reg)
     return reg
 
@@ -152,12 +153,18 @@ def _count(entry):
     if isinstance(entry.get("teds"), int) and isinstance(entry.get("ceds"), int):
         return False
     try:
-        m = _open(entry)[1]
+        if entry.get("file") and entry["id"] not in _zips:
+            # on this computer the ZIP is opened for the count and closed again: a file kept open could not be deleted
+            # or replaced in its folder until the server stops
+            with zipfile.ZipFile(LOCAL_DIR / entry["file"]) as z:
+                names = [i.filename.lower() for i in z.infolist() if not i.is_dir()]
+        else:
+            names = [e["path"].lower() for e in _open(entry)[1]]
     except Exception:
         return False  # a ZIP that cannot be opened stays uncounted: it is shown as not read and never built from
-    entry["teds"] = sum(1 for e in m if e["ext"] == "ted")
-    entry["ceds"] = sum(1 for e in m if e["ext"] == "ced")
-    entry["files"] = len(m)
+    entry["teds"] = sum(1 for n in names if n.endswith(".ted"))
+    entry["ceds"] = sum(1 for n in names if n.endswith(".ced"))
+    entry["files"] = len(names)
     return True
 
 

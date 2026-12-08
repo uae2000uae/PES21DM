@@ -11,6 +11,7 @@ const QF_ACTIONS=[
   {name:'Export Option File: First install',words:'export complete full zip usb game',sub:'Import / Export',href:'#optionfile',ui:{ofTab:'ofexp',ofExpSub:'full'}},
   {name:'Export Option File: Changes only',words:'export changes changed edited zip usb game',sub:'Import / Export',href:'#optionfile',ui:{ofTab:'ofexp',ofExpSub:'changes'}},
   {name:'Import Option File',words:'upload package build zip',sub:'Import / Export',href:'#optionfile',ui:{ofTab:'of'}},
+  {name:'Start from scratch',words:'delete project rebuild build option file empty danger',sub:'Settings · lists the stored full option files · asks first',href:'#settings',act:'startOver'},
   {name:'Health check',words:'problems errors issues check',sub:'Open the page',href:'#health'},
   {name:'Process and Review: Apply all',words:'apply all batches pending accept changes',sub:'Process and Review · asks first',href:'#review',act:'revApplyAll',when:()=>Object.keys(S.pending).length>0},
   {name:'Game codes',words:'codes ids code book',sub:'Open the page',href:'#codes'},
