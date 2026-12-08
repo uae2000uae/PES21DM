@@ -233,6 +233,9 @@ Any new command that gives player IDs or frees them goes through the same check 
     list it again (never every picture of a name), image records that showed it show the kept one, and the mark is kept
     through a rebuild from the same baseline. Asks first; brought back in Settings → Hidden and remembered. *Where:*
     `ofImgLive`, `ofImgOf`, `ofImgClashes` (app-option-file.js), `ACT.ofPickImg` (app-health.js), `HID_KINDS` `ofimgdrop`.
+    Each row names the teams and competitions whose file names the image, and under each picture the team whose file
+    sits in its folder, else the folder it is stored in (the user, the same day: "also add the team name for each
+    file"; `ofPicWho`).
   - **Installs are tracked by code and image name only** (`settings.ofInstalled`: teams and competitions by code, images by
     name).
   - Nothing reads meaning from where a file sits; `o:<package>|<where>` only fetches its bytes.
