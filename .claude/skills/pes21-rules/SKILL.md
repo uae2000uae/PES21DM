@@ -2634,6 +2634,16 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   *Where:* `kcBare`, `kcBareList`, `kcBareHTML`, `ACT.kcLive`, `ACT.kcLiveAll` (app-kit-codes.js); `kitSlotsOpen`,
   `IMG_KITS` (mode `codes`, app-bucket-images.js); `liveFill` (`kitsCodes`, app-buckets.js); `X['x:kitcodes']`,
   `HC_LAYOUT` (app-health.js).
+- **A kit downloaded by Live update arrives with its settings read** (2026-12-08, the user: "downloading kits from live
+  update doesn't seem to run the settings reading process"). The download reads the sheet the way the kit sheet check
+  reads a stored one (`kcCodes`: the lettering, then the text reader, on the sheet at 2048 px), keeps the settings with
+  the kit and marks the sheet as read (`codesFor`), so the kit goes to Process and Review complete and the check has
+  nothing left to do for it. The new sheet's settings replace the old sheet's (settings typed by hand stay); when the
+  text reader is not available the sheet is left for the check. The task's log says for each kit whether settings were
+  read. **The kit sheet check gives way**: when another task is waiting in its queue it stops after the sheet it is on,
+  lets that task run, and is queued again for what is left, so a Live update never waits behind the whole set.
+  *Where:* `IMG_KITS` (app-bucket-images.js), `runFreeArt` (app-live-update.js), `JOB_RUN.kitCodes`, `kcOff`
+  (app-kit-codes.js).
 - **The Kit designer works on the kit's own image** (`KA`, `kaEnsure`): opening a kit shows its saved image (PES kit layout,
   `KIT_UV`) on the 3D player and on the artwork sheet; a kit without one is drawn from the colours. Imported elements are
   layers on the sheet, shown on the player as they change. Nothing is stored until *Save and replace* (a new kit image is

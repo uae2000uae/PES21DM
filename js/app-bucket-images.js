@@ -59,11 +59,17 @@ const IMG_KITS={
     for(const s of slots){const f=K[s];if(!f)continue;
       const q=await fetch('api/kd/image?id='+enc(f.id),{signal});if(!q.ok)throw new Error('kit image '+q.status);const b=await q.blob();
       // the settings the maker wrote on the sheet for the game (kitCodes): kept with the kit
-      let cd=null;try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0);cd=kitCodes(c)}catch(e){}
+      // read as the kit sheet check reads a stored sheet (kcCodes: the lettering, then the text reader, on the sheet at 2048 px), so the
+      // kit arrives with its settings and is not left for the check. read stays false when the sheet could not be read here.
+      let cd=null,read=false;try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=c.height=2048;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,2048,2048);if(bm.close)bm.close();
+        if(typeof kcCodes==='function'){cd=await kcCodes(c);read=!kcOff()||!!(cd&&cd.jersey&&cd.shorts&&cd.collar)}else cd=kitCodes(c)}catch(e){}
       // asked for because the kit there carries no settings: a sheet with none written on it either is no gain, so the kit stays
-      if(mode==='codes'&&!cd)continue;
+      if(mode==='codes'&&!(cd&&(cd.jersey||cd.shorts||cd.collar||cd.colours)))continue;
       const im=await addImageFromBlob(b,'kit',x.name+' '+s+' kit (Kit Man Cal '+(f.season||o.team.season)+')');
-      x.kits=x.kits||[];let k=x.kits.find(z=>z.slot===s);if(!k){k=newKit(s);x.kits.push(k)}k.img=im.id;if(cd)k.codes=cd;n++}
+      x.kits=x.kits||[];let k=x.kits.find(z=>z.slot===s);if(!k){k=newKit(s);x.kits.push(k)}k.img=im.id;
+      // the settings belong to the sheet: the new sheet's replace the old one's (settings typed by hand stay, as in the check)
+      if(k.codesBy!=='hand'){if(cd)k.codes=cd;else if(read)delete k.codes}if(read)k.codesFor=im.id;else delete k.codesFor;
+      aiLog('  '+x.name+' '+s+': '+(cd&&(cd.jersey||cd.shorts||cd.collar||cd.colours)?'settings read from the kit sheet':read?'no settings written on the kit sheet':'the kit sheet is read by the kit sheet check'));n++}
     return n}};
 // every source of KIT_ORDER, each for the slots still open. Returns {n: slots filled, src: [sources that gave one]}
 async function imgKits(x,signal,st,all){const src=[];let n=0;let open=kitSlotsOpen(x,all);

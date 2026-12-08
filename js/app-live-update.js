@@ -402,6 +402,7 @@ async function runFreeArt(j,signal){const o=new Set(j.opts||[]);const which=j.wh
   for(const id of j.compIds||[]){if(signal.aborted)break;const c=S.comps[id];if(!c||c.worldCup||!o.has('logos')||!artNeedImg(c,which))continue;const x=clone(c);
     try{const s=await imgLogo(x,signal,st);if(s){incC[c.id]=x;n++;note(s);aiLog('  '+c.name+': logo ('+s+')')}else{aiLog('  '+c.name+': no logo found: listed in Process and Review (Create and edit)');if(missLogo(c))askAdd({kind:'logo',teamId:'c:'+c.id,compId:c.id})}}
     catch(e){if(e.name==='AbortError')throw e;aiLog('  '+c.name+': '+e.message)}}
+  if(typeof kcWorkerEnd==='function'&&!kcJob())kcWorkerEnd();// the text reader that read the new kit sheets is closed, unless the kit sheet check is using it
   const srcs=Object.entries(by).sort((a,b)=>b[1]-a[1]);aiLog('  '+n+' item'+(n===1?'':'s')+' found'+(srcs.length?': '+srcs.map(([s,c])=>s+' '+c).join(', '):''));
   if(n)finishBatch(batchFromData({teams:inc,comps:incC},{title:(j.title||'Live update')+(j.label?': '+j.label:''),source:srcs.map(x=>x[0]).join(', ')||'free sources',removeMissing:false,teamScope:Object.keys(inc)}))}
 JOB_RUN.freeArt=async(j,signal)=>{await runFreeArt(j,signal)};

@@ -63,6 +63,7 @@ async function kcCodes(cv){const a=kitCodes(cv);if(a&&a.jersey&&a.shorts&&a.coll
 async function kcRead(imgId){const rec=S.images[imgId];if(!rec)return undefined;const b=await Store.getBlob(rec.ref);if(!b)return undefined;let bm;try{bm=await createImageBitmap(b)}catch(e){return undefined}
   const c=document.createElement('canvas');c.width=c.height=2048;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,2048,2048);if(bm.close)bm.close();return kcCodes(c)}
 const kcPending=()=>{const out=[];Object.values(S.teams).forEach(t=>(t.kits||[]).forEach((k,i)=>{if(k&&k.img&&S.images[k.img]&&k.codesFor!==k.img)out.push([t.id,i])}));return out};
+const kcOff=()=>KC_OFF;
 const kcJob=()=>jobsArr().find(j=>j.type==='kitCodes'&&(j.status==='queued'||j.status==='running'));
 // saved without a history entry: what is read is the image's own text, not an edit
 const kcSave=t=>{S.teams[t.id]=t;Store.put('teams',t)};
@@ -70,14 +71,17 @@ function kcSoon(ms){clearTimeout(KC_T);KC_T=setTimeout(()=>{try{if(KC_OFF||kcJob
   queueAdd([{type:'kitCodes',label:'Kit settings written on the kit sheets ('+n+' to read)'}])}catch(e){console.warn('kit codes',e)}},ms==null?4000:ms)}
 JOB_RUN.kitCodes=async(j,signal)=>{const P=kcPending();if(!P.length){aiLog('  No kit sheet left to read');return}const part=P;progSetTotal(part.length);let step=0;jobProg(j,0,part.length,'kit sheets');
   const seen=new Map(),touched=new Map();let got=0,bad=0;aiLog('Reading the settings written on '+part.length+' kit sheet'+(part.length===1?'':'s')+'…');
-  try{for(const [tid,i] of part){if(signal&&signal.aborted)break;const t=S.teams[tid],k=t&&t.kits&&t.kits[i];if(!k||!k.img){progStep();jobProg(j,++step,part.length,'kit sheets');continue}const img=k.img;
+  // the check is background work: when another task is waiting in its queue it stops here, lets it run, and is queued again for what is left
+  const waiting=()=>jobsArr().some(o=>o.id!==j.id&&o.status==='queued'&&o.type!=='kitCodes'&&laneOf(o)===laneOf(j));let gave=false;
+  try{for(const [tid,i] of part){if(signal&&signal.aborted)break;if(step&&waiting()){gave=true;break}const t=S.teams[tid],k=t&&t.kits&&t.kits[i];if(!k||!k.img){progStep();jobProg(j,++step,part.length,'kit sheets');continue}const img=k.img;
       if(!seen.has(img)){let cd;try{cd=await kcRead(img)}catch(e){cd=undefined}seen.set(img,cd)}const cd=seen.get(img);
       if(S.teams[tid]===t&&k.img===img){if(cd===undefined)bad++;else if(cd)got++;
         if(k.codesBy!=='hand'){if(cd)k.codes=cd;else delete k.codes}k.codesFor=img;touched.set(tid,t)}
       progStep();jobProg(j,++step,part.length,'kit sheets');if(step%KC_SAVE===0){touched.forEach(kcSave);touched.clear()}}}
   finally{touched.forEach(kcSave)}
-  aiLog('  '+got+' of '+part.length+' carry settings'+(bad?'; '+bad+' image'+(bad===1?'':'s')+' could not be opened':'')+(KC_OFF?'. The text reader is not available ('+KC_OFF+'): only Kit Man Cal lettering was read':''));
-  if(signal&&signal.aborted)return;if(kcPending().length)kcSoon(300);else{kcWorkerEnd();if(S.ui.view==='teams'||S.ui.view==='studio')rerender()}};
+  if(gave)aiLog('  '+step+' of '+part.length+' read; the rest waits for the task that was queued and is read after it');
+  aiLog('  '+got+' of '+(gave?step:part.length)+' carry settings'+(bad?'; '+bad+' image'+(bad===1?'':'s')+' could not be opened':'')+(KC_OFF?'. The text reader is not available ('+KC_OFF+'): only Kit Man Cal lettering was read':''));
+  if(signal&&signal.aborted)return;if(kcPending().length)kcSoon(gave?1500:300);else{kcWorkerEnd();if(S.ui.view==='teams'||S.ui.view==='studio')rerender()}};
 {const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&(t.kits||[]).some(k=>k&&k.img&&k.codesFor!==k.img))kcSoon()}}
 setTimeout(()=>{try{kcSoon(6000)}catch(e){}},4000);
 
