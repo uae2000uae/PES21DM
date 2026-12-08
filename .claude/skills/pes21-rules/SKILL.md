@@ -2611,6 +2611,18 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   game** (shirt and shorts R G B 0 to 63, collar number), open to typing; numbers typed by hand (`k.codesBy` 'hand') are
   never replaced until *Read the sheet again*. Reading is saved without a history entry. These are the game's Edit mode
   settings and are separate from the kit's Shirt and Shorts colours in the studio (a green shirt can carry 56, 56, 56).
+- **A kit whose sheet carries no settings is a health check Suggestion, with Live update as its fix** (the user, 8 December
+  2026: "kits that do not carry settings should show as suggestion in health check to update using Live update"). Health
+  check → *Kits* → *Kit sheets with no settings* lists each team in the game (a code, not a cup copy) with the kits whose
+  sheet was read and has nothing written on it: a picture of its own, read (`codesFor`), no setting kept and none typed by
+  hand. A sheet still waiting to be read and a kit the game shows as its own are not listed. **Live update** per team and
+  **Live update all (N teams)** in the header (asks first) queue the kit store search with the need `kitsCodes`: only
+  those kit slots are looked up, and a kit is replaced **only by a store sheet that carries the settings**, never by
+  another sheet without them. The result waits in Process and Review like every Live update; a team already queued shows
+  *Live update queued* and is not queued twice. Typing the numbers on the kit card also takes the kit off the list.
+  *Where:* `kcBare`, `kcBareList`, `kcBareHTML`, `ACT.kcLive`, `ACT.kcLiveAll` (app-kit-codes.js); `kitSlotsOpen`,
+  `IMG_KITS` (mode `codes`, app-bucket-images.js); `liveFill` (`kitsCodes`, app-buckets.js); `X['x:kitcodes']`,
+  `HC_LAYOUT` (app-health.js).
 - **The Kit designer works on the kit's own image** (`KA`, `kaEnsure`): opening a kit shows its saved image (PES kit layout,
   `KIT_UV`) on the 3D player and on the artwork sheet; a kit without one is drawn from the colours. Imported elements are
   layers on the sheet, shown on the player as they change. Nothing is stored until *Save and replace* (a new kit image is

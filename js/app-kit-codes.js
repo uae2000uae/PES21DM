@@ -79,6 +79,28 @@ JOB_RUN.kitCodes=async(j,signal)=>{const P=kcPending();if(!P.length){aiLog('  No
 {const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&(t.kits||[]).some(k=>k&&k.img&&k.codesFor!==k.img))kcSoon()}}
 setTimeout(()=>{try{kcSoon(6000)}catch(e){}},4000);
 
+/* ---- Health check: kits whose sheet carries no settings (the user, 8 December 2026: "kits that do not carry settings should
+   show as suggestion in health check to update using Live update") ----
+   A kit is listed when its sheet was read and nothing is written on it: it has a picture of its own, the picture is the one
+   read (codesFor), no setting was kept and none was typed by hand. A sheet still waiting to be read is not listed, nor a
+   kit the game shows as its own. Teams in the game only (a code, not a cup copy). The fix is Live update with the need
+   kitsCodes: the kit store's sheet for that slot replaces the kit only when it carries the settings, and the change waits
+   in Process and Review like every Live update result. */
+const kcBare=k=>!!(k&&k.img&&hasRealImg(k.img)&&k.codesFor===k.img&&k.codesBy!=='hand'&&!(k.codes&&(k.codes.jersey||k.codes.shorts||k.codes.collar||k.codes.colours)));
+const kcBareList=keepList(()=>teamsArr().filter(t=>!t.sameAs&&!t.noCode).map(t=>({t,kits:(t.kits||[]).filter(kcBare)})).filter(x=>x.kits.length));
+const kcBareJob=id=>jobsArr().some(j=>(j.status==='queued'||j.status==='running')&&j.type==='freeArt'&&(j.opts||[]).includes('kitsCodes')&&(j.teamIds||[]).includes(id));
+function kcBareHTML(L){if(!L.length)return kcPending().length?'<p class="why">The kit sheets are still being read.</p>':'<p class="why">Every kit sheet that was read carries its settings.</p>';
+  return `<p class="why">A kit sheet can carry the kit's setup for the game's Edit mode, written at the bottom: shirt and shorts colours (0 to 63) and the collar number. Nothing is written on these sheets, so the setup has to be typed by hand. <b>Live update</b> looks in ${esc(KIT_ORDER_TEXT)} for a sheet of the same kit that carries the settings; a kit is replaced only by one that does, and the change waits in Process and Review. You can also type the numbers on the kit's card (Teams → the team → Kits).</p>
+   <div class="hc-rows">${L.slice(0,300).map(x=>{const busy=kcBareJob(x.t.id);return hcRow('info',esc(x.t.name),`<span class="small">${hcPl(x.kits.length,'kit')} with no settings on the sheet: ${x.kits.map(k=>esc(kitLabel(x.t,k.slot))).join(', ')}</span>`,busy?'<span class="tag t-upd">Live update queued</span>':`<button class="sm" data-act="kcLive" data-id="${esc(x.t.id)}">Live update</button>`,{subject:x.t.id})}).join('')}${L.length>300?hcMoreRow(L.length-300,''):''}</div>`}
+function kcLiveQueue(L){if(!efAvailable()){toast('The kit store is reached through the site\'s server: open the studio from start.bat or the website.','err');return 0}
+  const ts=L.map(x=>x.t).filter(t=>!kcBareJob(t.id));if(!ts.length){toast(L.length?'A Live update for these kits is already queued':'No kit sheet without settings','ok');return 0}
+  const g=chunk(ts,10);queueAdd(g.map((x,i)=>({type:'freeArt',teamIds:x.map(t=>t.id),compIds:[],opts:['kitsCodes'],which:'missing',title:'Live update: kits with settings',label:ts.length===1?ts[0].name:hcPl(ts.length,'team')+(g.length>1?' '+(i+1)+'/'+g.length:'')})));
+  toast('Queued the kits of '+(ts.length===1?ts[0].name:hcPl(ts.length,'team'))+'. A kit the kit store has with its settings waits in Process and Review.','ok');rerender();return ts.length}
+ACT.kcLive=el=>{kcLiveQueue(kcBareList().filter(x=>x.t.id===el.dataset.id))};
+ACT.kcLiveAll=async()=>{const L=kcBareList(),n=L.reduce((s,x)=>s+x.kits.length,0);if(!L.length){toast('No kit sheet without settings','ok');return}
+  if(!await ask('Live update the kits with no settings?',hcPl(n,'kit')+' of '+hcPl(L.length,'team')+' '+(n===1?'has a sheet':'have sheets')+' with no settings written on '+(n===1?'it':'them')+'. The kit store is searched for each; a kit is replaced only by a sheet that carries the settings. A replaced kit is a new picture, which takes space in the game. Nothing changes until you accept the results in <b>Process and Review</b>.','Queue the Live update'))return;
+  kcLiveQueue(L)};
+
 // ---- the kit card (Teams → a team → Kits): the colour setup in the game, filled from the sheet, open to typing
 function kitSetupHTML(t,k,i){const c=k.codes||{},has=!!(c.jersey||c.shorts||c.collar||c.colours);const rest=c.colours?(c.order?c.colours.slice(2):c.unsure?c.colours:[]):[];
   const n=(f,j,v)=>`<input type="number" min="0" max="${f==='collar'?999:63}" step="1" data-ch="kcEdit" data-i="${i}" data-f="${f}" data-j="${j}" value="${v==null?'':v}" style="width:58px" aria-label="${f==='collar'?'Collar number':(f==='jersey'?'Shirt ':'Shorts ')+'RGB'[j]}">`;

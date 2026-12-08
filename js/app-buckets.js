@@ -13,7 +13,8 @@
    What they leave open is listed in Process and Review → Ask Claude (bucket 4, app-bucket-claude.js). Claude is never
    asked from here. One job, one batch in Process and Review; each source is asked once per team in a job (freeState).
    NEEDS: squad, details (the players' details, ratings and IDs), crests, coaches, stadiums, colours, stadiumImgs, logos,
-          kits (the kit slots with a kit missing; kitsAll: every slot the kit store has, replacing what is there).
+          kits (the kit slots with a kit missing; kitsAll: every slot the kit store has, replacing what is there;
+          kitsCodes: the slots whose kit sheet carries no settings, replaced only by a store sheet that carries them).
    JOBS:  live     one team {teamId | virtual, needs} or a list of players {ids, rate}
           freeArt  many teams and competitions {teamIds, compIds, opts (the needs), which}   (runFreeArt, app-live-update.js)
           compFree a competition's team list {compId} */
@@ -33,9 +34,9 @@ async function liveFill(x,needs,signal,st,which){const o=new Set(needs),nat=isNa
   if(o.has('colours')&&!nat&&artDefaultColours(x)){const s=await infoColours(x,signal,st);if(s){k++;src.push(s);got.push('colours ('+s+')')}}   // bucket 2
   if(o.has('crests')&&artNeedImg(x,which||'missing')){const s=await imgCrest(x,signal,st);                           // bucket 3
     if(s){k++;src.push(s);got.push('crest ('+s+')')}else if(missCrest(x))left.push('crests')}
-  if((o.has('kits')&&missKits(x))||o.has('kitsAll')){const r=await imgKits(x,signal,st,o.has('kitsAll'));                // bucket 3
+  if((o.has('kits')&&missKits(x))||o.has('kitsAll')||o.has('kitsCodes')){const r=await imgKits(x,signal,st,o.has('kitsAll')?true:o.has('kits')&&missKits(x)?false:o.has('kitsCodes')?'codes':false);   // bucket 3
     if(r.n){k+=r.n;src.push(...r.src);got.push(r.n+' kit'+(r.n===1?'':'s')+' ('+r.src.join(', ')+')')}
-    if(missKits(x))left.push('kits')}
+    if(missKits(x)&&(o.has('kits')||o.has('kitsAll')))left.push('kits')}
   return{k,got,src,left}}
 // what the free buckets left open for a team that is in the project: listed for Process and Review → Ask Claude
 function liveLeft(t,left){if(!t||!S.teams[t.id])return;

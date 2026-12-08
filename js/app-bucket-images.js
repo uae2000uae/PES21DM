@@ -48,21 +48,25 @@ const imgLogo=(c,signal,st)=>imgFirst(IMG_LOGO,c,signal,st);
    Kit sheets in the PES layout (2048 px) from Kit Man Cal's free kit store, a public Google Drive folder read by the
    studio's server (kitdrive.py): the project's season first, a slot it doesn't have yet from the season before.
    Only a slot with a kit missing is filled (missKits: no image of its own, and not left to the game); all=true takes
-   every slot the store has. Each step fills x.kits and returns how many slots it filled. */
+   every slot the store has; all='codes' takes the slots whose kit has a sheet with no settings written on it (kcBare,
+   app-kit-codes.js), and only when the store's sheet carries them. Each step fills x.kits and returns how many slots it filled. */
 const KIT_ORDER=['Kit Man Cal'];
 const KIT_ORDER_TEXT="Kit Man Cal's free kit store (Google Drive)";
-const kitSlotsOpen=(x,all)=>OF_KIT_SLOT.filter((s,i)=>{if(all)return true;const k=(x.kits||[]).find(z=>z.slot===s);return !(k&&hasRealImg(k.img))&&!ofGameKit(x,i)});
+const kitSlotsOpen=(x,all)=>OF_KIT_SLOT.filter((s,i)=>{if(all==='codes'){const k=(x.kits||[]).find(z=>z.slot===s);return typeof kcBare==='function'&&kcBare(k)}if(all)return true;const k=(x.kits||[]).find(z=>z.slot===s);return !(k&&hasRealImg(k.img))&&!ofGameKit(x,i)});
 const IMG_KITS={
-  'Kit Man Cal':async(x,slots,signal,st)=>{const r=await fetch('api/kd/find?name='+enc(x.name)+'&country='+enc(x.country||'')+'&nat='+(isNationalTeam(x)?1:0)+'&season='+enc(S.settings.season||''),{signal});
+  'Kit Man Cal':async(x,slots,signal,st,mode)=>{const r=await fetch('api/kd/find?name='+enc(x.name)+'&country='+enc(x.country||'')+'&nat='+(isNationalTeam(x)?1:0)+'&season='+enc(S.settings.season||''),{signal});
     const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||'kit store '+r.status);const K=o.team&&o.team.kits;if(!K)return 0;let n=0;
     for(const s of slots){const f=K[s];if(!f)continue;
-      const q=await fetch('api/kd/image?id='+enc(f.id),{signal});if(!q.ok)throw new Error('kit image '+q.status);const b=await q.blob(),im=await addImageFromBlob(b,'kit',x.name+' '+s+' kit (Kit Man Cal '+(f.season||o.team.season)+')');
+      const q=await fetch('api/kd/image?id='+enc(f.id),{signal});if(!q.ok)throw new Error('kit image '+q.status);const b=await q.blob();
       // the settings the maker wrote on the sheet for the game (kitCodes): kept with the kit
       let cd=null;try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0);cd=kitCodes(c)}catch(e){}
+      // asked for because the kit there carries no settings: a sheet with none written on it either is no gain, so the kit stays
+      if(mode==='codes'&&!cd)continue;
+      const im=await addImageFromBlob(b,'kit',x.name+' '+s+' kit (Kit Man Cal '+(f.season||o.team.season)+')');
       x.kits=x.kits||[];let k=x.kits.find(z=>z.slot===s);if(!k){k=newKit(s);x.kits.push(k)}k.img=im.id;if(cd)k.codes=cd;n++}
     return n}};
 // every source of KIT_ORDER, each for the slots still open. Returns {n: slots filled, src: [sources that gave one]}
 async function imgKits(x,signal,st,all){const src=[];let n=0;let open=kitSlotsOpen(x,all);
   for(const name of KIT_ORDER){if(!open.length)break;const fn=IMG_KITS[name];if(!fn)continue;
-    try{const k=await fn(x,open,signal,st);if(k){n+=k;src.push(name);open=all?[]:kitSlotsOpen(x,false)}}catch(e){if(e.name==='AbortError')throw e;aiLog('  '+x.name+': '+name+': '+(e.message||e))}}
+    try{const k=await fn(x,open,signal,st,all);if(k){n+=k;src.push(name);open=all?[]:kitSlotsOpen(x,false)}}catch(e){if(e.name==='AbortError')throw e;aiLog('  '+x.name+': '+name+': '+(e.message||e))}}
   return{n,src}}
