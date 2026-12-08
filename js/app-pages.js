@@ -8,9 +8,15 @@ function ovPlayerIds(nP){const num=n=>Number(n).toLocaleString('en-US');
   if(!S.settings.ofPkg)return{n:0,sub:"0 Players' IDs",tip:`${num(nP)} player${nP===1?'':'s'} in the studio. A player's ID is the ID of a record in a team file: import an option file to have IDs to give.`};
   if(!pcReady()){if(!_OVW){_OVW=true;pcLoadAll().catch(()=>{}).then(()=>{_OVW=false;if(pcReady()&&(!location.hash||/^#overview/.test(location.hash)))rerender()})}
     return{n:'…',sub:"Reading the team files…",tip:`${num(nP)} player${nP===1?'':'s'} in the studio. Counting who has an ID needs the option file's team files, which are being read.`}}
-  const k=dataKey();if(_OVP.k!==k){const ids=new Set(),G=pcGame();let no=0;/* an ID he was given counts too (Allocate free IDs: the record still carries the other player's name until the export; the user, 2026-12-08: 16,980 IDs, 13,525 players, none free) */allPlayers().forEach(x=>{const g=pcOwnRec(x.p),pid=g?g.pid:[x.p.ted&&+x.p.ted.pid,validGameId(x.p.gameId)?+x.p.gameId:0].find(v=>v&&G.has(v));if(pid)ids.add(pid);else no++});_OVP={k,n:ids.size,no}}
-  const ids=pcGame().size,no=_OVP.no;
-  return{n:num(_OVP.n),sub:`${num(ids)} Players' IDs`,tip:`${num(_OVP.n)} players have a game ID, their own or a free one they were given (a player in his club's squad and his country's is one player; the squads have ${num(nP)} places)${no>0?`; ${num(no)} squad place${no===1?' has':'s have'} a player with no ID yet`:''}. The game has ${num(ids)} player IDs in the option file's team files${ids>_OVP.n?`, ${num(ids-_OVP.n)} of them held by no player here`:', every one held by a player here: none is free'}.`}}
+  // THE SAME COUNT AS THE FREE IDs (the user, 2026-12-08: "16,548 Players, 16,980 Players' IDs, but only 10 free left"): an ID is taken
+  // when a squad holds it (pcHeld: what the export writes each checked squad with, which includes a player matched to his record by
+  // name at export, with no ID stored on him). So players with an ID + free IDs = the game's IDs, always. The squads are checked
+  // here too (the check ran on Health check and Game codes only), and the tile redraws once when it ends.
+  const todo=nfTeams().some(t=>!noFileOf(t)&&!nfFailed(t));
+  if(todo&&!_OVW){_OVW=true;Promise.resolve(noFileScan(true)).catch(()=>{}).then(()=>{_OVW=false;if(!location.hash||/^#overview/.test(location.hash))rerender()})}
+  const k=dataKey();if(_OVP.k!==k){const G=pcGame();let n=0;pcHeld().forEach((v,pid)=>{if(G.has(pid))n++});let no=0;if(!todo)noFileFind().bad.forEach(([t,L])=>no+=L.length);_OVP={k,n,no}}
+  const ids=pcGame().size,no=_OVP.no,free=ids-_OVP.n;
+  return{n:num(_OVP.n),sub:`${num(ids)} Players' IDs`,tip:`${num(_OVP.n)} of the game's ${num(ids)} player IDs are held by a player here, his own or a free one he was given (a player in his club's squad and his country's is one player; the squads have ${num(nP)} places). ${free>0?num(free)+(free===1?' ID is':' IDs are')+' free':'None is free'}${todo?'; the squads are still being checked, so these numbers may move':''}${no>0?`. ${num(no)} squad place${no===1?' has':'s have'} a player with no ID yet`:''}.`}}
 /* ================= View: Overview ================= */
 VIEWS.overview=()=>{
   const nT=Object.keys(S.teams).length,nC=Object.keys(S.comps).length,nP=allPlayers().length,nI=Object.keys(S.images).length;
