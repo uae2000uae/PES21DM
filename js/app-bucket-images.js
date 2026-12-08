@@ -62,7 +62,7 @@ const IMG_KITS={
       // read as the kit sheet check reads a stored sheet (kcCodes: the lettering, then the text reader, on the sheet at 2048 px), so the
       // kit arrives with its settings and is not left for the check. read stays false when the sheet could not be read here.
       let cd=null,read=false;try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=c.height=2048;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,2048,2048);if(bm.close)bm.close();
-        if(typeof kcCodes==='function'){cd=await kcCodes(c);read=!kcOff()||!!(cd&&cd.jersey&&cd.shorts&&cd.collar)}else cd=kitCodes(c)}catch(e){}
+        if(typeof kcCodesX==='function'){const r=await kcCodesX(c);cd=r.cd;read=r.full}else cd=kitCodes(c)}catch(e){}
       // asked for because the kit there carries no settings: a sheet with none written on it either is no gain, so the kit stays
       if(mode==='codes'&&!(cd&&(cd.jersey||cd.shorts||cd.collar||cd.colours)))continue;
       const im=await addImageFromBlob(b,'kit',x.name+' '+s+' kit (Kit Man Cal '+(f.season||o.team.season)+')');

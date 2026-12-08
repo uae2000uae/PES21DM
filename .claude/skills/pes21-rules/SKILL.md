@@ -2642,8 +2642,14 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   text reader is not available the sheet is left for the check. The task's log says for each kit whether settings were
   read. **The kit sheet check gives way**: when another task is waiting in its queue it stops after the sheet it is on,
   lets that task run, and is queued again for what is left, so a Live update never waits behind the whole set.
-  *Where:* `IMG_KITS` (app-bucket-images.js), `runFreeArt` (app-live-update.js), `JOB_RUN.kitCodes`, `kcOff`
-  (app-kit-codes.js).
+  **The text reader is tried again without a reload** (2026-12-08, the user: "fix the text reader case too, retry it
+  without a reload"). When it fails (its files did not load, its worker stopped) the check stops there, the sheet it
+  was on and the rest stay waiting (never marked as read with half a reading), the stopped worker is dropped, and the
+  reader is tried again after 30 seconds, then 1, 2, 4, 8 and 10 minutes; after those tries, whenever a kit sheet next
+  asks and 10 minutes have passed. The task's log says when the next try is. A kit downloaded by Live update while
+  the reader is off is left for the check.
+  *Where:* `IMG_KITS` (app-bucket-images.js), `runFreeArt` (app-live-update.js), `JOB_RUN.kitCodes`, `kcCodesX`,
+  `kcReadX`, `kcRetryIn`, `kcSoon` (app-kit-codes.js).
 - **The Kit designer works on the kit's own image** (`KA`, `kaEnsure`): opening a kit shows its saved image (PES kit layout,
   `KIT_UV`) on the 3D player and on the artwork sheet; a kit without one is drawn from the colours. Imported elements are
   layers on the sheet, shown on the player as they change. Nothing is stored until *Save and replace* (a new kit image is
