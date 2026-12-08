@@ -1063,10 +1063,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     one game ID, mostly a transfer (this team's squad was updated, the team he left still holds his entry); a player is
     in one club's file at a time, so he is left out until one lets him go; what each command does; and why he is not
     given a new ID (he would be in the game twice, at his old team under his own ID and here under an ID with another
-    player's face and details). *Transfer all (N)* in the header runs *Move to this team* for every row that offers
-    it, whatever the row suggests first: one confirmation, a snapshot, one history entry, the moves worked out
+    player's face and details). *Transfer all (N)* in the header runs *Move to this team* for every row where it
+    is the first choice: one confirmation, a snapshot, one history entry, the moves worked out
     together as in *Apply all suggested actions*. Never in it: *Keep in both teams* (club and country), *Keep it with
-    …* (two different players on one ID), *Move to <a third team>* and a row with no move to offer. *Where:* `HC_LAYOUT`,
+    …* (two different players on one ID), a row whose look-up says he plays elsewhere (a third team, or the team the game has him at) and a row with no
+    move to offer. *Where:* `HC_LAYOUT`,
     `HC_WHY.notingame` / `leftout`, `PF_WHY` (app-health.js); `hcTransferList`, `ACT.hcBulk` with `data-tr` (app-images.js).
   - **Different players on one game ID have their own sub-heading and their own commands** (2026-11-28, the user:
     "different players with same ID must have its own sub heading in this section with a different set of commands. we

@@ -87,7 +87,7 @@ const hcFlowHTML=()=>`<p class="small">How data comes into the studio: the butto
 // audit: 'ok' (checked, nothing to change), 'fixed: …' (changed in the audit of 2026-11-25), 'open: …' (known, not changed)
 const CMD_ROWS=[
  ['Health check: page','Apply all suggested actions','hcBulk','A sub-group has rows whose first fix can run for many teams.','Runs each row\'s first fix: script fixes at once, look-ups queued.','Health check → each sub-group header','fixed: snapshot first; names the items that failed; dead ID branch removed'],
- ['Health check: page','Transfer all','hcBulk (data-tr)','Transferred players: a row offers Move to this team.','Runs Move to this team for every row that offers it; rows with another answer are left alone.','Health check → Game IDs → Transferred players, header','added 2026-12-08: asks first, snapshot, one history entry, names the players that failed'],
+ ['Health check: page','Transfer all','hcBulk (data-tr)','Transferred players: a row offers Move to this team.','Runs Move to this team for every row where it is the first choice; rows with another first choice are left alone.','Health check → Game IDs → Transferred players, header','added 2026-12-08: asks first, snapshot, one history entry, names the players that failed'],
  ['Health check: page','Must fix / Should fix / Information / Everything','hcSev','Always.','Filters the page by level.','Health check → tiles and filter bar','ok'],
  ['Health check: page','Show all N','hcMore','A sub-group has more than 40 rows.','Shows the rest.','Health check → sub-group','ok'],
  ['Health check: page','Continue now','qResume','Health check fixes are queued but the queue is paused.','Resumes the queue.','Health check → Fixes in progress card','ok'],
