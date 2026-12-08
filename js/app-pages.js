@@ -1,6 +1,16 @@
 // PES 2021 Option Studio, part 2 of 14: Pages: Overview, Competitions, Teams, Players, the image library, emblem maker and kit designer.
 // The parts are one program in one global scope, loaded in order by index.html; a later part may wrap what an earlier one defined.
 "use strict";
+// The Players tile: the main number is the players a game file holds under an ID (pcOwnRec), each ID once; under it, the player IDs the game has.
+// Counted once per state of the project (dataKey); while the team files are still being read the tile says so and redraws once.
+let _OVP={k:null,n:0},_OVW=false;
+function ovPlayerIds(nP){const num=n=>Number(n).toLocaleString('en-US');
+  if(!S.settings.ofPkg)return{n:0,sub:"0 Players' IDs",tip:`${num(nP)} player${nP===1?'':'s'} in the studio. A player's ID is the ID of a record in a team file: import an option file to have IDs to give.`};
+  if(!pcReady()){if(!_OVW){_OVW=true;pcLoadAll().catch(()=>{}).then(()=>{_OVW=false;if(pcReady()&&(!location.hash||/^#overview/.test(location.hash)))rerender()})}
+    return{n:'…',sub:"Reading the team files…",tip:`${num(nP)} player${nP===1?'':'s'} in the studio. Counting who has an ID needs the option file's team files, which are being read.`}}
+  const k=dataKey();if(_OVP.k!==k){const ids=new Set();let no=0;allPlayers().forEach(x=>{const g=pcOwnRec(x.p);if(g)ids.add(g.pid);else no++});_OVP={k,n:ids.size,no}}
+  const ids=pcGame().size,no=_OVP.no;
+  return{n:num(_OVP.n),sub:`${num(ids)} Players' IDs`,tip:`${num(_OVP.n)} players have an ID a game file holds them under (a player in his club's squad and his country's is one player; the squads have ${num(nP)} places)${no>0?`; ${num(no)} squad place${no===1?' has':'s have'} a player with no ID yet`:''}. The game has ${num(ids)} player IDs in the option file's team files${ids>_OVP.n?`, ${num(ids-_OVP.n)} of them held by no player here`:''}.`}}
 /* ================= View: Overview ================= */
 VIEWS.overview=()=>{
   const nT=Object.keys(S.teams).length,nC=Object.keys(S.comps).length,nP=allPlayers().length,nI=Object.keys(S.images).length;
@@ -14,7 +24,7 @@ VIEWS.overview=()=>{
   <div class="grid g4">
     <div class="tile"><div class="n">${nC}</div><div class="l">Competitions${(()=>{const f=typeof ofFileCounts==='function'&&ofFileCounts();return f?`<div class="small muted" title="${f.own} are the game's own competitions: no competition file is written for them">${f.ced} competition file${f.ced===1?'':'s'}</div>`:''})()}</div></div>
     <div class="tile"><div class="n">${nT}</div><div class="l">Teams${(()=>{const f=typeof ofFileCounts==='function'&&ofFileCounts();return f?`<div class="small muted" title="${f.two} team${f.two===1?' has':'s have'} a second team file for the same slot; ${f.noSecond?'only the first is written':'both are written'}">${f.ted} team file${f.ted===1?'':'s'}</div>`:''})()}</div></div>
-    <div class="tile"><div class="n">${nP}</div><div class="l">Players</div></div>
+    ${(()=>{const I=ovPlayerIds(nP);return `<div class="tile" title="${esc(I.tip)}"><div class="n">${I.n}</div><div class="l">Players<div class="small muted">${I.sub}</div></div></div>`})()}
     <div class="tile"><div class="n">${nI}</div><div class="l">Logos &amp; kits</div></div>
     <div class="tile ${nR?'warn':''}"><div class="n">${nR}</div><div class="l">Waiting for review</div></div>
     <div class="tile"><div class="n">${nD}</div><div class="l">Changes since baseline</div></div>

@@ -1232,6 +1232,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   team files* (a slot's second file, written with the same data), *Files of deleted teams and competitions* (not
   exported), *Competitions with no competition file* (the game's own). *Don't include images named by no file* is about
   images only. *Where:* `ofFileCounts`, `ofTwoFiles`, `ofGoneFiles`.
+- **The Overview's Players tile counts players with an ID** (2026-12-08, the user: "make it #####/Players/##### Players'
+  IDs, where the main number only show players with allocated IDs"). The main number is the players a game file holds
+  under an ID, each ID once (a player in his club's squad and his country's is one player); under it, "N Players' IDs",
+  the player IDs the game has in the option file's team files. The tile's tip gives the squad places, the players with
+  no ID yet and the IDs no player holds. With no option file there is no ID to count: 0. While the team files are being
+  read the tile says so and redraws once. *Where:* `ovPlayerIds` (app-pages.js), `pcOwnRec`, `pcGame`.
 - **Don't write a team's second team file** (export option, off unless ticked; 2026-11-21, the user: "i didn't choose to
   export files that are not needed anymore"). Ticked: a slot's second file is left out like a deleted team's file, with the
   images only it names, and a Changes only export lists it as a file to delete; the team's players whose record is only
