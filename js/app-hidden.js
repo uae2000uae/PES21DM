@@ -7,6 +7,7 @@
    with what it holds, a Remove per entry (the thing comes back where it was hidden) and Remove all. A new command that keeps
    such a mark adds its kind to HID_KINDS, nowhere else.
      ofdrop    team files deleted at a code with two files        Health check → Two files for one team code  settings.ofDrop
+     ofimgdrop pictures deleted at an image name with two         Health check → Two pictures for one image name  settings.ofImgDrop
      simname   pairs marked "Different clubs"                     Health check → Similarly named teams     settings.simNameOk
      namesok   players marked "Different players" in a squad      Health check → Duplicates                team.namesOk
      orphan    option-file images ignored or left out             Health check → Images left out          settings.ofOrphan
@@ -20,6 +21,9 @@ const HID_KINDS=[
   {k:'ofdrop',t:'Team files deleted (Two files for one team code)',w:'Health check → Two files for one team code: the file kept at each code is the one in use; these are no longer listed or used. Remove one to list its code there again.',
    list:()=>Object.entries(S.settings.ofDrop||{}).map(([k,v])=>({key:k,label:(v&&v.file||k)+' · code '+(v&&v.code)+(v&&v.kept?' · kept '+v.kept:'')})),
    rm:k=>{delete (S.settings.ofDrop||{})[k];saveSettings()},clr:()=>{S.settings.ofDrop={};saveSettings()}},
+  {k:'ofimgdrop',t:'Pictures deleted (Two pictures for one image name)',w:'Health check → Two pictures for one image name → Keep selected: these pictures are no longer listed or used. Remove one to list its image name there again.',
+   list:()=>Object.entries(S.settings.ofImgDrop||{}).map(([k,v])=>({key:k,label:(v&&v.name||k)+(v&&v.size?' · '+kb(v.size):'')+(v&&v.kept?' · kept the '+kb(v.kept)+' picture':'')})),
+   rm:k=>{delete (S.settings.ofImgDrop||{})[k];saveSettings()},clr:()=>{S.settings.ofImgDrop={};saveSettings()}},
   {k:'simname',t:'Pairs marked "Different clubs"',w:'Health check → Similarly named teams leaves these pairs out. Remove one to list it there again.',
    list:()=>Object.keys(S.settings.simNameOk||{}).map(k=>{const nm=id=>{const t=S.teams[id];return t?t.name+(+t.gameId?' ('+t.gameId+')':''):hidTeam(id)};
      return {key:k,label:k.split('|').map(nm).join(' and ')}}),

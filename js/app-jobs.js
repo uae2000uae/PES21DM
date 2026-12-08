@@ -543,13 +543,13 @@ async function startFresh(pkg,label,base){
   // the option files imported since and your picks (Health check) come along: a rebuild reads them all again (DATABASE_RULES 5a).
   // Noted before the project is cleared: the codes their teams hold now, so the rebuild puts them back where they are.
   if(typeof ofSourceCodes==='function')ofSourceCodes();
-  const keep={sources:clone(S.settings.ofSources||[]).filter(x=>x&&x.id&&x.id!==pkg),ofPick:clone(S.settings.ofPick||{}),ofCPick:clone(S.settings.ofCPick||{}),ofImgPick:clone(S.settings.ofImgPick||{}),ofDrop:clone(S.settings.ofDrop||{}),ofFileCode:clone(S.settings.ofFileCode||{}),base:(S.settings.ofPkg||{}).id||''};
+  const keep={sources:clone(S.settings.ofSources||[]).filter(x=>x&&x.id&&x.id!==pkg),ofPick:clone(S.settings.ofPick||{}),ofCPick:clone(S.settings.ofCPick||{}),ofImgPick:clone(S.settings.ofImgPick||{}),ofImgDrop:clone(S.settings.ofImgDrop||{}),ofDrop:clone(S.settings.ofDrop||{}),ofFileCode:clone(S.settings.ofFileCode||{}),base:(S.settings.ofPkg||{}).id||''};
   try{await miniBusy('Clearing the project…',wipeProject)}catch(e){toast('Could not clear the project: '+e.message,'err');return false}
   sessionStorage.setItem(FRESH_KEY,JSON.stringify({pkg,label,base:!!base,at:base&&base.at||0,keep}));sessionStorage.setItem('xferAsked','1');location.reload();return true}
 // after the reload: the project is empty, so the option file is all there is
 async function finishFresh(){const raw=sessionStorage.getItem(FRESH_KEY);if(!raw)return false;sessionStorage.removeItem(FRESH_KEY);
   let F;try{F=JSON.parse(raw)}catch(e){return false}
-  startAI();try{const K=F.keep||{};/* what Health check hid or picked belongs to the baseline option file: it comes along when the project is built again from the same one, and a new or rebased baseline starts with nothing hidden (the user, 7 December 2026) */if(!K.base||K.base===F.pkg)['ofPick','ofCPick','ofImgPick','ofDrop','ofFileCode'].forEach(k=>{if(K[k])S.settings[k]=K[k]});const r=await ofBuild(F.pkg,F.label,K.sources||[]);OF_MAN.delete(F.pkg);ensureWorldCup();
+  startAI();try{const K=F.keep||{};/* what Health check hid or picked belongs to the baseline option file: it comes along when the project is built again from the same one, and a new or rebased baseline starts with nothing hidden (the user, 7 December 2026) */if(!K.base||K.base===F.pkg)['ofPick','ofCPick','ofImgPick','ofImgDrop','ofDrop','ofFileCode'].forEach(k=>{if(K[k])S.settings[k]=K[k]});const r=await ofBuild(F.pkg,F.label,K.sources||[]);OF_MAN.delete(F.pkg);ensureWorldCup();
     await ensureGameFiles();// the automatic steps after a build (game files, IDs, national flags) belong to the baseline, not to your changes
     if(F.base){const sn=await takeSnapshot('Baseline: '+F.label,true);S.settings.baseline=sn.id;S.settings.baselineAt=(+F.at||0)*1000||Date.now();S.ui.blInfo=null;saveSettings()}
     toast(`Started over from ${F.label}${(K.sources||[]).length?' and '+K.sources.length+' option file'+(K.sources.length===1?'':'s')+' imported since':''}: ${r.added} teams, ${r.ceds} competition files`,'ok')}

@@ -227,7 +227,12 @@ Any new command that gives player IDs or frees them goes through the same check 
     last by file name is used (the game reads files ticked together in file-name order, the last one winning). Health check
     → *Two files for one team code* lists them, and your pick is read at once and on every rebuild (`settings.ofPick`).
   - **One picture per image name.** When one option file has two pictures for a name, the first found is used. Health check
-    → *Two pictures for one image name* lists them (`settings.ofImgPick`).
+    → *Two pictures for one image name* lists them: tick one and press *Keep selected* (2026-12-08, the user: "change the
+    command to 'keep selected' and delete the other image file"). The other picture is deleted from the project, not from
+    the option file (packages are read-only): `settings.ofImgDrop[ref]` marks it, `ofImgOf` and `ofImgClashes` never use or
+    list it again (never every picture of a name), image records that showed it show the kept one, and the mark is kept
+    through a rebuild from the same baseline. Asks first; brought back in Settings → Hidden and remembered. *Where:*
+    `ofImgLive`, `ofImgOf`, `ofImgClashes` (app-option-file.js), `ACT.ofPickImg` (app-health.js), `HID_KINDS` `ofimgdrop`.
   - **Installs are tracked by code and image name only** (`settings.ofInstalled`: teams and competitions by code, images by
     name).
   - Nothing reads meaning from where a file sits; `o:<package>|<where>` only fetches its bytes.
@@ -2098,7 +2103,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   unrated players, *Missing details* the rest (age, height, weight, nationality, number), and each row counts only its own
   kind. Each has its own Random fill: the details one fills no ratings, the ratings one (*Missing ratings* rows) fills ratings
   only. *Where:* `randomFillTeam(t, what)`, `rfGaps`, `rfRatings`, `ACT.randomFill`, `ACT.randomFillAll`, `ACT.randomRate`,
-  `HC_LAYOUT`.
+  `ACT.randomRateAll`, `HC_LAYOUT`. *Missing ratings* has *Random fill all* in its header too (2026-12-08, the user: "for
+  'Missing ratings' add 'Random fill all'"): ratings only, for every team of the sub-group, asked once, a snapshot first.
 - **Leagues with no teams: the clubs come from the free sources first.** *Find its clubs* (and "Apply all") looks the league
   up in eFootball, then the Transfermarkt dataset; Claude is not asked. A league they don't have, and a cup or play-off,
   goes to "Not found in the free sources" in Process and Review, with *Ask Claude*. The sources know a league by its country

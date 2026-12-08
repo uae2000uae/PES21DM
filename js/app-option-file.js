@@ -111,11 +111,14 @@ const ofIsDropped=x=>!!(x&&(S.settings.ofDrop||{})[x.ref]);
 const ofPickOf=(L,key)=>{if(key==='ofPick'){const K=L.filter(x=>!ofIsDropped(x));if(K.length)L=K}const want=(S.settings[key]||{})[L[0].code];return L.find(x=>want&&x.src+'|'+x.file===want)||L[L.length-1]};
 // the picture used for an image name: the one picked in the Health check, else the latest option file's (an option file imported
 // later replaces the pictures of the same name, as importing it into the game does), the first found in it
-const ofImgOf=(R,name)=>{const L=R.I.get(String(name||'').toLowerCase());if(!L)return null;const want=(S.settings.ofImgPick||{})[L[0].name.toLowerCase()];const last=L[L.length-1].src;return L.find(x=>x.ref===want)||L.find(x=>x.src===last)};
+// a picture deleted in the Health check (Two pictures for one image name → Keep selected, settings.ofImgDrop by its ref) is never
+// used or listed again; the package keeps its bytes (packages are read-only). Never every picture of a name.
+const ofImgLive=L=>{const D=S.settings.ofImgDrop;if(!D||!L)return L;const K=L.filter(x=>!D[x.ref]);return K.length?K:L};
+const ofImgOf=(R,name)=>{const L=ofImgLive(R.I.get(String(name||'').toLowerCase()));if(!L)return null;const want=(S.settings.ofImgPick||{})[L[0].name.toLowerCase()];const last=L[L.length-1].src;return L.find(x=>x.ref===want)||L.find(x=>x.src===last)};
 // Health check: a code with more than one file, or an image name with more than one picture (different sizes), in the same option
 // file (a later option file's file or picture simply replaces an earlier one's)
 const ofCodeClashes=R=>[...R.T].map(([code,L])=>{const last=L[L.length-1].src;const same=L.filter(x=>x.src===last&&!ofIsDropped(x));return same.length>1?{code,files:same,use:ofPickOf(same,'ofPick')}:null}).filter(Boolean);
-const ofImgClashes=R=>[...R.I].map(([k,L])=>{const last=L[L.length-1].src;const same=L.filter(x=>x.src===last);return new Set(same.map(x=>x.size)).size>1?{name:same[0].name,pics:same,use:ofImgOf(R,k)}:null}).filter(Boolean);
+const ofImgClashes=R=>[...R.I].map(([k,L0])=>{const L=ofImgLive(L0);const last=L[L.length-1].src;const same=L.filter(x=>x.src===last);return new Set(same.map(x=>x.size)).size>1?{name:same[0].name,pics:same,use:ofImgOf(R,k)}:null}).filter(Boolean);
 
 // image records for the pictures a file names: one record per picture, made once (an existing one is reused)
 function ofImgMaker(R){const ids=new Map();Object.values(S.images).forEach(i=>{if(isOfRef(i.ref))ids.set(i.ref,i.id)});

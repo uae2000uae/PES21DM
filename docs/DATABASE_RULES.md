@@ -281,7 +281,7 @@ How to read the links:
 
 `settings.ofFileCode` maps an option-file team file (by its reference, `o:<package>|<path>`) to the team code it is read
 at instead of the one inside it: set in Health check when two different teams are written on one code and one of them is
-given a free code of the league, or the code of a team it replaces. It is kept through a rebuild from the same baseline, with `ofPick`, `ofCPick`, `ofImgPick` and `ofDrop`; a project
+given a free code of the league, or the code of a team it replaces. It is kept through a rebuild from the same baseline, with `ofPick`, `ofCPick`, `ofImgPick`, `ofImgDrop` and `ofDrop`; a project
 built from another baseline starts with all of them empty (rule book, "What Health check hid or picked belongs to the
 baseline option file").
 
@@ -532,8 +532,10 @@ include folders in the first place. The system only reads files and their links.
    Images only the deleted files name are removed from the project (image records of the option file that no remaining game
    file, team, competition or Game codes name names and nothing uses); a team read again keeps its old ones.
 3. **One picture per image name.** The game keeps one image per name. When two different pictures carry one name, the first
-   found is used. Health check → *Two pictures for one image name* lists them, and you pick
-   (`settings.ofImgPick[name]`).
+   found is used. Health check → *Two pictures for one image name* lists them: *Keep selected* keeps the
+   ticked picture (`settings.ofImgPick[name]`) and marks the other deleted (`settings.ofImgDrop[ref]`): `ofImgOf` and
+   `ofImgClashes` never use or list it again, image records that showed it are pointed at the kept picture, and the
+   package keeps its bytes. Kept through a rebuild from the same baseline; removed in Settings → Hidden and remembered.
 4. **Where bytes are kept is not a meaning.** A file of an option file is referred to as `o:<package>|<where it is stored>`,
    only to fetch its bytes. Nothing reads meaning from that location.
 5. **Sources: the option file and every option file imported since** (`settings.ofSources`, in order). The base option file

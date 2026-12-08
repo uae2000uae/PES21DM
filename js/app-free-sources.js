@@ -298,6 +298,13 @@ ACT.randomFillAll=async el=>{const items=(S.ui.hcGroups||{})[el.dataset.hk]||[];
 ACT.randomRate=async el=>{const t=healthTeam(el);if(!t)return;const ps=(t.players||[]).filter(p=>rfGaps(p,'ratings').length);if(!ps.length){toast('Every player of '+t.name+' is rated','ok');return}
   if(!await ask('Random ratings for '+t.name+'?',`<b>${ps.length}</b> unrated player${ps.length===1?'':'s'} get made-up ratings at the team's level (about ${rfLevel(t)}), by position. Nothing else changes.<br><br>This is a last resort: the ratings are invented, not looked up. Try <b>Pull from free sources</b> or <b>Queue Claude ratings</b> first. You can undo it from the change history.`,'Random fill'))return;
   const n=histLabel('Random ratings in '+t.name,'Health',()=>randomFillTeam(t,'ratings'));toast(t.name+': '+n+' player'+(n===1?'':'s')+' given random ratings','ok');rerender()};
+// Missing ratings → Random fill all (the user, 2026-12-08): the same for every team of the sub-group, asked once, a snapshot first
+ACT.randomRateAll=async el=>{const items=(S.ui.hcGroups||{})[el.dataset.hk]||[];
+  const ts=[...new Set(items.filter(i=>i.k==='unrated').map(i=>i.s.id))].map(id=>S.teams[id]).filter(t=>t&&(t.players||[]).some(p=>rfGaps(p,'ratings').length));if(!ts.length){toast('Every player here is rated','ok');return}
+  const np=ts.reduce((s,t)=>s+t.players.filter(p=>rfGaps(p,'ratings').length).length,0);
+  if(!await ask('Random ratings for '+hcPl(ts.length,'team')+'?',`<b>${np}</b> unrated player${np===1?'':'s'} in <b>${hcPl(ts.length,'team')}</b> get made-up ratings at their team\'s level, by position. Nothing else changes.<br><br>This is a last resort: the ratings are invented, not looked up. Try <b>Pull from free sources</b> or <b>Queue Claude ratings</b> first. You can undo it from the change history in one step.`,'Random fill all '+np+' player'+(np===1?'':'s')))return;
+  await takeSnapshot('Before random ratings in '+hcPl(ts.length,'team'),true);
+  let n=0;histLabel('Random ratings in '+hcPl(ts.length,'team'),'Health',()=>ts.forEach(t=>n+=randomFillTeam(t,'ratings')));toast(n+' player'+(n===1?'':'s')+' in '+hcPl(ts.length,'team')+' given random ratings','ok');rerender()};
 // Use the game ID: the link to another record is dropped only where the game has him under his game ID (pcOwnRec: a number
 // only a source gave him is not a game ID; rule book, "Has an ID"). The others keep their link and are named.
 ACT.unlinkTed=el=>{const t=healthTeam(el);if(!t)return hcGone();if(!pcReady()){toast(pcNoFileWhy()||'Still reading the team files: try again in a moment','err');return}const mis=(t.players||[]).filter(p=>p.ted&&+p.ted.pid&&+p.gameId&&+p.ted.pid!==+p.gameId);
