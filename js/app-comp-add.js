@@ -332,6 +332,8 @@ function caSameBox(b,it,i,pop){const ex=S.teams[it.maybe],o=it.obj;const fx=type
   if(!q.length&&!pq.length)return h;const k=h.indexOf('<details');const box=q.map(([it,i])=>caSameBox(b,it,i)).join('')+pq.map(([it,i])=>`<div class="warnbox small" style="margin-top:6px"><b>${esc(it.obj.name)}:</b> ${revHeldHTML(b,it,i,{k:'place'})}</div>`).join('');return k<0?h.replace(/<\/div>\s*$/,box+'</div>'):h.slice(0,k)+box+h.slice(k)}}
 // Yes: the new club's changes become an update of the project's club (and its country is recorded)
 function caSameYes(b,k){const it=b.items[k];const ex=it&&S.teams[it.maybe];if(!ex)return;
+  // a league's team list from the sources named the new club: it now names the project's team
+  compsArr().forEach(c=>{const L=c.srcList&&c.srcList.teams;if(!L)return;let ch=false;L.forEach(e=>{if(e.id===it.obj.id){e.id=ex.id;ch=true}});if(ch){c.srcList.at=Date.now();Store.put('comps',c)}});
   const o=clone(it.obj);o.id=ex.id;o.name=ex.name;o.short=ex.short||o.short;if(!ex.country&&it.obj.country){ex.country=it.obj.country;saveTeam(ex)}
   const nb=batchFromData({teams:{[ex.id]:o},comps:{}},{title:b.title,source:b.source,removeMissing:true,teamScope:[ex.id]});
   b.items.splice(k,1,...nb.items);if(nb.notes&&nb.notes.length)b.notes=[...(b.notes||[]),...nb.notes];if(S.pending[b.id])saveBatch(b)}

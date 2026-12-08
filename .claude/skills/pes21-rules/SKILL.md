@@ -1577,6 +1577,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     *Keep* (remembered for that league and season, `team.srcKeep`); *Move to <league>* when its league is known
     (another league's list names it, else what *Find its league* found); *Move to…* any league or pool; *Delete* (a
     game ID it holds is kept as a free code). A team the game keeps at its code is offered *Keep* only, with why.
+    *Keep* also unticks a *Take ID off* row a waiting batch holds for that team (the same update suggests it, ticked),
+    and the row says when one is waiting. A league or pool with no free code is shown in *Move to…* and cannot be
+    chosen. *Same club? Yes* in Process and Review makes the list name the project's team.
     An earlier season's list is shown on the card and not used by the health check.
   - **Pools are chosen, never a default.** A move is a free code of the league or pool chosen (the top rule; game test
     42: a pool team is in its pool by its code), asked first, so a team is in a pool only when the user sends it there.
