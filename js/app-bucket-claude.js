@@ -90,18 +90,106 @@ const askWhat=x=>{const m=x.m,w=m.why?' ('+esc(m.why)+')':'';
     case 'lookup':return esc(m.what||'A look-up the free sources could not settle')+' ('+(m.ids||m.keys||[]).length+')';
     case 'crest':return'No image source has its crest';case 'logo':return'No image source has its logo';
     default:{const g={};x.ps.forEach(p=>askGaps(m,p).forEach(k=>g[k]=(g[k]||0)+1));return hcPl(x.ps.length,'player')+' still missing '+esc(Object.entries(g).map(([k,c])=>c+' '+k).join(', '))}}};
-function askHTML(){const L=askLive();if(!L.length)return'';const C=L.filter(x=>!ASK_IMG.has(x.m.kind)),all=C.flatMap(askJobs);
+function askHTML(){const L=askLive();if(!L.length)return'';const C=L.filter(x=>!ASK_IMG.has(x.m.kind)),all=askCombine(C);
   const btn=x=>ASK_IMG.has(x.m.kind)?`<button class="sm" data-act="askCreate" data-k="${esc(x.k)}" title="The studio draws a ${x.m.kind==='crest'?'crest from the team\'s short name and colours and opens it in the emblem maker':'logo from the competition\'s short name and opens the competition'} for you to change. Claude is not asked.">Create and edit</button>`
     :`<button class="sm" data-act="askClaude" data-k="${esc(x.k)}">Ask Claude</button>`;
   return `<div class="card" id="ask-claude" style="margin-bottom:16px"><div class="row"><div><h2 style="margin:0">Ask Claude</h2><p class="small muted" style="margin:4px 0 0">What the free sources did not have, and what only Claude can do. Nothing here is sent until you press a button; Claude's answers come back to this page to review${C.length?': '+estLine(all):''}. A crest or logo no source has is never asked of Claude: <b>Create and edit</b> draws one for you to change.</p></div><span class="spacer"></span>
     <button class="sm ghost" data-act="askDropAll">Dismiss all</button>${C.length?`<button class="sm primary" data-act="askClaudeAll">Ask Claude for all ${C.length}</button>`:''}</div>
     <div class="tw" style="max-height:340px;margin-top:8px"><table><thead><tr><th scope="col">For</th><th scope="col">What is asked</th><th scope="col">Since</th><th scope="col"></th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.t.name)}</b></td><td class="small">${askWhat(x)}</td><td class="small muted">${esc(new Date(x.m.at).toLocaleString([],{dateStyle:'short',timeStyle:'short'}))}</td>
       <td style="white-space:nowrap">${btn(x)} <button class="sm ghost" data-act="askDrop" data-k="${esc(x.k)}" aria-label="Dismiss ${esc(x.t.name)}">Dismiss</button></td></tr>`).join('')}</tbody></table></div></div>`}
+/* ----- Ask Claude for all: one task per type (the user, 2026-12-08) -----
+   "in process and review, combine similar types if requests into one, so that the app sends it to claude in one go for each
+   type. make the 'ask claude for all' dose that, don't change the table."
+   The table and each row's own Ask Claude button stay as they are. Ask Claude for all groups the rows by what is asked and
+   queues ONE task per type; each task asks for everything of its type together:
+     comp      the team lists of every competition                 one request (ASK_N.comps competitions fit a reply); a batch each
+     manager   coach, stadium, formation and playstyle of every team one request (ASK_N.managers teams)
+     kits      kit colours and sponsors of every team              one request (ASK_N.kits teams)
+     details   the missing details of every player                  one task (the reply holds 10 players, as before)
+     ratings   the ratings of every unrated player                  one task (6 players a reply, as before)
+     lookup    every look-up of the same kind                       one task
+     squad, newteam   whole squads                                  one task; a squad fills a reply, so one request a team
+     newcomp, intl    one of a kind already
+   More than fits one reply is sent in as few requests as fit, inside the same task. A row Claude gave no answer for goes
+   back into the table with why, so nothing is lost; a type with one row is asked as that row's own button asks it. */
+const ASK_N={comps:5,managers:30,kits:15};
+function askCombine(L){const season=S.settings.season,A=j=>Object.assign(j,{asked:true,season}),by=(...k)=>L.filter(x=>k.includes(x.m.kind)),jobs=[];
+  const one=(rows,make)=>{if(rows.length===1)jobs.push(...askJobs(rows[0]));else if(rows.length>1)jobs.push(A(make(rows)))};
+  one(by('comp'),R=>({type:'askComps',compIds:R.map(x=>x.m.compId),label:'Claude: teams of '+hcPl(R.length,'competition')}));
+  one(by('squad','newteam'),R=>({type:'askSquads',teams:R.map(x=>x.m.kind==='newteam'?{virtual:x.m.virtual,name:x.m.name}:{teamId:x.t.id}),label:'Claude: players for '+hcPl(R.length,'team')}));
+  one(by('manager'),R=>({type:'askManagers',teamIds:R.map(x=>x.t.id),label:'Claude: manager and stadium of '+hcPl(R.length,'team')}));
+  one(by('kits'),R=>({type:'askKits',teamIds:R.map(x=>x.t.id),label:'Claude: kits of '+hcPl(R.length,'team')}));
+  {const D=by('details'),dg=[...new Set(D.flatMap(x=>x.ps.filter(p=>detailGaps(p).length).map(p=>p.id)))],un=[...new Set(D.flatMap(x=>x.ps.filter(unrated).map(p=>p.id)))];
+    const nm=D.length===1?D[0].t.name:hcPl(D.length,'team');
+    if(dg.length)jobs.push(A({type:'details',ids:dg,label:nm}));if(un.length)jobs.push(A({type:'ratings',ids:un,label:'Claude: ratings for '+nm}))}
+  {const G=new Map();by('lookup').forEach(x=>{const g=G.get(x.m.job)||{n:0,ids:[],keys:[],name:x.m.name};g.n++;g.ids.push(...(x.m.ids||[]));g.keys.push(...(x.m.keys||[]));G.set(x.m.job,g)});
+    G.forEach((g,job)=>jobs.push(A(Object.assign({type:job,label:g.name||'Look-up'},g.ids.length?{ids:[...new Set(g.ids)]}:{},g.keys.length?{keys:[...new Set(g.keys)]}:{}))))}
+  by('newcomp','intl').forEach(x=>jobs.push(...askJobs(x)));return jobs}
+// Claude's kits for a team, onto a copy of it (as the one-team kit check does)
+function askKitsInto(inc,r){if(r.stadium&&!inc.stadium)inc.stadium=r.stadium;if(Array.isArray(r.colors)&&r.colors.length>=2&&r.colors.every(isHex))inc.colors=r.colors.slice(0,2);let n=0;
+  (Array.isArray(r.kits)?r.kits:[]).forEach(k=>{if(!k||!KIT_SLOTS.includes(k.slot))return;let ex=(inc.kits=inc.kits||[]).find(x=>x.slot===k.slot);if(!ex){ex=newKit(k.slot);inc.kits.push(ex)}
+    ['shirt','second','shorts','socks','numberColor'].forEach(c=>{if(isHex(k[c]))ex[c]=k[c]});if(COLLARS.includes(k.collar))ex.collar=k.collar;if(k.sponsor)ex.sponsor=k.sponsor;n++});return n}
+const askRows=r=>Array.isArray(r)?r:(r&&Array.isArray(r.teams)?r.teams:r&&Array.isArray(r.competitions)?r.competitions:[]);
+const askStop=signal=>{if(signal&&signal.aborted)throw new DOMException('Stopped','AbortError')};
+// one request for the things of one type: `groups` of what fits a reply, each asked once; back(x, why) returns a row to the table
+async function askMany(j,signal,items,per,what,each){const G=chunk(items,per);progSetTotal(G.length);let done=0;jobProg(j,0,items.length,what);
+  for(const g of G){askStop(signal);await each(g);done+=g.length;jobProg(j,done,items.length,what)}}
+JOB_RUN.askKits=async(j,signal)=>{const season=j.season||S.settings.season,T=(j.teamIds||[]).map(id=>S.teams[id]).filter(Boolean);if(!T.length){aiLog('  No team left to ask about');return}
+  const inc={},miss=[];aiLog('Asking Claude for the kits of '+hcPl(T.length,'team')+'…');
+  await askMany(j,signal,T,ASK_N.kits,'teams',async g=>{
+    const r=await aiJSON(`For eFootball PES 2021, give the ${season} kits of each of these teams.\nTeams:\n${JSON.stringify(g.map((t,i)=>({key:'t'+i,name:t.name,country:t.country||undefined,competition:compName(t.compId)||undefined})))}\nReply with JSON only: {"teams":[{"key":"t0","stadium":"","colors":["#rrggbb","#rrggbb"],"kits":[{"slot":"1st","shirt":"#rrggbb","second":"#rrggbb","shorts":"#rrggbb","socks":"#rrggbb","numberColor":"#rrggbb","collar":"one of ${COLLARS.join(', ')}","sponsor":"main shirt sponsor"}]}],"knowledgeNote":"how current this is"}. One object per team, with its "key". Slots: ${KIT_SLOTS.join(', ')}. Use the most recent kits you know; leave a team's "kits" empty rather than guess.`,signal);
+    if(r&&r.knowledgeNote)aiLog('  Note: '+r.knowledgeNote);const R=askRows(r);
+    g.forEach((t,i)=>{const k=R.find(x=>x&&x.key==='t'+i),x=clone(t);if(k&&askKitsInto(x,k))inc[x.id]=x;else miss.push(t)})});
+  miss.forEach(t=>askAdd({kind:'kits',teamId:t.id,why:'Claude had no kits for it'}));const n=Object.keys(inc).length;
+  aiLog('  Kits for '+n+' of '+T.length+' teams'+(miss.length?'; back in the Ask Claude table: '+miss.map(t=>t.name).join(', '):''));
+  if(n)finishBatch(batchFromData({teams:inc,comps:{}},{title:'Claude: kits of '+hcPl(n,'team')+' ('+season+')',source:'Claude',removeMissing:false,teamScope:[]}))};
+JOB_RUN.askManagers=async(j,signal)=>{const season=j.season||S.settings.season,T=(j.teamIds||[]).map(id=>S.teams[id]).filter(Boolean);if(!T.length){aiLog('  No team left to ask about');return}
+  const inc={},miss=[];aiLog('Asking Claude for the manager, stadium, formation and playstyle of '+hcPl(T.length,'team')+'…');
+  await askMany(j,signal,T,ASK_N.managers,'teams',async g=>{
+    const r=await aiJSON(`For an eFootball PES 2021 option-file update, season ${season}, give the current manager (head coach), home stadium, usual formation and team playstyle of each of these teams.\nTeams:\n${JSON.stringify(g.map((t,i)=>({key:'t'+i,name:t.name,country:t.country||undefined,competition:compName(t.compId)||undefined})))}\nReply with JSON only: {"teams":[{"key":"t0","manager":{"name":"","nat":"","age":0},"stadium":"","formation":"one of ${FORMATIONS.join(', ')}","playstyle":"one of ${PLAYSTYLES.join(', ')}"}],"knowledgeNote":"how current this is"}. One object per team, with its "key". Leave out what you cannot confirm rather than guess.`,signal);
+    if(r&&r.knowledgeNote)aiLog('  Note: '+r.knowledgeNote);const R=askRows(r);
+    g.forEach((t,i)=>{const k=R.find(x=>x&&x.key==='t'+i),x=clone(t);let n=0;if(k){
+        if(k.manager&&k.manager.name){x.manager={name:String(k.manager.name),nat:k.manager.nat||(x.manager&&x.manager.nat)||'',age:+k.manager.age||(x.manager&&x.manager.age)||''};n++}
+        if(k.stadium&&!x.stadium&&!isNationalTeam(x)){x.stadium=String(k.stadium);n++}if(FORMATIONS.includes(k.formation)){x.formation=k.formation;n++}if(PLAYSTYLES.includes(k.playstyle)){x.playstyle=k.playstyle;n++}}
+      if(n)inc[x.id]=x;else miss.push(t)})});
+  miss.forEach(t=>askAdd({kind:'manager',teamId:t.id,why:'Claude had no answer for it'}));const n=Object.keys(inc).length;
+  aiLog('  Answers for '+n+' of '+T.length+' teams'+(miss.length?'; back in the Ask Claude table: '+miss.map(t=>t.name).join(', '):''));
+  if(n)finishBatch(batchFromData({teams:inc,comps:{}},{title:'Claude: manager and stadium of '+hcPl(n,'team')+' ('+season+')',source:'Claude',removeMissing:false,teamScope:[]}))};
+JOB_RUN.askComps=async(j,signal)=>{const season=j.season||S.settings.season,C=(j.compIds||[]).map(id=>S.comps[id]).filter(Boolean);if(!C.length){aiLog('  No competition left to ask about');return}
+  let got=0;const miss=[];aiLog('Asking Claude for the teams of '+hcPl(C.length,'competition')+'…');
+  await askMany(j,signal,C,ASK_N.comps,'competitions',async g=>{
+    const r=await aiJSON(`List the clubs taking part in each of these competitions for season ${season}, for an eFootball PES 2021 option-file update.\nCompetitions:\n${JSON.stringify(g.map((c,i)=>({key:'c'+i,name:c.name,country:c.country||undefined})))}\nReply with JSON only: {"competitions":[{"key":"c0","competition":{"name":"official name","short":"short name","country":"","type":"League or Cup"},"teams":[{"name":"official club name","short":"3-letter code","country":"","stadium":"","league":"the club's domestic league this season"}],"knowledgeNote":"one short sentence on how current this list is"}]}. One object per competition, with its "key" and EVERY club taking part.`,signal);
+    const R=askRows(r);
+    for(let i=0;i<g.length;i++){const c=g[i],k=R.find(x=>x&&x.key==='c'+i);if(!k||!Array.isArray(k.teams)||!k.teams.length||!S.comps[c.id]){miss.push(c);continue}aiLog('  '+c.name+': '+k.teams.length+' teams');compCheckApply(c,k,season);got++}});
+  miss.forEach(c=>askAdd({kind:'comp',teamId:'c:'+c.id,compId:c.id,why:'Claude had no list for it'}));
+  aiLog('  Team lists for '+got+' of '+C.length+' competitions'+(miss.length?'; back in the Ask Claude table: '+miss.map(c=>c.name).join(', '):''))};
+// whole squads: a squad fills a reply (and may need a second one to finish), so the task asks team by team and leaves one batch.
+// Stopped part-way, what is done goes to Process and Review and the task keeps only the teams still to ask.
+const ASK_SQUAD_PARTS=['roster','transfers','newStats','bio'],ASK_NEWTEAM_PARTS=['roster','newStats','bio','styles','manager','kits'];
+JOB_RUN.askSquads=async(j,signal)=>{const season=j.season||S.settings.season,L=(j.teams||[]).filter(x=>x&&(S.teams[x.teamId]||x.virtual));if(!L.length){aiLog('  No team left to ask about');return}
+  const inc={},bad=[];let i=0,stop=null;progSetTotal(L.length);jobProg(j,0,L.length,'teams');
+  const flush=()=>{const n=Object.keys(inc).length;if(n)finishBatch(batchFromData({teams:inc,comps:{}},{title:'Claude: players for '+hcPl(n,'team')+' ('+season+')',source:'Claude',removeMissing:true,teamScope:Object.keys(inc)}))};
+  for(;i<L.length;i++){if(signal.aborted){stop=new DOMException('Stopped','AbortError');break}const x=L[i],base=S.teams[x.teamId]||x.virtual;
+    try{const t=await draftTeam(base,new Set(x.virtual?ASK_NEWTEAM_PARTS:ASK_SQUAD_PARTS),season,signal);inc[t.id]=t}
+    catch(e){if(e.name==='AbortError'||signal.aborted){stop=e;break}aiLog('  '+base.name+': '+(e.message||e));bad.push([x,base,e.message||String(e)])}
+    jobProg(j,i+1,L.length,'teams')}
+  bad.forEach(([x,base,why])=>askAdd(x.virtual?{kind:'newteam',teamId:'v:'+norm(base.name),name:base.name,virtual:x.virtual,why}:{kind:'squad',teamId:base.id,why}));
+  flush();if(stop){j.teams=L.slice(i);throw stop}
+  aiLog('  Squads for '+Object.keys(inc).length+' of '+L.length+' teams'+(bad.length?'; back in the Ask Claude table: '+bad.map(b=>b[1].name).join(', '):''))};
+Object.assign(JOB_KIND,{askKits:'Kits',askManagers:'Teams',askComps:'Teams',askSquads:'Team'});
+// the Claude requests of the combined tasks, for the estimate
+{const _jr=jobRequests;jobRequests=j=>{switch(j.type){
+  case 'askKits':return Math.ceil((j.teamIds||[]).length/ASK_N.kits);case 'askManagers':return Math.ceil((j.teamIds||[]).length/ASK_N.managers);case 'askComps':return Math.ceil((j.compIds||[]).length/ASK_N.comps);
+  case 'askSquads':return(j.teams||[]).reduce((n,x)=>n+_jr({type:'team',teamId:x.teamId,virtual:x.virtual,parts:x.virtual?ASK_NEWTEAM_PARTS:ASK_SQUAD_PARTS}),0);
+  case 'details':return _jr(j)||Math.ceil((j.ids||[]).length/10);default:return _jr(j)}}}
+function askSendAll(L){const jobs=askCombine(L);L.forEach(x=>delete ASK[x.k]);askSave();
+  if(jobs.length){queueAdd(jobs);toast('Queued '+hcPl(jobs.length,'Claude task')+', one for each kind of request. The answers come to Process and Review.','ok')}else rerender()}
 function askSend(L){const jobs=L.flatMap(askJobs);L.forEach(x=>delete ASK[x.k]);askSave();
   if(jobs.length){queueAdd(jobs);toast('Queued '+hcPl(jobs.length,'Claude job')+'. The answers come to Process and Review.','ok')}else rerender()}
 ACT.askClaude=el=>askSend(askLive().filter(x=>x.k===el.dataset.k&&!ASK_IMG.has(x.m.kind)));
 ACT.askClaudeAll=async()=>{const L=askLive().filter(x=>!ASK_IMG.has(x.m.kind));if(!L.length){toast('Nothing here is for Claude','ok');return}
-  if(!await ask('Ask Claude?',`Claude is asked for ${hcPl(L.length,'row')}: ${estLine(L.flatMap(askJobs))}. The answers come to Process and Review for you to accept.`,'Ask Claude'))return;askSend(L)};
+  const J=askCombine(L);
+  if(!await ask('Ask Claude?',`Claude is asked for ${hcPl(L.length,'row')} in ${hcPl(J.length,'task')}, one for each kind of request: ${estLine(J)}.<ul class="small">${J.map(j=>`<li>${esc(j.label||j.type)}</li>`).join('')}</ul>The answers come to Process and Review for you to accept; what Claude has no answer for goes back into this table.`,'Ask Claude'))return;askSendAll(askLive().filter(x=>L.some(y=>y.k===x.k)))};
 ACT.askDrop=el=>{delete ASK[el.dataset.k];askSave();rerender()};
 ACT.askDropAll=async()=>{const n=Object.keys(ASK).length;if(!n)return;if(!await ask('Dismiss all?',`${hcPl(n,'row')} ${n===1?'is':'are'} taken off the list. Nothing in your project changes; a later Live update lists again what is still missing.`,'Dismiss all',true))return;
   Object.keys(ASK).forEach(k=>delete ASK[k]);askSave();rerender()};

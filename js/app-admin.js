@@ -164,7 +164,7 @@ const CMD_ROWS=[
 // the Ask Claude table (app-bucket-claude.js), which replaced the "Not found in the free sources" list on 2026-11-25
 CMD_ROWS.push(
  ['Process and Review','Ask Claude','askClaude','A row waits in the Ask Claude table: something the free sources did not have, or that only Claude can do.','Queues the Claude job for that row. Its answer comes back to Process and Review.','Process and Review → Ask Claude → a row','ok (added 25 Nov: the only way a job reaches Claude)'],
- ['Process and Review','Ask Claude for all N','askClaudeAll','Rows for Claude wait in the table.','Asks first, with the estimate, then queues the Claude jobs for every row.','Process and Review → Ask Claude → top','ok (added 25 Nov)'],
+ ['Process and Review','Ask Claude for all N','askClaudeAll','Rows for Claude wait in the table.','Asks first, with the estimate and the tasks, then queues one Claude task for each kind of request; a row with no answer goes back into the table.','Process and Review → Ask Claude → top','ok (added 25 Nov)'],
  ['Process and Review','Create and edit','askCreate','A crest or logo no image source has.','The studio draws one from the short name and colours, saves it, and opens the emblem maker (a team) or the competition. Claude is not asked.','Process and Review → Ask Claude → a crest or logo row','ok (added 25 Nov)'],
  ['Process and Review','Dismiss / Dismiss all','askDrop, askDropAll','Rows wait in the table.','Takes the row, or after a question every row, off the list. Nothing in the project changes.','Process and Review → Ask Claude','ok (added 25 Nov)']);
 // Import / Export → Add to Option file (js/app-import.js), rebuilt on 2026-11-26

@@ -2387,6 +2387,20 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     It is in git before this change and, on the user's PC, in `D:\PES21-local-test\archive\2026-11-25-before-buckets`
     (the whole files, and `removed-code-1/2/3.js`). The admin's commands table lists the removed commands as Archived.
 
+- **Ask Claude for all sends one task per kind of request** (2026-12-08, the user: "combine similar types if requests
+  into one, so that the app sends it to claude in one go for each type. make the 'ask claude for all' dose that, don't
+  change the table"). The Ask Claude table and each row's own button stay as they are. *Ask Claude for all* groups the
+  rows by what is asked and queues one task per kind, named in the question before it is sent: the team lists of every
+  competition in one request (5 competitions fit a reply; each competition still gets its own batch, as its update
+  does), the manager, stadium, formation and playstyle of every team in one request (30 teams), the kits of every team
+  in one request (15 teams), every player's missing details in one task and every unrated player's ratings in one
+  task (10 and 6 players a reply, as before), every look-up of one kind in one task, and whole squads in one task
+  (a squad fills a reply, so one request a team, one batch for all). More than fits a reply goes in as few requests as
+  fit, inside the same task. A row Claude has no answer for goes back into the table with why. A kind with one row is
+  asked as its own button asks it. Stopped part-way, the squads task leaves what is done in Process and Review and
+  keeps only the teams still to ask. *Where:* `askCombine`, `askSendAll`, `askMany`, `JOB_RUN.askComps`,
+  `askManagers`, `askKits`, `askSquads`, `ASK_N`, `ACT.askClaudeAll` (app-bucket-claude.js); `compCheckApply`
+  (app-export-import.js).
 - **The update page and the update process are called "Live Update"** (2026-11-21, the user), never "Claude update": the
   menu, the page title, links to the page, the health check's button that updates a team, and messages about where progress
   shows. An update tries the free sources first and often never asks Claude (a West Bromwich Albion update was answered by

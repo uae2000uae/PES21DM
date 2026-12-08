@@ -136,7 +136,9 @@ ACT.updClaude=async el=>{
   }catch(e){aiLog(e.name==='AbortError'?'Stopped.':'Error: '+e.message)}finally{endAI()}
 };
 async function runCompCheck_(c,season,signal){
-  aiLog('Checking teams in '+c.name+'…');const r=await aiJSON(compPrompt(c.name,c.country,season),signal);if(r.knowledgeNote)aiLog('  Note: '+r.knowledgeNote);
+  aiLog('Checking teams in '+c.name+'…');const r=await aiJSON(compPrompt(c.name,c.country,season),signal);compCheckApply(c,r,season)}
+// what Claude listed for a competition becomes its review batch (also used by the combined request, JOB_RUN.askComps)
+function compCheckApply(c,r,season){if(r.knowledgeNote)aiLog('  Note: '+r.knowledgeNote);
   const virt={};const seen=new Set();
   const fresh=[];const cup=isCupComp(c),ref=[];
   (Array.isArray(r.teams)?r.teams:[]).filter(t=>t&&t.name).forEach(rt=>{const ex=findClub(rt.name,rt.country||c.country);
