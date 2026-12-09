@@ -300,7 +300,7 @@ green, blue, each 0 to 63), `strips` (base colour by strip ID: 0 outfield 1st, 1
 outfield 3rd, 3 outfield 4th), `back` (the backdrop colour behind the sponsor boards, 0 to 63 each), `spFix` (true: Health check's repair of sponsor
 boards named without a number), `rivals` (three team codes, 0 = none), `banners` (four texts), `xi` (eleven player ids by
 turn, null = as the file has it), `roles` (`cap`, `pk`, `lfk`, `sfk`, `fk2`, `lck`, `rck`: a player id). Set on the Kits
-tab and by the kit designer (9 December 2026): a strip's four font colours by strip ID, 0 to 63 each: `names` (Name Print), `nums` (Squad Number), `chests` (Chest
+tab and by the kit designer (9 December 2026): a strip's shorts and socks colour (`shorts`, `socks`) and its four font colours by strip ID, 0 to 63 each: `names` (Name Print), `nums` (Squad Number), `chests` (Chest
 Number), `snums` (Shorts Number); `strips` can be set there too. Their places match the game's Edit menu on the user's
 film of DEPORTIVO ALAVÉS; a file with one changed has not been imported yet (`docs/GAME_TESTS.md` 57). A key is there
 only while its value differs from the team's starting file; an empty `det` is removed. `c1` goes with `strips[0]` and

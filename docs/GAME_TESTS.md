@@ -1419,7 +1419,10 @@ results\WhatsApp Video 2026-12-07 at 5.12.38 PM.mp4`; the user, 10 December: "i 
 pages in the game for that reason"). Strip, Outfield Player's 1st lists Base Colour, Shirt, Shorts, Socks, Captain's
 Armband, Markings, Paste Image.
 - Shirt: Base Design (2 on this strip) and Design 1 to 4 (71 on Design 1).
-- Shorts, Socks, Captain's Armband: "You cannot edit while pasting images."
+- Shorts, Socks, Captain's Armband: "You cannot edit while pasting images." The user, 10 December 2026: "you can edit
+  shorts and socks and shoes regardless if it shows or not. similar to the shirt"; the Kits tab offers shorts and socks,
+  at byte 32 bit 6 and byte 41 bit 4 of the record (read off the option file only: LIVERPOOL's 1st red shorts 53/11/15,
+  BORUSSIA DORTMUND's 1st black shorts and yellow socks 54/43/6).
 - Markings: Name Print (Display On, Position +36, Zoom -4, Font Type 2, Arch Type 2, Font Colour white), Squad Number
   (Position +15, Zoom +7, Font Type 2, Font Colour white), Chest Number (Display On, Vertical Position +20, Horizontal
   Position +14, Zoom -2, Font Colour gold), Shorts Number (Display Left, Right or Off, Vertical Position +12, Horizontal
@@ -1430,9 +1433,10 @@ Armband, Markings, Paste Image.
 
 **Still to test** (no file is built yet; a team with its own strips, snapshot first)
 1. On Teams, the team, Kits, set the Outfield 1st *Name print* to pink (63 / 0 / 63), *Squad number* to yellow (63 / 63 /
-   0), *Chest number* to green (0 / 63 / 0) and *Shorts number* to cyan (0 / 63 / 63). Export *Changes only*, *Save on
+   0), *Chest number* to green (0 / 63 / 0), *Shorts number* to cyan (0 / 63 / 63), *Shorts* to orange (63 / 32 / 0)
+   and *Socks* to red (63 / 0 / 0). Export *Changes only*, *Save on
    this computer*: one team file and the pictures it names. Run the export check on it. Import it, and look at Edit,
-   Strip, Markings and at the player: each part in its colour.
+   Strip (Shorts, Socks, Markings) and at the player: each part in its colour.
 2. Restore: the team's file from before the test, with its pictures.
 
 | The game shows | What it means for the app |

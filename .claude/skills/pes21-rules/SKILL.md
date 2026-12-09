@@ -1700,24 +1700,30 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     important, we must have known where its located in the .ted file. don't remove it, find it and link it"; 10 December:
     "i showed you a full video of team editing pages in the game for that reason"). The game's Edit, Strip on a strip with
     a pasted image (the user's film of DEPORTIVO ALAVÉS, 7 December 2026) has Base Colour, Shirt (Base Design, the collar,
-    and Design 1 to 4), Markings and Paste Image; **Shorts, Socks and Captain's Armband say "You cannot edit while
-    pasting images"**. Markings has Name Print, Squad Number, Chest Number and Shorts Number, each with a Font Colour.
+    and Design 1 to 4), Shorts, Socks, Captain's Armband, Markings and Paste Image. On the film Shorts, Socks and
+    Captain's Armband say "You cannot edit while pasting images", but **shorts and socks are set all the same** (the
+    user, 10 December 2026: "you can edit shorts and socks and shoes regardless if it shows or not. similar to the
+    shirt"), so both are offered. Markings has Name Print, Squad Number, Chest Number and Shorts Number, each with a Font Colour.
     So under each kit: *Base colour* (the same value as Detailed Settings; on the 1st and 3rd strip also team colour 1
-    and 2) and the font colour of *Name print*, *Squad number*, *Chest number* and *Shorts number*, read from the strip's
-    record in the team's own file, each red, green and blue from 0 to 63, with *As in the file* once changed. No shorts
-    or socks colour is offered anywhere for a kit with a picture. A team the game keeps the strips of shows the five
+    and 2), *Shorts*, *Socks* and the font colour of *Name print*, *Squad number*, *Chest number* and *Shorts number*, read from the strip's
+    record in the team's own file, each red, green and blue from 0 to 63, with *As in the file* once changed. A team the game keeps the strips of shows the seven
     without controls; a kit with no strip in the file yet shows none. The web colours a card used to have (shirt, 2nd,
     shorts, socks, numbers) are gone from it; they stay stored as the studio's drawing colours. What a kit sheet
-    carries is shown as *Written on the kit sheet* (shirt colour and collar number), and its shirt colour is offered
-    as the base colour, never taken by itself. **Where they are in a strip record** (132 bytes from 1668 + 132 x place):
+    carries is shown as *Written on the kit sheet* (shirt and shorts colour, collar number). **The shorts colour is
+    looked for on the kit's picture and recorded on the kit whenever its picture changes** (the user, 10 December
+    2026: "make the app look for shorts color in the images and record it when it updates the team kits"): the
+    `kitCodes` job after every install, Live update or upload keeps it in `kit.codes.shorts`. The sheet's shirt and
+    shorts colours are offered beside the base and shorts colour with one button each, never written into the team's
+    file by themselves. Shorts are at byte 32 bit 6 and socks at byte 41 bit 4 of the record, read off the option file
+    only (LIVERPOOL red shorts, BORUSSIA DORTMUND black shorts and yellow socks). **Where they are in a strip record** (132 bytes from 1668 + 132 x place):
     name print byte 57 bit 4, squad number byte 62 bit 2 (then the low six bits of bytes 63 and 64), chest number byte
     67 bit 0 then byte 68 bits 0 and 6, shorts number byte 72 bit 0, three 6-bit values each. The option file's ALAVÉS
     1st strip holds white, white, 47/37/19 and white there, which is what the film shows (white name, white number, gold
     chest number, white shorts number). A file with one of them changed **has not been imported yet**
     (`docs/GAME_TESTS.md` 57). Where the collar (Base Design) and the markings' position, zoom, font type and arch are
-    is not known (33). *Where:* `TED.stripNameCol`, `TED.stripNum`, `TED.stripChest`, `TED.stripSNum`, `TED.strips`,
+    is not known (33). *Where:* `TED.stripShorts`, `TED.stripSocks`, `TED.stripNameCol`, `TED.stripNum`, `TED.stripChest`, `TED.stripSNum`, `TED.strips`,
     `TED.detWrite` (app-team-files.js); `kgHTML`, `kgFill`, `kgSet`, `CH.kgCol` (app-team-detail.js); `kitsTab`
-    (app-pages.js); `team.det.names`, `.nums`, `.chests`, `.snums`.
+    (app-pages.js); `team.det.shorts`, `.socks`, `.names`, `.nums`, `.chests`, `.snums`.
   - **Every colour control is on the game's scale** (the user, 9 December 2026: "the kit editor still use 255 value RGB
     instead of the 63 needed for the game"). The kit designer sets colours as three numbers from 0 to 63 (`col63HTML`),
     never a web colour picker. The colours its artwork is drawn from (shirt, pattern, collar and cuffs, shorts, socks,
