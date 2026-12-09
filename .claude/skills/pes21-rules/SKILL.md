@@ -1253,6 +1253,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   team files* (a slot's second file, written with the same data), *Files of deleted teams and competitions* (not
   exported), *Competitions with no competition file* (the game's own). *Don't include images named by no file* is about
   images only. *Where:* `ofFileCounts`, `ofTwoFiles`, `ofGoneFiles`.
+- **The Teams page's list follows the opened team** (2026-12-09, the user: "when a team is opened in the edit page,
+  the league column on the left must filter to its league automatically"). Opening a team, from the list or from any
+  other page (health check, quick find, Game codes, a competition), sets the competition filter of the list to that
+  team's league, *Unassigned* for a team in none. It is set once per opened team: the user can then choose another
+  filter, which stays until another team is opened. *Where:* `teamListFollow`, `VIEWS.teams` (app-pages.js).
 - **The Overview's Competitions and Teams tiles count what is in the game** (2026-12-09, the user: "make the
   competitions and teams with IDs (a.k.a in-the-game) as the main number"). The main number is the teams (competitions)
   with a code the game has; under it "of N teams, M with no code · F free codes to give" (teams) and "of N

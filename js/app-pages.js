@@ -238,7 +238,13 @@ ACT.teamCompSave=async el=>{const t=S.teams[el.dataset.id];if(!t)return;const mv
   if(!mv&&n)toast('Cups saved for '+t.name,'ok');rerender()};
 
 /* ================= View: Teams ================= */
-VIEWS.teams=()=>{
+// The list follows the opened team (the user, 2026-12-09: "when a team is opened in the edit page, the league column on the left must
+// filter to its league automatically"): once per opened team, from wherever it was opened, the competition filter is set to the team's
+// league (Unassigned for a team in none). After that the filter is the user's to change until another team is opened.
+let _TL_FOR=null;
+function teamListFollow(){const t=S.teams[S.ui.teamId];if(!t){_TL_FOR=null;return}if(_TL_FOR===t.id)return;_TL_FOR=t.id;
+  S.ui.teamComp=S.comps[t.compId]?t.compId:(inNoComp(t)?'__none':'')}
+VIEWS.teams=()=>{teamListFollow();
   const q=norm(S.ui.teamQ);let list=teamsArr();
   if(S.ui.teamComp==='__none')list=list.filter(inNoComp);else if(S.ui.teamComp)list=list.filter(t=>t.compId===S.ui.teamComp);
   if(q)list=list.filter(t=>norm(t.name).includes(q)||norm(t.short).includes(q));
