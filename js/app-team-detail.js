@@ -25,7 +25,7 @@
      (TED.detPatch, ofPlan).
    - Colours a source gave the team as web colours (Live update, Claude, TheSportsDB, an import: team.colors) are turned into
      game colours here, once per value (team.detHex), through the same linked controls.
-   team.det: {c1:[r,g,b], c2:[r,g,b], strips:{<strip ID>:[r,g,b]}, nums:{<strip ID>:[r,g,b]}, snums:{<strip ID>:[r,g,b]}, rivals:[code,code,code], banners:[4 texts],
+   team.det: {c1:[r,g,b], c2:[r,g,b], strips:{<strip ID>:[r,g,b]}, names, nums, chests, snums:{<strip ID>:[r,g,b]} (font colours), rivals:[code,code,code], banners:[4 texts],
               xi:[11 player ids or null, by turn], roles:{cap|pk|lfk|sfk|fk2|lck|rck: player id}} */
 const TD_FILE=new Map();// team id -> {key, f}: the starting file's values, read once per file
 // a kit's name as the team's own file has it (kitPlaceLabel until the file is read; the page is drawn again once it is)
@@ -45,7 +45,7 @@ const tdStrip=(F,id)=>F.strips.find(s=>s.id===id)||null;
 const tdLinked=key=>key==='c1'?0:key==='c2'?2:null;// the strip a team colour is the base colour of
 // the value in force: what you set, else the file's
 function tdVal(t,F,key){const d=t.det||{};if(key==='c1'||key==='c2'||key==='back')return d[key]||F[key];const id=+key.slice(6),s=tdStrip(F,id);return (d.strips||{})[id]||(s?s.base:[0,0,0])}
-function tdTidy(t){const d=t.det;if(!d)return;['strips','nums','snums'].forEach(k=>{if(d[k]&&!Object.keys(d[k]).length)delete d[k]});if(d.xi&&!d.xi.some(Boolean))delete d.xi;
+function tdTidy(t){const d=t.det;if(!d)return;['strips','names','nums','chests','snums'].forEach(k=>{if(d[k]&&!Object.keys(d[k]).length)delete d[k]});if(d.xi&&!d.xi.some(Boolean))delete d.xi;
   if(d.roles&&!Object.keys(d.roles).length)delete d.roles;if(!Object.keys(d).length)delete t.det}
 // set one colour; a team colour and its strip go together
 // rivals and banners of a team the game fixes are not kept either (TED.detWrite writes none there)
@@ -66,7 +66,7 @@ const tdSave=(t,label)=>{tdTidy(t);histLabel(label,'Detailed Settings',()=>saveT
 function detText(d){if(!d||typeof d!=='object')return'';const out=[],c=a=>a.join('/');
   if(d.c1)out.push('team colour 1 '+((d.strips||{})[0]?'and 1st strip ':'')+c(d.c1));if(d.c2)out.push('team colour 2 '+c(d.c2));
   Object.entries(d.strips||{}).forEach(([id,a])=>{if((+id===0&&d.c1)||(+id===2&&d.c2))return;out.push(TED.stripName(+id)+' base colour '+c(a))});
-  Object.entries(d.nums||{}).forEach(([id,a])=>out.push(TED.stripName(+id)+' numbers and name '+c(a)));Object.entries(d.snums||{}).forEach(([id,a])=>out.push(TED.stripName(+id)+' shorts number '+c(a)));
+  [['names','name print'],['nums','squad number'],['chests','chest number'],['snums','shorts number']].forEach(([k,l])=>Object.entries(d[k]||{}).forEach(([id,a])=>out.push(TED.stripName(+id)+' '+l+' '+c(a))));
   if(d.xi)out.push('starting eleven ('+d.xi.filter(Boolean).length+' chosen)');const r=Object.keys(d.roles||{});if(r.length)out.push(r.map(k=>TED.DET.ROLE_LBL[k]||k).join(', ').toLowerCase());
   if(d.back)out.push('sponsor backdrop '+c(d.back));if(d.spFix)out.push('sponsor boards repaired');if(d.rivals)out.push('rival teams');if(d.banners)out.push('banners');return out.join(' · ')}
 
@@ -169,11 +169,13 @@ function tdFromColours(id){if(TD_SOON.has(id))return;TD_SOON.add(id);setTimeout(
    The user, 9 December 2026: "in kits tab in team edit, show the right colors under each kit and remove the rest. make sure the
    edit kit also has the right colors and remove the un-editable colors by the system. also, the number color is important ...
    find it and link it", and "the kit editor still use 255 value RGB instead of the 63 needed for the game".
-   A kit card shows the colours its strip has in the team's file, with what you set on top: shirt base colour (team.det.strips,
-   the same value as Detailed Settings), numbers and name (team.det.nums) and shorts number (team.det.snums), each red, green
-   and blue from 0 to 63. A team the game keeps the strips of shows them without controls. The web colours a kit used to show
+   A kit card shows the colours the game's Edit, Strip lets you set on a strip with a pasted image, as its strip has them in the
+   team's file with what you set on top: Base Colour (team.det.strips, the same value as Detailed Settings) and the Font Colour
+   of Name Print, Squad Number, Chest Number and Shorts Number (team.det.names, .nums, .chests, .snums), each red, green and
+   blue from 0 to 63. Shorts, socks and the captain's armband are not offered: the game says "You cannot edit while pasting
+   images" there (the user's film, 7 December 2026). A team the game keeps the strips of shows them without controls. The web colours a kit used to show
    (shirt, 2nd, shorts, socks, numbers) are gone from the card: they were the studio's drawing colours, not the game's. */
-const KG=[['base','Shirt base colour'],['num','Numbers and name'],['snum','Shorts number']],KG_AT={num:'nums',snum:'snums'};
+const KG=[['base','Base colour'],['name','Name print'],['num','Squad number'],['chest','Chest number'],['snum','Shorts number']],KG_AT={name:'names',num:'nums',chest:'chests',snum:'snums'};
 const kgVal=(t,F,s,w)=>w==='base'?tdVal(t,F,'strip:'+s.id):((t.det||{})[KG_AT[w]]||{})[s.id]||s[w];
 const kgIsSet=(t,s,w)=>{const d=t.det||{};return w==='base'?!!((d.strips||{})[s.id]||(s.id===0&&d.c1)||(s.id===2&&d.c2)):!!(d[KG_AT[w]]||{})[s.id]};
 function kgSet(t,F,id,w,c){if(w==='base')return tdSetCol(t,F,'strip:'+id,c);c=detClean(c);const s=tdStrip(F,id);if(!c||!s||tdLock(t,F,'tcolours'))return false;
@@ -185,12 +187,12 @@ const col63Read=el=>{const box=el.closest('.c63');const c=[0,1,2].map(j=>{const 
 const kgBox=t=>`<div class="small kitg" data-team="${esc(t.id)}" style="margin-top:10px"><span class="muted">Reading the team file…</span></div>`;
 function kgHTML(t,F,k){if(t.sameAs)return '<span class="muted">This is a cup copy of the team: its colours are set on its league copy.</span>';if(!F)return '<span class="muted">This team has no team file yet, so the game has no colours for this kit. Give the team a code on Game codes first.</span>';
   const s=F.strips.find(z=>z.k===OF_KIT_SLOT.indexOf(k.slot));if(!s)return '<span class="muted">The team\'s file has no strip in this place yet, so there are no colours to set. The strip is written with the next export.</span>';
-  const lock=tdLock(t,F,'tcolours'),head=`<b>Colours in the game</b> <span class="muted">(red, green, blue, each 0 to 63)</span>`;
-  if(lock)return `${head}<div class="grid" style="gap:6px;margin:6px 0">${KG.map(([w,l])=>`<div>${kgSw(s[w])} ${l}: ${s[w].join(' / ')}${w==='num'&&!tdSame(s.num,s.num2)?' and '+s.num2.join(' / '):''}</div>`).join('')}</div><span class="muted">${esc(lock)} They can't be changed here.</span>`;
+  const lock=tdLock(t,F,'tcolours'),head=`<b>Colours in the game</b> <span class="muted">(Edit, Strip: Base Colour, and the Font Colour of each marking; red, green, blue, each 0 to 63)</span>`;
+  if(lock)return `${head}<div class="grid" style="gap:6px;margin:6px 0">${KG.map(([w,l])=>`<div>${kgSw(s[w])} ${l}: ${s[w].join(' / ')}</div>`).join('')}</div><span class="muted">${esc(lock)} They can't be changed here.</span>`;
   const sheet=k.codes&&detClean(k.codes.jersey);
   return `${head}<div class="grid" style="gap:6px;margin:6px 0">${KG.map(([w,l])=>{const v=kgVal(t,F,s,w),set=kgIsSet(t,s,w);
-    return `<div class="row" style="gap:8px;align-items:center"><span style="width:128px">${l}</span>${col63HTML(`data-ch="kgCol" data-id="${s.id}" data-w="${w}"`,v,l)}<span class="tag t-upd kgset" ${set?'':'hidden'}>Changed</span><button class="sm ghost kgset" data-act="kgReset" data-id="${s.id}" data-w="${w}" title="In the file: ${s[w].join(' / ')}" ${set?'':'hidden'}>As in the file</button></div>${w==='num'&&!set&&!tdSame(s.num,s.num2)?`<div class="muted">The file has two colours here, ${s.num.join(' / ')} and ${s.num2.join(' / ')}: setting this one sets both.</div>`:''}`}).join('')}</div>
-    ${sheet&&!tdSame(sheet,kgVal(t,F,s,'base'))?`<button class="sm" data-act="kgUse" data-id="${s.id}" data-c="${sheet.join(',')}">Use the kit sheet's shirt colour, ${sheet.join(' / ')}</button> `:''}<span class="muted">${s.id===0?'The shirt base colour of this strip is also team colour 1. ':s.id===2?'The shirt base colour of this strip is also team colour 2. ':''}Written into the team's file by the next export.</span>`}
+    return `<div class="row" style="gap:8px;align-items:center"><span style="width:128px">${l}</span>${col63HTML(`data-ch="kgCol" data-id="${s.id}" data-w="${w}"`,v,l)}<span class="tag t-upd kgset" ${set?'':'hidden'}>Changed</span><button class="sm ghost kgset" data-act="kgReset" data-id="${s.id}" data-w="${w}" title="In the file: ${s[w].join(' / ')}" ${set?'':'hidden'}>As in the file</button></div>`}).join('')}</div>
+    ${sheet&&!tdSame(sheet,kgVal(t,F,s,'base'))?`<button class="sm" data-act="kgUse" data-id="${s.id}" data-c="${sheet.join(',')}">Use the kit sheet's shirt colour as the base colour, ${sheet.join(' / ')}</button> `:''}<span class="muted">${s.id===0?'The base colour of this strip is also team colour 1. ':s.id===2?'The base colour of this strip is also team colour 2. ':''}Written into the team's file by the next export.</span>`}
 async function kgFill(t){let F=null;try{F=await tdFile(t)}catch(e){}if(S.ui.teamId!==t.id)return;
   document.querySelectorAll('.kitg').forEach(el=>{if(el.dataset.team!==t.id)return;const k=(t.kits||[])[+el.closest('[data-kit]').dataset.kit];if(k)el.innerHTML=kgHTML(t,F,k)})}
 const kgCtx=async()=>{const t=S.teams[S.ui.teamId];if(!t||t.sameAs)return null;let F=null;try{F=await tdFile(t)}catch(e){}return F?{t,F}:null};

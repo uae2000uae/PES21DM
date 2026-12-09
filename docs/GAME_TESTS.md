@@ -49,7 +49,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 54 | Can a team file bring a new player on a new player ID? | Open: rewritten on 7 December 2026, files not built. The lock on new IDs stays |
 | 55 | Can a team file bring a new team on a new team ID? | Open: rewritten on 7 December 2026, files not built |
 | 56 | What happens to a player whose ID is replaced with his eFootball ID? | Open: rewritten on 7 December 2026, files not built. The studio keeps the two apart until then |
-| 57 | Do a strip's number colours show in the game as the Kits tab sets them, and which is which? | Open (9 December 2026): the places were read off the option file's strip records; nothing seen in the game yet |
+| 57 | Do a strip's font colours (name, squad number, chest number, shorts number) show in the game as the Kits tab sets them? | Partly answered (10 December 2026): the four places hold what the game's Edit menu shows for DEPORTIVO ALAVÉS on the user's film. Open: a file with one changed has not been imported |
 
 ---
 
@@ -1406,33 +1406,40 @@ rating in the game, and the same for the other man where there is one)
 
 ---
 
-## 57. Do a strip's number colours show in the game as the Kits tab sets them, and which is which?
+## 57. Do a strip's font colours (name, squad number, chest number, shorts number) show in the game as the Kits tab sets them?
 
 **Why it matters:** the user, 9 December 2026: "the number color is important, we must have known where its located in
-the .ted file. don't remove it, find it and link it". Three colours were found in each strip record (132 bytes from 1668
-+ 132 x place) by reading the option file's 793 records: A at byte 57 bit 4, B at byte 62 bit 2 (then the low six bits
-of bytes 63 and 64), C at byte 72 bit 0, three 6-bit values each. A and B are the same in 768 of 793 and look like the
-shirt's numbers (FC BARCELONA gold, LAZIO navy, MILAN white on the 1st and black on the 2nd); C goes with the shorts
-(LIVERPOOL's 2nd, COSTA RICA's 1st). The Kits tab writes A and B together as *Numbers and name* and C as *Shorts
-number*. It is a belief: no file with these bytes changed has been imported, and which of A and B is the back number,
-the chest number or the name is not known. *Depends on it:* rule book "A kit card shows the strip's colours in the
-game"; `TED.stripNum`, `TED.stripNum2`, `TED.stripSNum`, `TED.detWrite` (app-team-files.js), `kgSet`, `kgHTML`
-(app-team-detail.js), `team.det.nums`, `team.det.snums`.
+the .ted file. don't remove it, find it and link it". The Kits tab writes four font colours into a strip's record.
+*Depends on it:* rule book "A kit card shows the colours the game lets you set on a strip"; `TED.stripNameCol`,
+`TED.stripNum`, `TED.stripChest`, `TED.stripSNum`, `TED.detWrite` (app-team-files.js), `kgSet`, `kgHTML`
+(app-team-detail.js), `team.det.names`, `.nums`, `.chests`, `.snums`.
 
-**Test** (no file is built yet; a team with its own strips, one the user does not mind seeing changed, snapshot first)
-1. N1: on Teams, the team, Kits, set the Outfield 1st *Numbers and name* to 63 / 0 / 63 (pink) and its *Shorts number*
-   to 0 / 63 / 0 (green). Export *Changes only*, *Save on this computer*: one team file and the pictures it names. Run the
-   export check on it. Import it, then look at the 1st strip in Edit, Strip, and in a match: back number, chest number,
-   name, shorts number.
-2. N2, only if N1 is accepted and to tell A from B: the studio builds one file with A pink, B yellow (63 / 63 / 0) and C
-   green on the same strip. Write down which part shows which colour.
-3. Restore: the team's file from before the test, with its pictures.
+**Known already, from the user's film of the game's Edit menu** (DEPORTIVO ALAVÉS, 7 December 2026, `D:\PES21-local-test\export
+results\WhatsApp Video 2026-12-07 at 5.12.38 PM.mp4`; the user, 10 December: "i showed you a full video of team editing
+pages in the game for that reason"). Strip, Outfield Player's 1st lists Base Colour, Shirt, Shorts, Socks, Captain's
+Armband, Markings, Paste Image.
+- Shirt: Base Design (2 on this strip) and Design 1 to 4 (71 on Design 1).
+- Shorts, Socks, Captain's Armband: "You cannot edit while pasting images."
+- Markings: Name Print (Display On, Position +36, Zoom -4, Font Type 2, Arch Type 2, Font Colour white), Squad Number
+  (Position +15, Zoom +7, Font Type 2, Font Colour white), Chest Number (Display On, Vertical Position +20, Horizontal
+  Position +14, Zoom -2, Font Colour gold), Shorts Number (Display Left, Right or Off, Vertical Position +12, Horizontal
+  Position +16, Zoom +2, Font Colour white), and Emblem, greyed out.
+- The option file's file for the team holds, in its 1st strip record: 63/63/63 at byte 57 bit 4, 63/63/63 at byte 62
+  bit 2, 47/37/19 (gold) at byte 67, 63/63/63 at byte 72. Four blocks of five bytes in the menu's order, and the only
+  gold one is the chest number's. Across the 793 strip records the name and squad number colours are the same in 768.
+
+**Still to test** (no file is built yet; a team with its own strips, snapshot first)
+1. On Teams, the team, Kits, set the Outfield 1st *Name print* to pink (63 / 0 / 63), *Squad number* to yellow (63 / 63 /
+   0), *Chest number* to green (0 / 63 / 0) and *Shorts number* to cyan (0 / 63 / 63). Export *Changes only*, *Save on
+   this computer*: one team file and the pictures it names. Run the export check on it. Import it, and look at Edit,
+   Strip, Markings and at the player: each part in its colour.
+2. Restore: the team's file from before the test, with its pictures.
 
 | The game shows | What it means for the app |
 |---|---|
-| N1 accepted, numbers and name pink, shorts number green | Record it as tested; the controls stay as built. |
-| N1 accepted, only some parts in the set colour | N2 decides which place is which; the card gets one control per part the game shows. |
-| N1 accepted, nothing changed | These bytes are not the number colours: the controls leave the Kits tab and the kit designer until the places are read from a game export with the colours set in Edit mode. |
-| N1 refused | The same, and the message is written here. |
+| Accepted, each part in the colour set for it | Record it as tested; the controls stay as built. |
+| Accepted, a part in another part's colour | Those two places are swapped in `TED.strip…`; nothing else changes. |
+| Accepted, a part unchanged | That control leaves the Kits tab until its place is read from a game export with the colour set in Edit mode. |
+| Refused | The four controls leave the Kits tab, and the message is written here. |
 
 **Result:** (not tested yet)
