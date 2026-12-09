@@ -789,7 +789,7 @@ async function kpLoad(){if(KP.st)return;KP.st='loading';
 // MOVES (its points are known by their place in the texture): the body and the head keep their shape (the user, 2026-11-28:
 // "do not change the body shape including the head").
 let KP_TIGHT=[.16,2.1];// drawn in without the lift, the edge goes under the skin of the neck and the collar is lost. The first number is only used where the neck could not be measured (kpLoose)
-let KP_NECK_GAP=.25;// how far outside the skin of the neck the edge of the opening lies, in centimetres
+let KP_NECK_GAP=.1;// how far outside the skin of the neck the edge of the opening lies, in centimetres: flush with the skin, never inside it (the user, 2026-12-10: "i asked for a tighter collar to go up the neck not into it ... make it flush with the skin without it going inside the 3d shape"; .25 looked raised off the skin)
 let KP_HEM_LEVEL=true;let KP_HEM_IN=.3;/* .8 drew the bottom of the shirt in against the shorts, which rounded its bottom corners: it hangs straight now */let KP_LOOSE=[140,96,3.2,2.6,15];// from this height, to the hem height: centimetres out at the sides, out at front and back, and down
 function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attributes.uv;if(!P||!U)return;const mats=[].concat(mesh.material);const [top,hem,side,fb,drop]=KP_LOOSE;const N=g.attributes.normal;
   if(!g.userData.pos0){g.userData.pos0=P.array.slice();g.userData.nrm0=N?N.array.slice():null}const A=g.userData.pos0,B=g.userData.nrm0;
@@ -802,17 +802,19 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
   // ragged line where the collar meets the neck: "Yes, smooth it"). Drawn in by one amount everywhere, the edge went under the
   // skin of the neck, and the line you saw was where the two crossed: ragged. So how far the shirt is drawn in is worked out
   // round the neck, in 12 directions: where the edge is (the innermost point of the shirt), how thick the neck is at the
-  // height the edge is lifted to, and the amount that puts the one KP_NECK_GAP outside the other. Only the shirt moves.
-  if(!g.userData.neckFit){const NB=12,r0=new Array(NB).fill(1e9),z0=new Array(NB).fill(0),skin=[],bin=(x,y)=>((Math.round(Math.atan2(y,x)/(2*Math.PI)*NB)%NB)+NB)%NB;
+  // height the edge is lifted to, and the amount that puts the one KP_NECK_GAP outside the other. No point of the shirt round
+  // the neck is ever left inside the neck. Only the shirt moves.
+  if(!g.userData.neckFit){const NB=12,r0=new Array(NB).fill(1e9),z0=new Array(NB).fill(0),a0=new Array(NB).fill(0),skin=[],bin=(x,y)=>((Math.round(Math.atan2(y,x)/(2*Math.PI)*NB)%NB)+NB)%NB;
     GR.forEach(gr=>{const head=isHead(gr);for(let i=gr.start;i<gr.start+gr.count;i++){const x=A[i*3],y=A[i*3+1],z=A[i*3+2],r=Math.hypot(x,y);if(z<138||r>13)continue;
-      if(!head&&inShirtNeck(U.getX(i)*1024,(1-U.getY(i))*1024)){const b=bin(x,y);if(r<r0[b]){r0[b]=r;z0[b]=z}}else skin.push([Math.atan2(y,x),z,r])}});
-    let t=r0.map((r,b)=>{if(r>1e8)return KP_TIGHT[0];const a=b/NB*2*Math.PI,zt=z0[b]+KP_TIGHT[1],rs=skin.filter(q=>Math.abs(q[1]-zt)<1.5&&Math.abs(Math.atan2(Math.sin(q[0]-a),Math.cos(q[0]-a)))<Math.PI/NB*1.2).map(q=>q[2]).sort((p,q)=>p-q);
-      return rs.length?clamp(1-(rs[Math.floor(rs.length*.8)]+KP_NECK_GAP)/r,0,.3):KP_TIGHT[0]});
+      if(!head&&inShirtNeck(U.getX(i)*1024,(1-U.getY(i))*1024)){const b=bin(x,y);if(r<r0[b]){r0[b]=r;z0[b]=z;a0[b]=Math.atan2(y,x)}}else skin.push([Math.atan2(y,x),z,r])}});
+    // how thick the neck is in a direction at a height: the skin's own points near there, the nearest counting most
+    const skinR=g.userData.skinR=(a,z)=>{let sw=0,sr=0;for(const q of skin){const dz=q[1]-z;if(dz>2||dz<-2)continue;const da=Math.atan2(Math.sin(q[0]-a),Math.cos(q[0]-a));if(da>.5||da<-.5)continue;const w=Math.exp(-da*da/.03-dz*dz/.5);sw+=w;sr+=w*q[2]}return sw>1e-3?sr/sw:0};
+    let t=r0.map((r,b)=>{if(r>1e8)return KP_TIGHT[0];const R=skinR(a0[b],z0[b]+KP_TIGHT[1]);return R?clamp(1-(R+KP_NECK_GAP)/r,0,.3):KP_TIGHT[0]});
     for(let k=0;k<2;k++)t=t.map((v,b)=>(t[(b+NB-1)%NB]+2*v+t[(b+1)%NB])/4);g.userData.neckFit=t}
   const NF=g.userData.neckFit,tight=(x,y)=>{const f=((Math.atan2(y,x)/(2*Math.PI)*NF.length)%NF.length+NF.length)%NF.length,b=Math.floor(f);return NF[b]+(NF[(b+1)%NF.length]-NF[b])*(f-b)};
   GR.forEach(gr=>{if(isHead(gr))return;
     for(let i=gr.start;i<gr.start+gr.count;i++){const u=U.getX(i)*1024,v=(1-U.getY(i))*1024;const x=A[i*3],y=A[i*3+1],z=A[i*3+2];P.setXYZ(i,x,y,z);
-      if(z>138&&Math.abs(x)<15&&u>366&&u<656&&v>330&&v<620){const r=Math.hypot(x,y),w=clamp((15-r)/7,0,1)*clamp((z-138)/8,0,1);if(w>0){const T=tight(x,y);P.setXYZ(i,x-x*T*w,y-y*T*w,z+KP_TIGHT[1]*w)}}
+      if(z>138&&Math.abs(x)<15&&u>366&&u<656&&v>330&&v<620){const r=Math.hypot(x,y),w=clamp((15-r)/7,0,1)*clamp((z-138)/8,0,1);if(w>0){const T=tight(x,y),zn=z+KP_TIGHT[1]*w,S=g.userData.skinR?g.userData.skinR(Math.atan2(y,x),zn):0,k=Math.max(1-T*w,S&&r?(S+KP_NECK_GAP)/r:0);/* never inside the neck */P.setXYZ(i,x*k,y*k,zn)}}
       // the part of the shorts the shirt now covers is drawn in a little, so it never shows through the shirt
       if(v<214&&(u<296||u>729)){const lo=hem-(drop||0)+2;if(z>lo){const w=Math.min(1,(z-lo)/5),yy=y+2,r=Math.hypot(x,yy)||1,d=Math.min(2.2,r*.2)*w;P.setXYZ(i,x-x/r*d,y-yy/r*d,z)}continue}
       if(u<338||u>692||v<60||v>882||z>=top||z<hem-8||(Math.abs(x)>23&&z>118))continue;const t=Math.min(1,(top-z)/(top-hem)),k=t*t*(3-2*t);const yy=y+2,r=Math.hypot(x,yy)||1;
