@@ -50,6 +50,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 55 | Can a team file bring a new team on a new team ID? | Open: rewritten on 7 December 2026, files not built |
 | 56 | What happens to a player whose ID is replaced with his eFootball ID? | Open: rewritten on 7 December 2026, files not built. The studio keeps the two apart until then |
 | 57 | Do a strip's font colours (name, squad number, chest number, shorts number) show in the game as the Kits tab sets them? | Partly answered (10 December 2026): the four places hold what the game's Edit menu shows for DEPORTIVO ALAVÉS on the user's film. Open: a file with one changed has not been imported |
+| 58 | Which way does the game lay a kit sheet's collar piece round the neck? | Open: read off the sheets only (10 December 2026) |
 
 ---
 
@@ -1445,5 +1446,30 @@ Armband, Markings, Paste Image.
 | Accepted, a part in another part's colour | Those two places are swapped in `TED.strip…`; nothing else changes. |
 | Accepted, a part unchanged | That control leaves the Kits tab until its place is read from a game export with the colour set in Edit mode. |
 | Refused | The four controls leave the Kits tab, and the message is written here. |
+
+**Result:** (not tested yet)
+
+## 58. Which way does the game lay a kit sheet's collar piece round the neck?
+
+**Why it matters:** the kit designer's 3D player shows the collar from the sheet's collar piece (the strip under the front,
+x 676 to 1372, y 1891 to 1958), laid once round the neck (the user, 10 December 2026: "make the collar read its piece
+from the image and apply properly around the neck"). Two things about it are read off the sheets, not seen in the game:
+the piece's **bottom row is at the neck** and its top row where the collar meets the shirt (REAL MADRID CF's piece is
+narrower at the bottom, as a collar is at the neck), and its **middle is at the front**, its two ends meeting at the back
+of the neck. *Depends on it:* rule book "The collar on the player is that piece"; `kpCollar`, `kpCollarPiece`
+(app-pages.js). Only the preview depends on it: nothing in a team file or an export does.
+
+**Test** (one team, one kit; snapshot first)
+1. In the kit designer open a kit with a picture, and on its collar piece paint the top third green, the bottom third
+   pink, and a yellow block across the middle fifth of its length. Save it and export *Changes only*: the kit's picture.
+2. Import it and look at the player's collar in Edit, Strip, from the front and from the back.
+3. Restore the kit's picture.
+
+| The game shows | What it means for the app |
+|---|---|
+| Pink at the neck, green at the shirt, yellow at the front | As built; record it as tested. |
+| Green at the neck | Turn the piece over in `kpCollar` (its top row at the edge of the opening). |
+| Yellow at the back of the neck | Start the piece at the middle of the front in `kpCollar`. |
+| Something else (the piece repeated, or only part of it used) | Written here, and `kpCollar` follows it. |
 
 **Result:** (not tested yet)

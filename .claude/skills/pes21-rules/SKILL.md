@@ -2711,7 +2711,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   middle of the front and its ends meeting at the middle of the back, its bottom row at the edge of the opening and its
   top row where the collar meets the shirt (`kpCollar`, `KP_COLLAR`). Which way up and which way round the game lays the
   piece is read off the sheets (REAL MADRID CF's piece is narrower at the bottom, as a collar is at the neck), not seen
-  in the game. A kit drawn from colours fills the piece with the trim colour. **The name and number the game adds are
+  in the game (`docs/GAME_TESTS.md` 58). A kit drawn from colours fills the piece with the trim colour. **The name and number the game adds are
   shown where it puts them**: the number in the middle of the back with the name above it (`KP_BACK`: rows 716 and 500
   of the sheet; the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"),
   and the shorts number on the front of the right thigh towards its outer side (`KP_NUM`; the user, the same day: "move
