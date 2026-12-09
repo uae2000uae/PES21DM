@@ -27,7 +27,17 @@ function ovTeamsTile(nT){const T=teamsArr().filter(t=>!t.sameAs),cop=nT-T.length
   let fc=null;try{fc=codeFreeAll('team').length}catch(e){}
   const pl=(n,w)=>n+' '+w+(n===1?'':'s');
   const tip=`${pl(T.length,'team')} = ${inG} in the game + ${nc} with no code. A team in the game has a code and is written one team file at export: ${pl(inG,'team file')}. A team with no code is not in the game and no file is written for it${kept?' ('+kept+' of them still '+(kept===1?'keeps':'keep')+' a team file in the studio, which is not exported)':''}; it needs a free code (Game codes).${fc===null?'':' '+(fc?pl(fc,'team code')+(fc===1?' is':' are')+' free to give':'No team code is free')+(nc&&fc<nc?', so '+(nc-fc)+' of the teams with no code cannot get one until a code is freed':'')+'.'}${cop?' Not counted: '+(cop===1?'1 cup copy':cop+' cup copies')+' of these teams (the same club listed in a cup).':''}`;
-  return `<div class="tile" title="${esc(tip)}"><div class="n">${T.length}</div><div class="l">Teams<div class="small muted">${pl(inG,'team file')}${nc?', '+pl(nc,'team')+' with no code':''}${fc===null?'':' · '+pl(fc,'free code')+' to give'}</div></div></div>`}
+  // THE MAIN NUMBER IS THE TEAMS IN THE GAME (the user, 2026-12-09: "make the competitions and teams with IDs (a.k.a in-the-game) as the
+  // main number"): the teams with a code, one team file each. Under it the same sum as before: of N teams, M with no code.
+  return `<div class="tile" title="${esc(tip)}"><div class="n">${inG}</div><div class="l">Teams<div class="small muted">${nc?'of '+pl(T.length,'team')+', '+nc+' with no code':'every team has a code'}${fc===null?'':' · '+pl(fc,'free code')+' to give'}</div></div></div>`}
+// The Competitions tile, by the same rule: the main number is the competitions in the game (compPlaced: a code the game has, or one of
+// the game's own competitions, which have a code and no competition file); under it the competition files and those with no code.
+function ovCompsTile(nC){const f=typeof ofFileCounts==='function'&&ofFileCounts();
+  if(!f)return `<div class="tile"><div class="n">${nC}</div><div class="l">Competitions</div></div>`;
+  const C=compsArr();let inG=0;C.forEach(c=>{let ok=false;try{ok=compPlaced(c)}catch(e){ok=!!+c.gameId&&!c.noCode}if(ok)inG++});const nc=C.length-inG;
+  const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+  const tip=`${pl(C.length,'competition')} = ${inG} in the game + ${nc} with no code. ${pl(f.ced,'competition file')+(f.ced===1?' is':' are')} written at export${f.own?'; '+f.own+(f.own===1?' is':' are')+' the game’s own: in the game, with no competition file':''}.${nc?' A competition with no code is not in the game; it needs a free code (Game codes).':''}`;
+  return `<div class="tile" title="${esc(tip)}"><div class="n">${inG}</div><div class="l">Competitions<div class="small muted">${nc?'of '+pl(C.length,'competition')+', '+nc+' with no code · ':''}${pl(f.ced,'competition file')}</div></div></div>`}
 /* ================= View: Overview ================= */
 VIEWS.overview=()=>{
   const nT=Object.keys(S.teams).length,nC=Object.keys(S.comps).length,nP=allPlayers().length,nI=Object.keys(S.images).length;
@@ -39,7 +49,7 @@ VIEWS.overview=()=>{
   <p class="sub">Edit teams, ratings, competitions, emblems and kits here, review every change before it lands, then export a USB package for <b>Edit → Import/Export</b> on your PS5. Season label: <b>${esc(S.settings.season)}</b>.</p>
   ${seasonNote()}
   <div class="grid g4">
-    <div class="tile"><div class="n">${nC}</div><div class="l">Competitions${(()=>{const f=typeof ofFileCounts==='function'&&ofFileCounts();return f?`<div class="small muted" title="${f.own} are the game's own competitions: no competition file is written for them">${f.ced} competition file${f.ced===1?'':'s'}</div>`:''})()}</div></div>
+    ${ovCompsTile(nC)}
     ${ovTeamsTile(nT)}
     ${(()=>{const I=ovPlayerIds(nP);return `<div class="tile" title="${esc(I.tip)}"><div class="n">${I.n}</div><div class="l">Players<div class="small muted">${I.sub}</div></div></div>`})()}
     <div class="tile"><div class="n">${nI}</div><div class="l">Logos &amp; kits</div></div>

@@ -1253,6 +1253,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   team files* (a slot's second file, written with the same data), *Files of deleted teams and competitions* (not
   exported), *Competitions with no competition file* (the game's own). *Don't include images named by no file* is about
   images only. *Where:* `ofFileCounts`, `ofTwoFiles`, `ofGoneFiles`.
+- **The Overview's Competitions and Teams tiles count what is in the game** (2026-12-09, the user: "make the
+  competitions and teams with IDs (a.k.a in-the-game) as the main number"). The main number is the teams (competitions)
+  with a code the game has; under it "of N teams, M with no code · F free codes to give" (teams) and "of N
+  competitions, M with no code · K competition files" (competitions; the game's own are in the game with no file).
+  A team in the game is written one team file, so the team-file count is the main number. With no option file the
+  tiles show the plain totals. *Where:* `ovTeamsTile`, `ovCompsTile` (app-pages.js), `codePlaced`, `compPlaced`.
 - **The Overview's Players tile counts players with an ID** (2026-12-08, the user: "make it #####/Players/##### Players'
   IDs, where the main number only show players with allocated IDs"). The main number is the players a game file holds
   under an ID, each ID once (a player in his club's squad and his country's is one player); under it, "N Players' IDs",
