@@ -75,30 +75,38 @@ async function kcRead(imgId){const r=await kcReadX(imgId);return r&&r.cd}
 // the same with whether the reading is complete: {cd, full}, or undefined when the image could not be opened
 async function kcReadX(imgId){const rec=S.images[imgId];if(!rec)return undefined;const b=await Store.getBlob(rec.ref);if(!b)return undefined;let bm;try{bm=await createImageBitmap(b)}catch(e){return undefined}
   const c=document.createElement('canvas');c.width=c.height=2048;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,2048,2048);if(bm.close)bm.close();return kcCodesX(c)}
-const kcPending=()=>{const out=[];Object.values(S.teams).forEach(t=>(t.kits||[]).forEach((k,i)=>{if(k&&k.img&&S.images[k.img]&&k.codesFor!==k.img)out.push([t.id,i])}));return out};
+/* The sheet's shorts colour goes into the team's file by itself (the user, 10 December 2026: "make the app look for shorts color in
+   the images and record it when it updates the team kits", and, asked whether it should be written by itself, "Yes, write it
+   itself"). Once per kit picture (k.shortsFor), in the same job: kgShortsAuto (app-team-detail.js) sets team.det.shorts for the
+   kit's strip, unless the game keeps the team's strips or you set the shorts colour yourself. A kit already read is not read
+   again for this: only its recorded colour is used. */
+const kcDue=k=>!!(k&&k.img&&S.images[k.img]&&(k.codesFor!==k.img||(k.shortsFor!==k.img&&k.codes&&k.codes.shorts&&!k.codes.unsure)));
+const kcPending=()=>{const out=[];Object.values(S.teams).forEach(t=>(t.kits||[]).forEach((k,i)=>{if(kcDue(k))out.push([t.id,i])}));return out};
 const kcJob=()=>jobsArr().find(j=>j.type==='kitCodes'&&(j.status==='queued'||j.status==='running'));
 // saved without a history entry: what is read is the image's own text, not an edit
 const kcSave=t=>{S.teams[t.id]=t;Store.put('teams',t)};
 function kcSoon(ms){clearTimeout(KC_T);KC_T=setTimeout(()=>{try{if(kcJob())return;const n=kcPending().length;if(!n)return;
   // the reader is off: wait for its next try (the timer is set again here, so a save in between never loses it)
   if(KC_OFF&&kcRetryIn()>0){if(KC_FAILS<=KC_TRIES)kcSoon(kcRetryIn()+500);return}
-  queueAdd([{type:'kitCodes',label:'Kit settings written on the kit sheets ('+n+' to read)'}])}catch(e){console.warn('kit codes',e)}},ms==null?4000:ms)}
+  queueAdd([{type:'kitCodes',label:'Kit settings written on the kit sheets ('+n+' kit'+(n===1?'':'s')+')'}])}catch(e){console.warn('kit codes',e)}},ms==null?4000:ms)}
 JOB_RUN.kitCodes=async(j,signal)=>{const P=kcPending();if(!P.length){aiLog('  No kit sheet left to read');return}const part=P;progSetTotal(part.length);let step=0;jobProg(j,0,part.length,'kit sheets');
-  const seen=new Map(),touched=new Map();let got=0,bad=0,off=false;aiLog('Reading the settings written on '+part.length+' kit sheet'+(part.length===1?'':'s')+'…');
+  const seen=new Map(),touched=new Map();let got=0,bad=0,off=false,shortsN=0;aiLog('Reading the settings written on '+part.length+' kit sheet'+(part.length===1?'':'s')+'…');
   // the check is background work: when another task is waiting in its queue it stops here, lets it run, and is queued again for what is left
   const waiting=()=>jobsArr().some(o=>o.id!==j.id&&o.status==='queued'&&o.type!=='kitCodes'&&laneOf(o)===laneOf(j));let gave=false;
   try{for(const [tid,i] of part){if(signal&&signal.aborted)break;if(step&&waiting()){gave=true;break}const t=S.teams[tid],k=t&&t.kits&&t.kits[i];if(!k||!k.img){progStep();jobProg(j,++step,part.length,'kit sheets');continue}const img=k.img;
-      if(!seen.has(img)){let r;try{r=await kcReadX(img)}catch(e){r=undefined}
+      if(k.codesFor!==img){if(!seen.has(img)){let r;try{r=await kcReadX(img)}catch(e){r=undefined}
         // the text reader stopped on this sheet: the sheet stays waiting, and so does the rest, until the reader is tried again
         if(r&&!r.full){off=true;break}seen.set(img,r?r.cd:undefined)}const cd=seen.get(img);
       if(S.teams[tid]===t&&k.img===img){if(cd===undefined)bad++;else if(cd)got++;
-        if(k.codesBy!=='hand'){if(cd)k.codes=cd;else delete k.codes}k.codesFor=img;touched.set(tid,t)}
+        if(k.codesBy!=='hand'){if(cd)k.codes=cd;else delete k.codes}k.codesFor=img;touched.set(tid,t)}}
+      if(S.teams[tid]===t&&k.img===img&&k.shortsFor!==img){try{if(await kgShortsAuto(t,k))shortsN++}catch(e){console.warn('shorts colour',e)}k.shortsFor=img;touched.set(tid,t)}
       progStep();jobProg(j,++step,part.length,'kit sheets');if(step%KC_SAVE===0){touched.forEach(kcSave);touched.clear()}}}
   finally{touched.forEach(kcSave)}
   if(gave)aiLog('  '+step+' of '+part.length+' read; the rest waits for the task that was queued and is read after it');
   aiLog('  '+got+' of '+(gave||off?step:part.length)+' carry settings'+(bad?'; '+bad+' image'+(bad===1?'':'s')+' could not be opened':'')+(off?'. The text reader stopped ('+KC_OFF+'): '+(part.length-step)+' kit sheet'+(part.length-step===1?' is':'s are')+' left waiting; '+(KC_FAILS<=KC_TRIES?'it is tried again in '+kcWaitText()+', without a reload':'it is tried again when a kit sheet next asks for it'):''));
+  if(shortsN)aiLog('  The shorts colour written on the sheet was set for '+shortsN+' kit'+(shortsN===1?'':'s')+': it is written into the team\'s file by the next export');
   if(signal&&signal.aborted)return;if(off){if(KC_FAILS<=KC_TRIES)kcSoon(kcRetryIn()+500);return}if(kcPending().length)kcSoon(gave?1500:300);else{kcWorkerEnd();if(S.ui.view==='teams'||S.ui.view==='studio')rerender()}};
-{const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&(t.kits||[]).some(k=>k&&k.img&&k.codesFor!==k.img))kcSoon()}}
+{const _on=window.__onSaveTeam;window.__onSaveTeam=t=>{if(_on)_on(t);if(t&&(t.kits||[]).some(kcDue))kcSoon()}}
 setTimeout(()=>{try{kcSoon(6000)}catch(e){}},4000);
 
 /* ---- Health check: kits whose sheet carries no settings (the user, 8 December 2026: "kits that do not carry settings should
@@ -137,5 +145,5 @@ function kitSetupHTML(t,k,i){const c=k.codes||{},has=!!(c.jersey||c.shorts||c.co
 CH.kcEdit=el=>{const t=S.teams[S.ui.teamId],k=t&&t.kits&&t.kits[+el.dataset.i];if(!k)return;const f=el.dataset.f,c=k.codes=Object.assign({jersey:null,shorts:null,collar:null},k.codes||{});
   const raw=String(el.value).trim(),v=raw===''?null:Math.max(0,Math.min(f==='collar'?999:63,Math.round(+raw)||0));
   if(f==='collar')c.collar=v||null;else{const a=(c[f]||[0,0,0]).slice();a[+el.dataset.j]=v==null?0:v;c[f]=v==null&&a.every(x=>!x)?null:a}
-  delete c.order;delete c.unsure;if(!c.jersey&&!c.shorts&&!c.collar&&!c.colours){delete k.codes;delete k.codesBy}else k.codesBy='hand';saveTeam(t);S.ui.keepScroll=true;rerender()};
+  delete c.order;delete c.unsure;if(!c.jersey&&!c.shorts&&!c.collar&&!c.colours){delete k.codes;delete k.codesBy}else k.codesBy='hand';if(f==='shorts')delete k.shortsFor;saveTeam(t);S.ui.keepScroll=true;rerender()};
 ACT.kcAgain=el=>{const t=S.teams[S.ui.teamId],k=t&&t.kits&&t.kits[+el.dataset.i];if(!k||!k.img)return;delete k.codesBy;delete k.codesFor;KC_OFF='';KC_FAILS=0;kcSave(t);kcSoon(0);toast('Reading the kit sheet: the numbers appear here when it is done','ok');rerender()};

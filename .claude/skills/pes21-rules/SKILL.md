@@ -1712,9 +1712,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     carries is shown as *Written on the kit sheet* (shirt and shorts colour, collar number). **The shorts colour is
     looked for on the kit's picture and recorded on the kit whenever its picture changes** (the user, 10 December
     2026: "make the app look for shorts color in the images and record it when it updates the team kits"): the
-    `kitCodes` job after every install, Live update or upload keeps it in `kit.codes.shorts`. The sheet's shirt and
-    shorts colours are offered beside the base and shorts colour with one button each, never written into the team's
-    file by themselves. Shorts are at byte 32 bit 6 and socks at byte 41 bit 4 of the record, read off the option file
+    `kitCodes` job after every install, Live update or upload keeps it in `kit.codes.shorts`. **The sheet's shorts colour is set for the kit's strip by itself**
+    (the user, the same day, asked whether it should be written without a button: "Yes, write it itself"): once per
+    kit picture, in the same job, `team.det.shorts` takes it, so the next export writes it into the team's file. Not
+    for a team the game keeps the strips of, not for a sheet whose colours could not be placed for sure, and never
+    over a shorts colour set by hand (`kit.shortsAuto` is the value the studio put there; `kit.shortsFor` the picture
+    it was done for). The card says "from the kit sheet". The sheet's shirt colour is still only offered beside the
+    base colour, never taken by itself (`kgShortsAuto`, `kcDue`). Shorts are at byte 32 bit 6 and socks at byte 41 bit 4 of the record, read off the option file
     only (LIVERPOOL red shorts, BORUSSIA DORTMUND black shorts and yellow socks). **Where they are in a strip record** (132 bytes from 1668 + 132 x place):
     name print byte 57 bit 4, squad number byte 62 bit 2 (then the low six bits of bytes 63 and 64), chest number byte
     67 bit 0 then byte 68 bits 0 and 6, shorts number byte 72 bit 0, three 6-bit values each. The option file's ALAVÉS
