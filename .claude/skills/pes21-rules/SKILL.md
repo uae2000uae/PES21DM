@@ -2704,8 +2704,18 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   and socks are still copied area by area. **The collar is the strip at the bottom of the sheet** (the user, 2026-11-28: "the collar line
   color and type is drawn in to bottom of image"; it replaces "the bar under the front is the colour of the bottom of the
   shirt" above): the band under the front, x 676 to 1372, y 1891 to 1958 (`KIT_UV.collar`), holds the collar's colour and
-  pattern. On the player it is laid round the neck opening as a band of one width (`kpCollar`), and a kit drawn from colours
-  fills it with the trim colour. **The neck opening cuts the design and does not move it** (the user: "the collar cut
+  pattern. **The collar on the player is that piece, read from the image and laid once round the neck** (the user,
+  2026-12-10: "make the collar read its piece from the image and apply properly around the neck"; before, only the lower
+  half of the strip was used, repeated at its own scale, so a stripe drawn in the piece never showed): the whole piece,
+  each row from its own left end to its own right end (a maker may draw it tapered: `kpCollarPiece`), its middle at the
+  middle of the front and its ends meeting at the middle of the back, its bottom row at the edge of the opening and its
+  top row where the collar meets the shirt (`kpCollar`, `KP_COLLAR`). Which way up and which way round the game lays the
+  piece is read off the sheets (REAL MADRID CF's piece is narrower at the bottom, as a collar is at the neck), not seen
+  in the game. A kit drawn from colours fills the piece with the trim colour. **The name and number the game adds are
+  shown where it puts them**: the number in the middle of the back with the name above it (`KP_BACK`: rows 716 and 500
+  of the sheet; the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"),
+  and the shorts number on the front of the right thigh towards its outer side (`KP_NUM`; the user, the same day: "move
+  the thigh number more to the left"). **The neck opening cuts the design and does not move it** (the user: "the collar cut
   should not deform the shape around it"): the shirt has one scale across everywhere (`KP_PAT.sx`), and nothing is stretched round the neck
   or the shoulders (the user, 2026-11-28: "too much stretching sidewise to the front and back of the shirt in the top part
   which makes the sponsor logo bigger"; a stretch round the neck, tried the same day, widened the chest logos and the

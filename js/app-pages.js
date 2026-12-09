@@ -752,7 +752,7 @@ const k3Turn=()=>{if(KP.st==='ready'&&KP.cv.isConnected)kpRender()};const k3Cv=(
    three.js (vendor/three, loaded only when the Kit designer opens). His shirt, shorts and socks are repainted on his body
    texture from the designer. Until he has loaded his place shows a loading sign (k3Loading). ----- */
 const KP={st:'',T:null,r:null,scene:null,cam:null,root:null,cv:null,tex:null,base:null,x:null,kx:null,ktex:null,kmat:null,neck:null};
-let KP_NUM=[222,138,26];/* the shorts number on his body texture: across, down, size (mid front of the right thigh) */const KP_ARMS=.72;let KP_FOLDS=2.2;// strength of the cloth folds// how far the arms come down from the model's A-pose (radians)
+let KP_NUM=[198,138,26];/* the shorts number on his body texture: across, down, size (front of the right thigh, towards its outer side: the user, 2026-12-10, "move the thigh number more to the left"; 222 was the middle of the thigh and 188 is on the side stripes) */let KP_BACK=[716,500];/* the name and the number on the back, as rows of the kit sheet (the back runs from its hem at row 48 up to the neck at row 896): the number in the middle of the back, the name above it (the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"; they were at 826 and 610) */const KP_ARMS=.72;let KP_FOLDS=2.2;// strength of the cloth folds// how far the arms come down from the model's A-pose (radians)
 async function kpLoad(){if(KP.st)return;KP.st='loading';
   try{const T=KP.T=await import('../vendor/three/three.module.js');const {FBXLoader}=await import('../vendor/three/FBXLoader.js');
     const cv=KP.cv=document.createElement('canvas');cv.id='kit-3d-gl';cv.tabIndex=0;cv.setAttribute('role','img');
@@ -950,18 +950,36 @@ ACT.kaSave=async()=>{const o=S.ui.kit,t=o&&S.teams[o.teamId],k=o&&kaKit(o);if(!t
       const c=document.createElement('canvas');c.width=c.height=2048;c.getContext('2d').drawImage(KA.flat,0,0);KA.base=c;KA.imgId=rec.id;KA.mode='image';KA.layers=[];KA.sel=null;o.img=rec.id});toast('Saved: '+kaName(o)+' now uses this image','ok');rerender()}
   catch(e){toast('Not saved: '+e.message,'err')}};
 ACT.kaExport=async()=>{const o=S.ui.kit;if(!o||!KA.flat)return;try{const b=await kaBlob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=kaName(o).replace(/[^\w .-]+/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Export failed: '+e.message,'err')}};
-/* The collar: its colour and pattern are the strip at the bottom of the sheet (KIT_UV.collar; the user, 2026-11-28: "the
-   collar line color and type is drawn in to bottom of image"). It is laid round the edge of the neck opening, a band of
-   the same width all the way, over whatever the sheet has there, so the opening cuts the design without moving it. */
-let KP_COLLAR=30;// how far the collar band reaches out from the neck opening, in pixels of the sheet (13 to a centimetre)
-function kpCollar(k,art){const P=KP.neck;if(!P||P.length<6)return;const [sx,sy,sw,sh]=KIT_UV.collar,W=KP_COLLAR,IN=12,n=P.length,y0=sy+Math.round(sh*.54),h0=sy+sh-y0;
-  const c=P.reduce((a,p)=>[a[0]+p[0]/n,a[1]+p[1]/n],[0,0]);let px;try{px=art.getContext('2d').getImageData(sx+sw/2,sy+sh-3,1,1).data}catch(e){return}
+/* The collar is its own piece of the sheet: the strip under the front (KIT_UV.collar; the user, 2026-11-28: "the collar line
+   color and type is drawn in to bottom of image"; 2026-12-10: "make the collar read its piece from the image and apply properly
+   around the neck"). The whole piece is read, every row from its own left end to its own right end (a maker may draw it
+   tapered: kpCollarPiece), and laid ONCE round the neck opening: its middle at the middle of the front, its two ends meeting at
+   the middle of the back, its bottom row at the edge of the opening and its top row where the collar meets the shirt. It lies
+   over whatever the sheet has there, so the opening cuts the design without moving it. */
+let KP_COLLAR=[6,36];// where the collar band lies, out from the edge of the neck opening, in pixels of the sheet (13 to a centimetre): the very edge is drawn in against the neck, so the piece starts a little out from it
+function kpCollarPiece(art){const [sx,sy,sw,sh]=KIT_UV.collar,M=12,W=sw+2*M,max=Math.round(sw*.15);let d;try{d=art.getContext('2d').getImageData(sx-M,sy,W,sh).data}catch(e){return null}
+  const far=(i,j)=>Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])>60,c=document.createElement('canvas');c.width=sw;c.height=sh;const k=c.getContext('2d');
+  // a row ends where it stops looking like the sheet beside the piece; a row that looks like it all along is the whole width
+  for(let y=0;y<sh;y++){const r=y*W*4,lo=r+8,ro=r+(W-3)*4;let l=M,q=W-M-1;while(l<M+max&&!far(r+l*4,lo))l++;if(l>=M+max)l=M;while(q>W-M-1-max&&!far(r+q*4,ro))q--;if(q<=W-M-1-max)q=W-M-1;
+    k.drawImage(art,sx-M+l,sy+y,q-l+1,1,0,y,sw,1)}
+  return c}
+// one three-cornered patch of a picture, drawn so that its corners t land on the corners p
+function kpTri(k,img,p,t){const [[x0,y0],[x1,y1],[x2,y2]]=p,[[u0,v0],[u1,v1],[u2,v2]]=t,den=(u1-u0)*(v2-v0)-(u2-u0)*(v1-v0);if(Math.abs(den)<1e-6)return;
+  const a=((x1-x0)*(v2-v0)-(x2-x0)*(v1-v0))/den,b=((y1-y0)*(v2-v0)-(y2-y0)*(v1-v0))/den,c=((x2-x0)*(u1-u0)-(x1-x0)*(u2-u0))/den,e=((y2-y0)*(u1-u0)-(y1-y0)*(u2-u0))/den;
+  const gx=(x0+x1+x2)/3,gy=(y0+y1+y2)/3,out=([x,y])=>{const l=Math.hypot(x-gx,y-gy)||1;return[x+(x-gx)/l*.9,y+(y-gy)/l*.9]};// a hair bigger, so no line shows between two patches
+  k.save();k.beginPath();p.map(out).forEach((q,i)=>i?k.lineTo(q[0],q[1]):k.moveTo(q[0],q[1]));k.closePath();k.clip();k.setTransform(a,b,c,e,x0-a*u0-c*v0,y0-b*u0-e*v0);k.drawImage(img,0,0);k.restore()}
+function kpCollar(k,art){const P=KP.neck;if(!P||P.length<6)return;const src=kpCollarPiece(art);if(!src)return;const sw=src.width,sh=src.height,[E,W]=KP_COLLAR,IN=12,n=P.length;
+  const c=P.reduce((a,p)=>[a[0]+p[0]/n,a[1]+p[1]/n],[0,0]);
+  // round the opening from the middle of the back (the top of the opening on the sheet), by the sheet's left to the front
+  let s=0;P.forEach((p,i)=>{if(p[1]<c[1]&&Math.abs(p[0]-c[0])<Math.abs(P[s][0]-c[0])||P[s][1]>=c[1])s=i});const Q=P.map((_,i)=>P[((s-i)%n+n)%n]);
+  const len=Q.map((p,i)=>Math.hypot(Q[(i+1)%n][0]-p[0],Q[(i+1)%n][1]-p[1])),T=len.reduce((a,b)=>a+b,0)||1;
   // each point of the edge, a little inside it and the band's width outside it, as places on the sheet
-  const at=(p,d)=>{const l=Math.hypot(p[0]-c[0],p[1]-c[1])||1;return[p[0]+(p[0]-c[0])/l*d,p[1]+(p[1]-c[1])/l*d]},I=P.map(p=>at(p,-IN)),O=P.map(p=>at(p,W));
-  k.save();k.fillStyle=`rgb(${px[0]},${px[1]},${px[2]})`;k.beginPath();O.forEach((p,i)=>i?k.lineTo(p[0],p[1]):k.moveTo(p[0],p[1]));k.closePath();k.fill();
-  let off=0;for(let i=0;i<n;i++){const j=(i+1)%n,len=Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1]);if(len<.5)continue;if(off+len+1>sw)off=0;const a=I[i],b=I[j],o=O[i];
-    k.setTransform((b[0]-a[0])/len,(b[1]-a[1])/len,(o[0]-a[0])/h0,(o[1]-a[1])/h0,a[0],a[1]);k.drawImage(art,sx+off,y0,len+1,h0,-.5,0,len+1.5,h0);off+=len}
-  k.restore();k.setTransform(1,0,0,1,0,0)}
+  const at=(p,d)=>{const l=Math.hypot(p[0]-c[0],p[1]-c[1])||1;return[p[0]+(p[0]-c[0])/l*d,p[1]+(p[1]-c[1])/l*d]};let u=0;
+  for(let i=0;i<n;i++){const j=(i+1)%n,u1=u+len[i]/T*sw;if(len[i]>.5){const e0=at(Q[i],E),e1=at(Q[j],E),o0=at(Q[i],W),o1=at(Q[j],W),i0=at(Q[i],-IN),i1=at(Q[j],-IN),B=sh-.5;
+      kpTri(k,src,[o0,o1,e0],[[u,.5],[u1,.5],[u,B]]);kpTri(k,src,[o1,e1,e0],[[u1,.5],[u1,B],[u,B]]);
+      // inside the edge: the piece's bottom row again, so the edge itself never shows the sheet under it
+      kpTri(k,src,[e0,e1,i0],[[u,B-1.5],[u1,B-1.5],[u,B]]);kpTri(k,src,[e1,i1,i0],[[u1,B-1.5],[u1,B],[u,B]])}u=u1}
+  k.setTransform(1,0,0,1,0,0)}
 // the artwork on the realistic player: the shirt is drawn from the sheet itself (kpKitUV); the shorts and socks go to their
 // places on his body texture.
 // The PES 2021 kit sheet (2048 px), as the user set out on 2026-11-20 from a real kit:
@@ -985,7 +1003,7 @@ function kpTextureArt(art,o){const x=KP.x;if(!x)return;const F='"Barlow Condense
   // back (upside down on the sheet, like the back itself), and on the shorts
   {const k=KP.kx;k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);k.drawImage(art,0,0,2048,2048);kpCollar(k,art);
     k.save();k.translate(1024,0);k.rotate(Math.PI);k.textAlign='center';k.textBaseline='middle';k.fillStyle=o.numberColor;const nm=String(o.shirtName||'').toUpperCase();
-    let fs=84;k.font=`700 ${fs}px ${F}`;while(k.measureText(nm).width>440&&fs>18){fs-=2;k.font=`700 ${fs}px ${F}`}k.fillText(nm,0,-826);k.font=`800 330px ${F}`;k.fillText(o.number,0,-610);k.restore();KP.ktex.needsUpdate=true}
+    let fs=84;k.font=`700 ${fs}px ${F}`;while(k.measureText(nm).width>440&&fs>18){fs-=2;k.font=`700 ${fs}px ${F}`}k.fillText(nm,0,-KP_BACK[0]);k.font=`800 330px ${F}`;k.fillText(o.number,0,-KP_BACK[1]);k.restore();KP.ktex.needsUpdate=true}
   x.textAlign='center';x.textBaseline='middle';x.fillStyle=o.numberColor;x.font=`700 ${KP_NUM[2]}px ${F}`;x.fillText(o.number,KP_NUM[0],KP_NUM[1]);
   // the shorts in the shirt's shadow
   [[0,294],[731,293]].forEach(([X,w])=>{const g=x.createLinearGradient(0,0,0,50);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.5,'rgba(0,0,0,.18)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X,0,w,50)});
