@@ -751,7 +751,7 @@ const k3Turn=()=>{if(KP.st==='ready'&&KP.cv.isConnected)kpRender()};const k3Cv=(
 /* ----- the realistic player: "Sports_Male_02" of the Microsoft Rocketbox avatar library (MIT, assets/player), drawn with
    three.js (vendor/three, loaded only when the Kit designer opens). His shirt, shorts and socks are repainted on his body
    texture from the designer. Until he has loaded his place shows a loading sign (k3Loading). ----- */
-const KP={st:'',T:null,r:null,scene:null,cam:null,root:null,cv:null,tex:null,base:null,x:null,kx:null,ktex:null,kmat:null,neck:null};
+const KP={st:'',T:null,r:null,scene:null,cam:null,root:null,cv:null,tex:null,base:null,x:null,kx:null,ktex:null,kmat:null,collar:null};
 let KP_NUM=[198,138,26];/* the shorts number on his body texture: across, down, size (front of the right thigh, towards its outer side: the user, 2026-12-10, "move the thigh number more to the left"; 222 was the middle of the thigh and 188 is on the side stripes) */let KP_BACK=[716,500];/* the name and the number on the back, as rows of the kit sheet (the back runs from its hem at row 48 up to the neck at row 896): the number in the middle of the back, the name above it (the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"; they were at 826 and 610) */const KP_ARMS=.72;let KP_FOLDS=2.2;// strength of the cloth folds// how far the arms come down from the model's A-pose (radians)
 async function kpLoad(){if(KP.st)return;KP.st='loading';
   try{const T=KP.T=await import('../vendor/three/three.module.js');const {FBXLoader}=await import('../vendor/three/FBXLoader.js');
@@ -862,11 +862,31 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     seam.sort((a,b)=>a.v-b.v);if(seam.length<4)return;
     const at=v=>{let k=1;while(k<seam.length-1&&v>seam[k].v)k++;const a=seam[k-1],b=seam[k],t=clamp((v-a.v)/((b.v-a.v)||1),0,1);return{u:a.u+(b.u-a.u)*t,X:a.X+(b.X-a.X)*t,Y:a.Y+(b.Y-a.Y)*t}};
     I.ix.forEach(i=>{const B=at(vv[i]),s=clamp((uu[i]-cu)/((B.u-cu)||1),0,1),Yc=KP_PAT.mid+(vv[i]-vm)*kY;put(i,cX+s*(B.X-cX),Yc+s*(B.Y-Yc))})});
-  // the edge of the neck opening, as places on the sheet, in order round the neck: the collar is drawn along it (kpCollar)
+  // the edge of the neck opening, in order round the neck: the collar is drawn along it (kpCollar)
   {const cnt=new Map(),key=i=>Math.round(uu[i]*4)*8192+Math.round(vv[i]*4),inN=i=>uu[i]>465&&uu[i]<560&&vv[i]>455&&vv[i]<525,T3=new Set(body.ix);
     for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{const ka=key(a),kb=key(b),k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=cnt.get(k);if(e)e.n++;else cnt.set(k,{n:1,a,b})})}
-    const pts=new Map();cnt.forEach(e=>{if(e.n===1&&inN(e.a)&&inN(e.b))[e.a,e.b].forEach(i=>pts.set(key(i),[art[i*2],art[i*2+1]]))});const P=[...pts.values()];
-    if(P.length>=6){const c=P.reduce((a,p)=>[a[0]+p[0]/P.length,a[1]+p[1]/P.length],[0,0]);KP.neck=P.sort((a,b)=>Math.atan2(a[1]-c[1],a[0]-c[0])-Math.atan2(b[1]-c[1],b[0]-c[0]))}}
+    const pts=new Map();cnt.forEach(e=>{if(e.n===1&&inN(e.a)&&inN(e.b))[e.a,e.b].forEach(i=>pts.set(key(i),i))});const E=[...pts.values()];KP.collar=null;
+    if(E.length>=6){const n=E.length,c=E.reduce((a,i)=>[a[0]+art[i*2]/n,a[1]+art[i*2+1]/n],[0,0]),ang=i=>Math.atan2(art[i*2+1]-c[1],art[i*2]-c[0]);E.sort((a,b)=>ang(a)-ang(b));
+      // round the opening from the middle of the back (the top of the opening on the sheet), by the sheet's left to the front
+      let s=0;E.forEach((i,k)=>{const y=art[i*2+1],x=Math.abs(art[i*2]-c[0]);if(y<c[1]&&x<Math.abs(art[E[s]*2]-c[0])||art[E[s]*2+1]>=c[1])s=k});
+      let R3=E.map((_,k)=>{const i=E[((s-k)%n+n)%n];return[P.getX(i),P.getY(i),P.getZ(i)]});
+      // THE COLLAR IS ROUND ON THE PLAYER, NOT ON THE SHEET (the user, 2026-12-10: "the collar still doesn't look round"): the edge
+      // of the opening is taken as it lies on him, its corners rounded off, and every point of the shirt near it is given how
+      // far it is from that line (centimetres) and how far round the neck (0 to 1). kpCollar draws the piece by those two.
+      for(let r=0;r<2;r++)R3=R3.flatMap((p,k)=>{const q=R3[(k+1)%R3.length];return[[0,1,2].map(j=>p[j]*.75+q[j]*.25),[0,1,2].map(j=>p[j]*.25+q[j]*.75)]});
+      const m=R3.length,len=R3.map((p,k)=>Math.hypot(...[0,1,2].map(j=>R3[(k+1)%m][j]-p[j]))),cum=[0];len.forEach((l,k)=>cum.push(cum[k]+l));const T=cum[m]||1,zl=Math.min(...R3.map(p=>p[2]))-14;
+      const near=([x,y,z])=>{if(z<zl)return null;let bd=1e9,bu=0;
+        for(let k=0;k<m;k++){const a=R3[k],q=R3[(k+1)%m],ex=q[0]-a[0],ey=q[1]-a[1],ez=q[2]-a[2],t=clamp(((x-a[0])*ex+(y-a[1])*ey+(z-a[2])*ez)/((len[k]*len[k])||1),0,1),d=Math.hypot(x-a[0]-ex*t,y-a[1]-ey*t,z-a[2]-ez*t);if(d<bd){bd=d;bu=(cum[k]+len[k]*t)/T}}
+        return bd<14?[bu,bd]:null};
+      // a patch of the shirt is cut into 16 smaller ones first: the distance from a curved line is not even across a big patch,
+      // and the band's outer edge came out in scallops
+      const tris=[],mid=(a,b)=>a.map((v,j)=>(v+b[j])/2),cut=(q,g,lv)=>{const t=q.map(near);if(t.some(v=>!v)||Math.min(t[0][1],t[1][1],t[2][1])>KP_COLLAR[1])return;
+        if(lv){const q2=[mid(q[0],q[1]),mid(q[1],q[2]),mid(q[2],q[0])],g2=[mid(g[0],g[1]),mid(g[1],g[2]),mid(g[2],g[0])];
+          [[0,0,2],[1,1,0],[2,2,1]].forEach(([c,a,b])=>cut([q[c],q2[a],q2[b]],[g[c],g2[a],g2[b]],lv-1));cut(q2,g2,lv-1);return}
+        const wrap=Math.max(t[0][0],t[1][0],t[2][0])-Math.min(t[0][0],t[1][0],t[2][0])>.5;// a patch across the join at the back of the neck
+        tris.push({p:g,t:t.map(v=>[wrap&&v[0]<.5?v[0]+1:v[0],v[1]])})};
+      for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;const J=[i,i+1,i+2];cut(J.map(j=>[P.getX(j),P.getY(j),P.getZ(j)]),J.map(j=>[art[j*2],art[j*2+1]]),2)}
+      if(tris.length)KP.collar=tris}}
   // the inside of a cuff: the cuff's own colour
   lips.forEach(I=>{const left=I.a<512;I.ix.forEach(i=>put(i,left?KP_PAT.cuff+8:2048-KP_PAT.cuff-8,KP_PAT.mid))});
   const uv1=new Float32Array(N*2);for(let i=0;i<N;i++){uv1[i*2]=art[i*2]/2048;uv1[i*2+1]=1-art[i*2+1]/2048}g.setAttribute('uv1',new KP.T.BufferAttribute(uv1,2));
@@ -954,9 +974,11 @@ ACT.kaExport=async()=>{const o=S.ui.kit;if(!o||!KA.flat)return;try{const b=await
    color and type is drawn in to bottom of image"; 2026-12-10: "make the collar read its piece from the image and apply properly
    around the neck"). The whole piece is read, every row from its own left end to its own right end (a maker may draw it
    tapered: kpCollarPiece), and laid ONCE round the neck opening: its middle at the middle of the front, its two ends meeting at
-   the middle of the back, its bottom row at the edge of the opening and its top row where the collar meets the shirt. It lies
+   the middle of the back, its bottom row at the edge of the opening and its top row where the collar meets the shirt. It is
+   a band of one width ON THE PLAYER (kpKitUV works out, for every point of the shirt near the opening, how far it is from
+   the edge and how far round the neck: KP.collar), so it comes out round whatever shape that band has on the sheet. It lies
    over whatever the sheet has there, so the opening cuts the design without moving it. */
-let KP_COLLAR=[6,36];// where the collar band lies, out from the edge of the neck opening, in pixels of the sheet (13 to a centimetre): the very edge is drawn in against the neck, so the piece starts a little out from it
+let KP_COLLAR=[.4,2.8];// where the collar band lies on the player, in centimetres out from the edge of the neck opening: the very edge is drawn in against the neck, so the piece starts a little out from it
 function kpCollarPiece(art){const [sx,sy,sw,sh]=KIT_UV.collar,M=12,W=sw+2*M,max=Math.round(sw*.15);let d;try{d=art.getContext('2d').getImageData(sx-M,sy,W,sh).data}catch(e){return null}
   const far=(i,j)=>Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])>60,c=document.createElement('canvas');c.width=sw;c.height=sh;const k=c.getContext('2d');
   // a row ends where it stops looking like the sheet beside the piece; a row that looks like it all along is the whole width
@@ -968,18 +990,11 @@ function kpTri(k,img,p,t){const [[x0,y0],[x1,y1],[x2,y2]]=p,[[u0,v0],[u1,v1],[u2
   const a=((x1-x0)*(v2-v0)-(x2-x0)*(v1-v0))/den,b=((y1-y0)*(v2-v0)-(y2-y0)*(v1-v0))/den,c=((x2-x0)*(u1-u0)-(x1-x0)*(u2-u0))/den,e=((y2-y0)*(u1-u0)-(y1-y0)*(u2-u0))/den;
   const gx=(x0+x1+x2)/3,gy=(y0+y1+y2)/3,out=([x,y])=>{const l=Math.hypot(x-gx,y-gy)||1;return[x+(x-gx)/l*.9,y+(y-gy)/l*.9]};// a hair bigger, so no line shows between two patches
   k.save();k.beginPath();p.map(out).forEach((q,i)=>i?k.lineTo(q[0],q[1]):k.moveTo(q[0],q[1]));k.closePath();k.clip();k.setTransform(a,b,c,e,x0-a*u0-c*v0,y0-b*u0-e*v0);k.drawImage(img,0,0);k.restore()}
-function kpCollar(k,art){const P=KP.neck;if(!P||P.length<6)return;const src=kpCollarPiece(art);if(!src)return;const sw=src.width,sh=src.height,[E,W]=KP_COLLAR,IN=12,n=P.length;
-  const c=P.reduce((a,p)=>[a[0]+p[0]/n,a[1]+p[1]/n],[0,0]);
-  // round the opening from the middle of the back (the top of the opening on the sheet), by the sheet's left to the front
-  let s=0;P.forEach((p,i)=>{if(p[1]<c[1]&&Math.abs(p[0]-c[0])<Math.abs(P[s][0]-c[0])||P[s][1]>=c[1])s=i});const Q=P.map((_,i)=>P[((s-i)%n+n)%n]);
-  const len=Q.map((p,i)=>Math.hypot(Q[(i+1)%n][0]-p[0],Q[(i+1)%n][1]-p[1])),T=len.reduce((a,b)=>a+b,0)||1;
-  // each point of the edge, a little inside it and the band's width outside it, as places on the sheet
-  const at=(p,d)=>{const l=Math.hypot(p[0]-c[0],p[1]-c[1])||1;return[p[0]+(p[0]-c[0])/l*d,p[1]+(p[1]-c[1])/l*d]};let u=0;
-  for(let i=0;i<n;i++){const j=(i+1)%n,u1=u+len[i]/T*sw;if(len[i]>.5){const e0=at(Q[i],E),e1=at(Q[j],E),o0=at(Q[i],W),o1=at(Q[j],W),i0=at(Q[i],-IN),i1=at(Q[j],-IN),B=sh-.5;
-      kpTri(k,src,[o0,o1,e0],[[u,.5],[u1,.5],[u,B]]);kpTri(k,src,[o1,e1,e0],[[u1,.5],[u1,B],[u,B]]);
-      // inside the edge: the piece's bottom row again, so the edge itself never shows the sheet under it
-      kpTri(k,src,[e0,e1,i0],[[u,B-1.5],[u1,B-1.5],[u,B]]);kpTri(k,src,[e1,i1,i0],[[u1,B-1.5],[u1,B],[u,B]])}u=u1}
-  k.setTransform(1,0,0,1,0,0)}
+function kpCollar(k,art){const C=KP.collar;if(!C)return;const src=kpCollarPiece(art);if(!src)return;const sw=src.width,sh=src.height,[E,W]=KP_COLLAR,TOP=Math.ceil(sh*(14-W)/(W-E))+4,BOT=Math.ceil(sh*E/(W-E))+4;
+  // the piece twice side by side (a patch may cross the join at the back), nothing above it (the shirt shows beyond the band)
+  // and its bottom row again below it (the edge itself never shows the sheet under it)
+  const c=document.createElement('canvas');c.width=sw*2;c.height=TOP+sh+BOT;const x=c.getContext('2d');[0,sw].forEach(X=>{x.drawImage(src,X,TOP);x.drawImage(src,0,sh-1,sw,1,X,TOP+sh,sw,BOT)});
+  const y=d=>TOP+sh*(1-(d-E)/(W-E));C.forEach(T=>kpTri(k,c,T.p,T.t.map(([u,d])=>[u*sw,y(d)])));k.setTransform(1,0,0,1,0,0)}
 // the artwork on the realistic player: the shirt is drawn from the sheet itself (kpKitUV); the shorts and socks go to their
 // places on his body texture.
 // The PES 2021 kit sheet (2048 px), as the user set out on 2026-11-20 from a real kit:

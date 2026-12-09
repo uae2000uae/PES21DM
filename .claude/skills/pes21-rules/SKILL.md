@@ -2709,7 +2709,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   half of the strip was used, repeated at its own scale, so a stripe drawn in the piece never showed): the whole piece,
   each row from its own left end to its own right end (a maker may draw it tapered: `kpCollarPiece`), its middle at the
   middle of the front and its ends meeting at the middle of the back, its bottom row at the edge of the opening and its
-  top row where the collar meets the shirt (`kpCollar`, `KP_COLLAR`). Which way up and which way round the game lays the
+  top row where the collar meets the shirt (`kpCollar`, `KP_COLLAR`). **The collar is a band of one width on the
+  player, not on the sheet** (the user, the same day: "the collar still doesn't look round"; a band of one width drawn
+  on the flat sheet came out wavy and pointed at the front): for every point of the shirt near the opening `kpKitUV` works
+  out how far it is from the edge of the opening on the player, in centimetres, and how far round the neck, and the piece
+  is drawn by those two (`KP.collar`; `KP_COLLAR` is 0.4 to 2.8 cm from the edge). Which way up and which way round the game lays the
   piece is read off the sheets (REAL MADRID CF's piece is narrower at the bottom, as a collar is at the neck), not seen
   in the game (`docs/GAME_TESTS.md` 58). A kit drawn from colours fills the piece with the trim colour. **The name and number the game adds are
   shown where it puts them**: the number in the middle of the back with the name above it (`KP_BACK`: rows 716 and 500
