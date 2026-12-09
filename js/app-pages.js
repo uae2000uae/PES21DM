@@ -686,7 +686,7 @@ function kitTab(){
       <div class="row" style="margin-top:12px"><button class="primary" data-act="kaSave" ${t&&k?'':'disabled'}>Save and replace</button><button data-act="kaExport">Export PNG</button><span class="small muted">Nothing is saved until you press Save and replace.</span></div></div>`})()}
      <div class="canvas-wrap"><canvas id="kit-c" width="900" height="560"></canvas></div></div></div>`;
 }
-document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#kdf'))return;if(el.dataset.kd63){if(el.value==='')return;S.ui.kit[el.dataset.kd63]=tdHex(col63Read(el));drawKitPreview();return}if(!el.dataset.kd)return;const o=S.ui.kit;const k=el.dataset.kd;
+document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#kdf'))return;if(el.dataset.kd63){if(el.value==='')return;S.ui.kit[el.dataset.kd63]=tdHex(col63Read(el));if(el.dataset.kd63==='numberColor')S.ui.kit.numSet=true;drawKitPreview();return}if(!el.dataset.kd)return;const o=S.ui.kit;const k=el.dataset.kd;
   if(k==='teamId'){S.ui.kit=defKit(S.teams[el.value],0);rerender();kitTexColours(S.ui.kit);return}if(k==='i'){S.ui.kit=defKit(S.teams[o.teamId],+el.value);rerender();kitTexColours(S.ui.kit);return}
   o[k]=k==='n'?+el.value:el.value;drawKitPreview()});
 function shirtPath(cx,y,s){const p=new Path2D();p.moveTo(cx-38*s,y);p.quadraticCurveTo(cx,y+24*s,cx+38*s,y);p.lineTo(cx+96*s,y+14*s);p.lineTo(cx+146*s,y+78*s);p.lineTo(cx+112*s,y+106*s);p.lineTo(cx+90*s,y+82*s);p.lineTo(cx+90*s,y+262*s);
@@ -1001,9 +1001,10 @@ document.addEventListener('pointermove',e=>{const d=K3.drag;if(!d||e.pointerId!=
 document.addEventListener('keydown',e=>{if(!e.target||!/^kit-3d(-gl)?$/.test(e.target.id||''))return;const d={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(!d)return;e.preventDefault();K3.yaw+=d;k3Turn()});
 async function drawKitPreview(){const c=$('#kit-c');if(!c)return;const o=S.ui.kit;const t=S.teams[o.teamId];let em=null;
   if(t&&t.emblem&&S.images[t.emblem]){try{em=await loadImage(Store.url(S.images[t.emblem].ref))}catch(e){}}drawKit(c.getContext('2d'),o,em);k3Draw(o,em);kaEnsure(o)}
-// The numbers colour goes into the team's file (team.det.nums, the strip of this kit), when the game lets this team's strips change.
+// The numbers colour goes into the team's file (team.det.nums, the strip of this kit), when the game lets this team's strips change
+// and only when it was typed here: a colour Claude suggested or the file's own is never written by Apply.
 ACT.applyKit=async()=>{const o=S.ui.kit;const t=S.teams[o.teamId];if(!t)return;const k=t.kits[o.i];if(!k)return;
-  const x=await kdStrip(o),num=!!(x&&!x.lock&&o.numFile&&kgSet(t,x.F,x.s.id,'num',hexTo63(o.numberColor)));
+  const x=await kdStrip(o),num=!!(x&&!x.lock&&o.numFile&&o.numSet&&kgSet(t,x.F,x.s.id,'num',hexTo63(o.numberColor)));
   Object.assign(k,{shirt:o.shirt,second:o.second,shorts:o.shorts,socks:o.socks,numberColor:o.numberColor,collar:o.collar,sponsor:o.sponsor,design:{pattern:o.pattern,trim:o.trim,sponsorColor:o.sponsorColor,number:o.number,shirtName:o.shirtName,n:o.n}});saveTeam(t);toast('Kit colours saved to '+t.name+' '+kitLabel(t,k.slot)+(num?'. The numbers colour is written into the team’s file by the next export':''),'ok')};
 ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);const o=S.ui.kit;const t=S.teams[o.teamId];const ref=await Store.putBlob(b,'image/png');
   saveImage({id:uid(),kind:'kitref',name:(t?t.name+' '+((t.kits[o.i]||{}).slot||''):'Kit')+' preview',ref,w:c.width,h:c.height,size:b.size,createdAt:Date.now()});toast('Preview saved to the library','ok')};
