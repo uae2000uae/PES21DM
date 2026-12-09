@@ -299,7 +299,10 @@ What the user set in Teams → a team → Team info → *Detailed Settings*, and
 green, blue, each 0 to 63), `strips` (base colour by strip ID: 0 outfield 1st, 1 outfield 2nd, 128 goalkeeper's 1st, 2
 outfield 3rd, 3 outfield 4th), `back` (the backdrop colour behind the sponsor boards, 0 to 63 each), `spFix` (true: Health check's repair of sponsor
 boards named without a number), `rivals` (three team codes, 0 = none), `banners` (four texts), `xi` (eleven player ids by
-turn, null = as the file has it), `roles` (`cap`, `pk`, `lfk`, `sfk`, `fk2`, `lck`, `rck`: a player id). A key is there
+turn, null = as the file has it), `roles` (`cap`, `pk`, `lfk`, `sfk`, `fk2`, `lck`, `rck`: a player id). Set on the Kits
+tab and by the kit designer (9 December 2026): `nums` (a strip's numbers-and-name colour by strip ID, written to both
+places a strip record has for it) and `snums` (its shorts number colour), 0 to 63 each; `strips` can be set there too.
+Not seen in the game yet (`docs/GAME_TESTS.md` 57). A key is there
 only while its value differs from the team's starting file; an empty `det` is removed. `c1` goes with `strips[0]` and
 `c2` with `strips[2]` (one control sets both). `team.det` is part of `ofHash`, so a team with any is written again by
 the next export, and `TED.build` writes it over the starting file (`TED.detWrite` for the team part, the team sheet and

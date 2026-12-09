@@ -77,6 +77,16 @@ TED.DET={BACK:[[105,4],[106,2],[107,0]],C1:[[102,2],[103,0],[110,0]],C2:[[110,6]
 TED.rgb=(d,L)=>L.map(([o,b])=>TED.readBits(d,o,b,6));
 TED.setRgb=(d,L,c)=>L.forEach(([o,b],i)=>TED.writeBits(d,o,b,6,c[i]));
 TED.stripBase=o=>[[o+23,0],[o+89,0],[o+89,6]];
+/* The number colours of a strip (the user, 9 December 2026: "the number color is important, we must have known where its located in
+   the .ted file. don't remove it, find it and link it"). Read off the option file's 793 strip records on that day: three more
+   colours of three 6-bit values each stand in a record, at byte 57 bit 4, at byte 62 bit 2 (then the low six bits of bytes 63
+   and 64) and at byte 72 bit 0. The first two are the same colour in 768 of the 793 and are what the eye expects of the
+   numbers (FC BARCELONA 54/43/6 gold, LAZIO 3/11/27 navy on sky blue, MILAN's 1st 56/56/56 on red and black, its white 2nd
+   10/10/10); the third goes with the shorts (LIVERPOOL's white 2nd strip: 48/5/7 and 54/6/9 on the shirt, 63/63/63 on its red
+   shorts; COSTA RICA's red 1st: white on the shirt, 54/6/9 on its white shorts). So: numbers and name = the first two, set
+   together; shorts number = the third. Which of the first two is the back number and which the name or chest number is not
+   known, and none of this has been seen in the game yet (docs/GAME_TESTS.md 57). The low four bits of byte 57 are left alone. */
+TED.stripNum=o=>[[o+57,4],[o+58,2],[o+59,0]];TED.stripNum2=o=>[[o+62,2],[o+63,0],[o+64,0]];TED.stripSNum=o=>[[o+72,0],[o+72,6],[o+73,4]];
 TED.stripName=id=>TED.DET.STRIP[id]||(id>=128?'Goalkeeper’s strip '+(id-127):'Outfield strip '+(id+1));
 /* A kit is named by the strip its file says it is, never by its place among the five kit records (the user, 7 December 2026:
    "fix the kits tab naming"). Of the option file's 679 files, 28 have their 3rd or 4th strip in the first or second place, and
@@ -86,7 +96,7 @@ TED.stripName=id=>TED.DET.STRIP[id]||(id>=128?'Goalkeeper’s strip '+(id-127):'
 const KIT_PLACE_ID=[0,1,128,2,3];
 const kitPlaceLabel=slot=>{const k=OF_KIT_SLOT.indexOf(slot);return k<0?String(slot):TED.stripName(KIT_PLACE_ID[k])};
 // the strips a team file carries: record place k, strip ID, base colour, picture name
-TED.strips=d=>{const D=TED.DET,out=[];for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;out.push({k,id:v%16384,base:TED.rgb(d,TED.stripBase(o)),file:TED.readStr(d,o+D.KITNAME,33)})}return out};
+TED.strips=d=>{const D=TED.DET,out=[];for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;out.push({k,id:v%16384,base:TED.rgb(d,TED.stripBase(o)),num:TED.rgb(d,TED.stripNum(o)),num2:TED.rgb(d,TED.stripNum2(o)),snum:TED.rgb(d,TED.stripSNum(o)),file:TED.readStr(d,o+D.KITNAME,33)})}return out};
 // everything Detailed Settings shows, as the file has it
 TED.detail=d=>{const D=TED.DET,A=TED.ASSIGN,ids=Array.from({length:40},(_,i)=>TED.readNum(d,A+4+i*4,4)),at=v=>v<40?ids[v]||0:0;
   const roles={};D.ROLE.forEach((k,i)=>{roles[k]=at(d[D.ROLES+i])});
@@ -102,7 +112,8 @@ TED.detWrite=(d,det)=>{if(!det)return;const D=TED.DET,own=d[D.OWN]===0;{const b=
   if(det.spFix){let any=false;[569,602,635].forEach((o,i)=>{const n=TED.readStr(d,o,33);if(!n)return;any=true;if(TED.readNum(d,SP_NUM[i],4)===SP_NONE)TED.writeNum(d,SP_NUM[i],4,spNumFor(n))});if(any)d[113]|=0x60}
   // a team the game keeps the strips of: colours stay the game's; its rivals and banners are written (GAME_TESTS 47, T13, 7 December 2026)
   if(own){const c1=detClean(det.c1),c2=detClean(det.c2);if(c1)TED.setRgb(d,D.C1,c1);if(c2)TED.setRgb(d,D.C2,c2);
-    for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c)}}
+    for(let k=0;k<5;k++){const o=D.KIT+D.KITLEN*k,v=TED.readNum(d,o,4);if(!v)continue;const c=detClean((det.strips||{})[v%16384]);if(c)TED.setRgb(d,TED.stripBase(o),c);
+      const n=detClean((det.nums||{})[v%16384]);if(n){TED.setRgb(d,TED.stripNum(o),n);TED.setRgb(d,TED.stripNum2(o),n)}const sn=detClean((det.snums||{})[v%16384]);if(sn)TED.setRgb(d,TED.stripSNum(o),sn)}}
   if(Array.isArray(det.rivals)){const me=TED.readNum(d,TED.TEAM,4),L=[...new Set(det.rivals.map(v=>+v||0).filter(v=>v>0&&v<D.NONE&&v!==me))].slice(0,3);for(let i=0;i<3;i++)TED.writeNum(d,D.RIV+4*i,4,L[i]||D.NONE)}
   if(Array.isArray(det.banners)){const L=det.banners.map(banClean).filter(Boolean).slice(0,4);const B=TED.BANNER;
     for(let i=0;i<B.n;i++)TED.writeStr(d,B.at+i*B.len,B.len,L[i]||'');for(let i=0;i<4;i++)d[D.BANIDX+i]=L.length>1&&i<L.length?i:0}};

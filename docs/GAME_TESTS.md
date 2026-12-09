@@ -49,6 +49,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 54 | Can a team file bring a new player on a new player ID? | Open: rewritten on 7 December 2026, files not built. The lock on new IDs stays |
 | 55 | Can a team file bring a new team on a new team ID? | Open: rewritten on 7 December 2026, files not built |
 | 56 | What happens to a player whose ID is replaced with his eFootball ID? | Open: rewritten on 7 December 2026, files not built. The studio keeps the two apart until then |
+| 57 | Do a strip's number colours show in the game as the Kits tab sets them, and which is which? | Open (9 December 2026): the places were read off the option file's strip records; nothing seen in the game yet |
 
 ---
 
@@ -1400,5 +1401,38 @@ rating in the game, and the same for the other man where there is one)
 | E2 shows the right name with the other man's face, or takes the other man from his club | An eFootball number must never be written as an ID: the rule stays as it is, for good. |
 | E3 accepted and he shows as himself | Such a number works as a new ID: it joins question 54's answer, and the studio may use it for a player who has no ID. |
 | E3 and E4 refused | eFootball's numbers are only for looking a player up; nothing else changes. |
+
+**Result:** (not tested yet)
+
+---
+
+## 57. Do a strip's number colours show in the game as the Kits tab sets them, and which is which?
+
+**Why it matters:** the user, 9 December 2026: "the number color is important, we must have known where its located in
+the .ted file. don't remove it, find it and link it". Three colours were found in each strip record (132 bytes from 1668
++ 132 x place) by reading the option file's 793 records: A at byte 57 bit 4, B at byte 62 bit 2 (then the low six bits
+of bytes 63 and 64), C at byte 72 bit 0, three 6-bit values each. A and B are the same in 768 of 793 and look like the
+shirt's numbers (FC BARCELONA gold, LAZIO navy, MILAN white on the 1st and black on the 2nd); C goes with the shorts
+(LIVERPOOL's 2nd, COSTA RICA's 1st). The Kits tab writes A and B together as *Numbers and name* and C as *Shorts
+number*. It is a belief: no file with these bytes changed has been imported, and which of A and B is the back number,
+the chest number or the name is not known. *Depends on it:* rule book "A kit card shows the strip's colours in the
+game"; `TED.stripNum`, `TED.stripNum2`, `TED.stripSNum`, `TED.detWrite` (app-team-files.js), `kgSet`, `kgHTML`
+(app-team-detail.js), `team.det.nums`, `team.det.snums`.
+
+**Test** (no file is built yet; a team with its own strips, one the user does not mind seeing changed, snapshot first)
+1. N1: on Teams, the team, Kits, set the Outfield 1st *Numbers and name* to 63 / 0 / 63 (pink) and its *Shorts number*
+   to 0 / 63 / 0 (green). Export *Changes only*, *Save on this computer*: one team file and the pictures it names. Run the
+   export check on it. Import it, then look at the 1st strip in Edit, Strip, and in a match: back number, chest number,
+   name, shorts number.
+2. N2, only if N1 is accepted and to tell A from B: the studio builds one file with A pink, B yellow (63 / 63 / 0) and C
+   green on the same strip. Write down which part shows which colour.
+3. Restore: the team's file from before the test, with its pictures.
+
+| The game shows | What it means for the app |
+|---|---|
+| N1 accepted, numbers and name pink, shorts number green | Record it as tested; the controls stay as built. |
+| N1 accepted, only some parts in the set colour | N2 decides which place is which; the card gets one control per part the game shows. |
+| N1 accepted, nothing changed | These bytes are not the number colours: the controls leave the Kits tab and the kit designer until the places are read from a game export with the colours set in Edit mode. |
+| N1 refused | The same, and the message is written here. |
 
 **Result:** (not tested yet)

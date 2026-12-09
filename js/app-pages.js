@@ -328,19 +328,14 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.clo
   let v=el.value;const k=el.dataset.k;if(k.startsWith('colors.')){t.colors=t.colors||['#000000','#ffffff'];t.colors[+k.split('.')[1]]=v}else{if(NUMERIC.has(k))v=v===''?'':+v;if(k==='short'){v=shortClean(v).slice(0,3);el.value=v}setP(t,k,v)}
   saveTeam(t);if(['name','compId','short'].includes(k))rerender()});
 function kitsTab(t){const own=OF_KIT_SLOT.filter((s,i)=>{const k=(t.kits||[]).find(z=>z.slot===s);return !(k&&S.images[k.img])&&ofOwnSlot(t,'kit:'+i)});
-  return `${own.length?`<p class="small" style="margin:0 0 8px">${pesOwnTag()} The option file names no kit texture for ${esc(own.map(s=>kitLabel(t,s)).join(', '))}, so PES 2021 shows the game's own kit${own.length>1?'s':''} there. Add a kit and choose a texture to replace one.</p>`:''}<p class="small muted">Kit textures import as <b>Strip</b> images (PNG, up to 2048×2048). The colours, collar and sponsor here are for a kit the studio draws and for the Update Sheet. A strip's base colour in the game is set in Team info → Detailed Settings.</p>
-  <div class="grid g2">${(t.kits||[]).map((k,i)=>`<div class="card"><div class="row"><h3 style="margin:0">${esc(kitLabel(t,k.slot))}</h3><span class="spacer"></span><button class="sm ghost danger" data-act="delKit" data-i="${i}">Remove</button></div>
+  return `${own.length?`<p class="small" style="margin:0 0 8px">${pesOwnTag()} The option file names no kit texture for ${esc(own.map(s=>kitLabel(t,s)).join(', '))}, so PES 2021 shows the game's own kit${own.length>1?'s':''} there. Add a kit and choose a texture to replace one.</p>`:''}<p class="small muted">Kit textures import as <b>Strip</b> images (PNG, up to 2048×2048). Under each kit are the colours its strip has in the game: shirt base colour, numbers and name, shorts number.</p>
+  <div class="grid g2">${(after.push(()=>kgFill(t)),t.kits||[]).map((k,i)=>`<div class="card" data-kit="${i}"><div class="row"><h3 style="margin:0">${esc(kitLabel(t,k.slot))}</h3><span class="spacer"></span><button class="sm ghost danger" data-act="delKit" data-i="${i}">Remove</button></div>
     <div class="row" style="margin:10px 0">${slotThumb(t,'kit:'+OF_KIT_SLOT.indexOf(k.slot),k.img,'lg')}<div class="grid" style="gap:6px"><button class="sm" data-act="pickImage" data-kind="kit" data-target="kit:${t.id}:${i}">Texture: choose or upload</button>${k.img?`<button class="sm ghost" data-act="clearKitImg" data-i="${i}">Remove texture</button>`:''}<button class="sm" data-act="openKitDesigner" data-team="${t.id}" data-i="${i}">Open in kit designer</button></div></div>${!S.images[k.img]&&ofOwnSlot(t,'kit:'+OF_KIT_SLOT.indexOf(k.slot))?pesOwnNote('kit texture'):''}
     <div class="form kitf" data-i="${i}">
       <label class="f">Slot<select data-k="slot">${opts(KIT_SLOTS,k.slot,s=>kitLabel(t,s))}</select></label>
-      <label class="f">Shirt<input type="color" data-k="shirt" value="${esc(hexOr(k.shirt,'#ffffff'))}"></label>
-      <label class="f">Shirt 2nd<input type="color" data-k="second" value="${esc(hexOr(k.second,'#ffffff'))}"></label>
-      <label class="f">Shorts<input type="color" data-k="shorts" value="${esc(hexOr(k.shorts,'#ffffff'))}"></label>
-      <label class="f">Socks<input type="color" data-k="socks" value="${esc(hexOr(k.socks,'#ffffff'))}"></label>
-      <label class="f">Numbers<input type="color" data-k="numberColor" value="${esc(hexOr(k.numberColor,'#111111'))}"></label>
       <label class="f">Collar<select data-k="collar">${opts(COLLARS,k.collar)}</select></label>
       <label class="f">Sponsor<input type="text" data-k="sponsor" value="${esc(k.sponsor)}"></label>
-    </div>${kitSetupHTML(t,k,i)}</div>`).join('')}</div>
+    </div>${kgBox(t)}${kitSetupHTML(t,k,i)}</div>`).join('')}</div>
   <div class="row" style="margin-top:12px"><button data-act="addKit">Add kit</button></div>`;
 }
 document.addEventListener('change',e=>{const el=e.target;const f=el.closest&&el.closest('.kitf');if(!f||!el.dataset.k)return;const t=S.teams[S.ui.teamId];const k=t&&t.kits[+f.dataset.i];if(!k)return;k[el.dataset.k]=el.value;saveTeam(t)});
@@ -659,23 +654,23 @@ async function kitTexColours(o){const im=o&&o.fromTex&&S.images[o.img];if(!im)re
 ACT.openKitDesigner=el=>{S.ui.kit=defKit(S.teams[el.dataset.team],+el.dataset.i);S.ui.studioTab='kit';location.hash='studio';rerender();kitTexColours(S.ui.kit)};
 function kitTab(){
   const o=S.ui.kit=S.ui.kit||defKit(S.teams[S.ui.teamId],0);const t=S.teams[o.teamId];
-  after.push(drawKitPreview);after.push(kaPaint);if(o.fromTex)setTimeout(()=>kitTexColours(o),0);
+  after.push(drawKitPreview);after.push(kaPaint);if(o.fromTex)setTimeout(()=>kitTexColours(o),0);after.push(()=>kdNumFill(o));
+  // Colours are set as the game has them, red, green and blue from 0 to 63 (the user, 9 December 2026: "the kit editor still use 255
+  // value RGB instead of the 63 needed for the game"). The colours the artwork is drawn from are offered only while it is drawn
+  // from them: with the kit's saved image they change nothing the game shows. Numbers and name is the strip's colour in the team's file.
+  const kk=kaKit(o),drawn=!(kk&&kk.img&&S.images[kk.img])||(KA.key===kaKey(o)&&KA.mode==='colours');
+  const c63=(key,label)=>`<label class="f">${label}${col63HTML(`data-kd63="${key}"`,hexTo63(o[key]),label)}</label>`;
   const tex=o.img&&S.images[o.img]?`<div class="card" style="margin-bottom:12px"><div class="row" style="align-items:center;gap:12px">${imgThumb(o.img,'lg')}<div class="small"><b>${t?esc(t.name)+' · '+esc((t.kits[o.i]||{}).slot||''):'This kit'}: its texture</b><br>This is what the game shows. ${o.sampled?'The colours below are taken from it; adjust them, then apply.':'The preview below is drawn from colours only.'} To change the texture itself, use <b>Texture: choose or upload</b> on the team's Kits tab.</div></div></div>`:'';
   return `<div class="infobox small" style="margin-bottom:12px">The designer gives you a front/back preview and the exact colours to set in PES's kit editor. For a full texture in the PES 2021 strip layout, build it in <a href="https://www.pesmaster.com/kit-creator/" target="_blank" rel="noopener">PES Master Kit Creator</a> (2048×2048), then upload it to the kit slot here so it ships in your USB package.</div>
   <div class="grid g2"><div class="card"><div class="form" id="kdf">
     <label class="f">Team<select data-kd="teamId"><option value="">No team</option>${opts(teamsArr().map(x=>[x.id,x.name]),o.teamId)}</select></label>
     <label class="f">Kit<select data-kd="i">${t?opts((t.kits||[]).map((k,i)=>[i,k.slot]),o.i):'<option value="0">1st</option>'}</select></label>
-    <label class="f">Pattern<select data-kd="pattern">${opts([['plain','Plain'],['stripes','Stripes'],['pinstripes','Pinstripes'],['hoops','Hoops'],['halves','Halves'],['sash','Sash'],['chevron','Chevron'],['fade','Fade'],['quarters','Quarters']],o.pattern)}</select></label>
+    ${drawn?`<label class="f">Pattern<select data-kd="pattern">${opts([['plain','Plain'],['stripes','Stripes'],['pinstripes','Pinstripes'],['hoops','Hoops'],['halves','Halves'],['sash','Sash'],['chevron','Chevron'],['fade','Fade'],['quarters','Quarters']],o.pattern)}</select></label>
     <label class="f">Stripes<input type="number" data-kd="n" min="3" max="15" value="${o.n}"></label>
-    <label class="f">Shirt<input type="color" data-kd="shirt" value="${o.shirt}"></label>
-    <label class="f">Pattern colour<input type="color" data-kd="second" value="${o.second}"></label>
-    <label class="f">Collar &amp; cuffs<input type="color" data-kd="trim" value="${o.trim}"></label>
-    <label class="f">Shorts<input type="color" data-kd="shorts" value="${o.shorts}"></label>
-    <label class="f">Socks<input type="color" data-kd="socks" value="${o.socks}"></label>
-    <label class="f">Numbers &amp; name<input type="color" data-kd="numberColor" value="${o.numberColor}"></label>
+    ${c63('shirt','Shirt')}${c63('second','Pattern colour')}${c63('trim','Collar &amp; cuffs')}${c63('shorts','Shorts')}${c63('socks','Socks')}
+    <label class="f">Sponsor text<input type="text" data-kd="sponsor" value="${esc(o.sponsor)}"></label>${c63('sponsorColor','Sponsor colour')}`:''}
+    <label class="f" id="kd-num">Numbers &amp; name${col63HTML('data-kd63="numberColor"',hexTo63(o.numberColor),'Numbers and name')}</label>
     <label class="f">Collar<select data-kd="collar">${opts(COLLARS,o.collar)}</select></label>
-    <label class="f">Sponsor text<input type="text" data-kd="sponsor" value="${esc(o.sponsor)}"></label>
-    <label class="f">Sponsor colour<input type="color" data-kd="sponsorColor" value="${o.sponsorColor}"></label>
     <label class="f">Preview number<input type="text" data-kd="number" maxlength="2" value="${esc(o.number)}"></label>
     <label class="f">Preview name<input type="text" data-kd="shirtName" maxlength="14" value="${esc(o.shirtName)}"></label></div>
     <div class="row" style="margin-top:14px"><button class="primary" data-act="applyKit" ${t?'':'disabled'}>Apply colours to ${t?esc(t.name)+' '+esc((t.kits[o.i]||{}).slot||''):'team kit'}</button><button data-act="saveKitPreview">Save preview image</button><button data-act="aiKit" ${t?'':'disabled'}>Claude: suggest colours</button></div></div>
@@ -691,7 +686,7 @@ function kitTab(){
       <div class="row" style="margin-top:12px"><button class="primary" data-act="kaSave" ${t&&k?'':'disabled'}>Save and replace</button><button data-act="kaExport">Export PNG</button><span class="small muted">Nothing is saved until you press Save and replace.</span></div></div>`})()}
      <div class="canvas-wrap"><canvas id="kit-c" width="900" height="560"></canvas></div></div></div>`;
 }
-document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#kdf')||!el.dataset.kd)return;const o=S.ui.kit;const k=el.dataset.kd;
+document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#kdf'))return;if(el.dataset.kd63){if(el.value==='')return;S.ui.kit[el.dataset.kd63]=tdHex(col63Read(el));drawKitPreview();return}if(!el.dataset.kd)return;const o=S.ui.kit;const k=el.dataset.kd;
   if(k==='teamId'){S.ui.kit=defKit(S.teams[el.value],0);rerender();kitTexColours(S.ui.kit);return}if(k==='i'){S.ui.kit=defKit(S.teams[o.teamId],+el.value);rerender();kitTexColours(S.ui.kit);return}
   o[k]=k==='n'?+el.value:el.value;drawKitPreview()});
 function shirtPath(cx,y,s){const p=new Path2D();p.moveTo(cx-38*s,y);p.quadraticCurveTo(cx,y+24*s,cx+38*s,y);p.lineTo(cx+96*s,y+14*s);p.lineTo(cx+146*s,y+78*s);p.lineTo(cx+112*s,y+106*s);p.lineTo(cx+90*s,y+82*s);p.lineTo(cx+90*s,y+262*s);
@@ -933,7 +928,7 @@ ACT.kaDel=()=>{KA.layers=KA.layers.filter(l=>l.id!==KA.sel);KA.sel=null;kaCompos
 ACT.kaTop=()=>{const L=kaLayer();if(!L)return;KA.layers=KA.layers.filter(l=>l!==L).concat(L);kaCompose();kaPanel()};
 ACT.kaPut=el=>{const L=kaLayer();if(!L)return;const [X,Y,W,H]=KIT_UV[el.dataset.to];L.x=X+W/2;L.y=el.dataset.to==='back'?Y+H*.55:Y+H*.3;L.rot=el.dataset.to==='back'?180:0;kaCompose();kaPanel()};
 ACT.kaGuides=el=>{KA.guides=el.checked;kaPaint()};
-ACT.kaMode=el=>{KA.mode=el.dataset.v;KA.base=null;KA.imgId=null;if(S.ui.kit)kaEnsure(S.ui.kit)};
+ACT.kaMode=el=>{KA.mode=el.dataset.v;KA.base=null;KA.imgId=null;if(S.ui.kit)kaEnsure(S.ui.kit);S.ui.keepScroll=true;rerender()};
 IN.kaL=el=>{const L=kaLayer();if(!L)return;const k=el.dataset.k,v=+el.value;if(k==='w'){L.w=v;L.h=v*L.ar}else if(k==='rot')L.rot=v;else L.alpha=v/100;kaCompose()};
 // dragging on the sheet: an element moves; its corner handle resizes it
 const kaPt=(c,e)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*2048,(e.clientY-r.top)/r.height*2048]};
@@ -1006,7 +1001,9 @@ document.addEventListener('pointermove',e=>{const d=K3.drag;if(!d||e.pointerId!=
 document.addEventListener('keydown',e=>{if(!e.target||!/^kit-3d(-gl)?$/.test(e.target.id||''))return;const d={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(!d)return;e.preventDefault();K3.yaw+=d;k3Turn()});
 async function drawKitPreview(){const c=$('#kit-c');if(!c)return;const o=S.ui.kit;const t=S.teams[o.teamId];let em=null;
   if(t&&t.emblem&&S.images[t.emblem]){try{em=await loadImage(Store.url(S.images[t.emblem].ref))}catch(e){}}drawKit(c.getContext('2d'),o,em);k3Draw(o,em);kaEnsure(o)}
-ACT.applyKit=()=>{const o=S.ui.kit;const t=S.teams[o.teamId];if(!t)return;const k=t.kits[o.i];if(!k)return;
-  Object.assign(k,{shirt:o.shirt,second:o.second,shorts:o.shorts,socks:o.socks,numberColor:o.numberColor,collar:o.collar,sponsor:o.sponsor,design:{pattern:o.pattern,trim:o.trim,sponsorColor:o.sponsorColor,number:o.number,shirtName:o.shirtName,n:o.n}});saveTeam(t);toast('Kit colours saved to '+t.name+' '+k.slot,'ok')};
+// The numbers colour goes into the team's file (team.det.nums, the strip of this kit), when the game lets this team's strips change.
+ACT.applyKit=async()=>{const o=S.ui.kit;const t=S.teams[o.teamId];if(!t)return;const k=t.kits[o.i];if(!k)return;
+  const x=await kdStrip(o),num=!!(x&&!x.lock&&o.numFile&&kgSet(t,x.F,x.s.id,'num',hexTo63(o.numberColor)));
+  Object.assign(k,{shirt:o.shirt,second:o.second,shorts:o.shorts,socks:o.socks,numberColor:o.numberColor,collar:o.collar,sponsor:o.sponsor,design:{pattern:o.pattern,trim:o.trim,sponsorColor:o.sponsorColor,number:o.number,shirtName:o.shirtName,n:o.n}});saveTeam(t);toast('Kit colours saved to '+t.name+' '+kitLabel(t,k.slot)+(num?'. The numbers colour is written into the team’s file by the next export':''),'ok')};
 ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);const o=S.ui.kit;const t=S.teams[o.teamId];const ref=await Store.putBlob(b,'image/png');
   saveImage({id:uid(),kind:'kitref',name:(t?t.name+' '+((t.kits[o.i]||{}).slot||''):'Kit')+' preview',ref,w:c.width,h:c.height,size:b.size,createdAt:Date.now()});toast('Preview saved to the library','ok')};

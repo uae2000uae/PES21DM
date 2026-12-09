@@ -21,7 +21,8 @@
    codes were read from). So a kit is read after any install that gives it an image (Add to Option file, Import Option
    File, Live update, the kit store, an upload), and again when its image changes. Numbers typed by hand on the kit card
    (k.codesBy 'hand') are never replaced. Reading saves the kit only: no history entry, nothing in a game file
-   (docs/GAME_TESTS.md 33: where a team file holds them is not known). */
+   (docs/GAME_TESTS.md 33: where a team file holds the shorts colour and the collar is not known; the shirt colour is the
+   strip's base colour and is offered beside it on the kit card, never taken by itself). */
 const KC_SAVE=20;/* sheets read between saves: a reload loses at most these, and the job carries on with what is left */let KC_W=null,KC_OFF='',KC_T=0,KC_OFF_AT=0,KC_FAILS=0;
 async function kcWorker(){if(KC_W)return KC_W;
   if(!window.Tesseract)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/tesseract/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('the text reader could not be loaded'));document.head.appendChild(s)});
@@ -129,7 +130,7 @@ function kitSetupHTML(t,k,i){const c=k.codes||{},has=!!(c.jersey||c.shorts||c.co
   const rgb=(f,lbl)=>{const a=c[f];return `<div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">${sw(a)}<span style="width:52px">${lbl}</span>${[0,1,2].map(j=>n(f,j,a?a[j]:null)).join('')}</div>`};
   const src=k.codesBy==='hand'?'Typed by you; the sheet is not read over them.':has?(c.unsure?'Read from the kit sheet. Its colours carry no label and not all of them could be read for sure, so they are listed here and not placed.':c.order?'Read from the kit sheet: it does not say which colour is which, so the first is taken as the shirt and the second as the shorts.':'Read from the kit sheet.')
     :!k.img?'A kit with a sheet is read on its own.':k.codesFor===k.img?'Nothing is written on this kit sheet.':'The sheet is waiting to be read.';
-  return `<div class="small" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>Colour setup in the game</b> <span class="muted">(Edit mode: red, green, blue, each 0 to 63)</span>
+  return `<div class="small" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>Written on the kit sheet</b> <span class="muted">(its maker's setup for the game's Edit mode: shirt and shorts 0 to 63, and the collar number)</span>
     <div class="grid" style="gap:6px;margin:6px 0">${rgb('jersey','Shirt')}${rgb('shorts','Shorts')}<div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><span style="width:14px"></span><span style="width:52px">Collar</span>${n('collar',0,c.collar)}</div></div>
     <span class="muted">${src}</span>${rest.length?` <span class="muted">${c.unsure?'Written':'Also written'}: ${rest.map(a=>sw(a)+' '+a.join('/')).join(', ')}.</span>`:''}
     ${k.img&&(k.codesBy==='hand'||k.codesFor===k.img)?` <button class="sm ghost" data-act="kcAgain" data-i="${i}">Read the sheet again</button>`:''}</div>`}
