@@ -846,7 +846,7 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
      sleeves  the cuff is the sheet's cuff (485 / 1563), all the way round the arm (rows 735 to 1165); where a sleeve
               meets the body it takes the body's place on the sheet, so a stripe runs on across the seam
    Shorts and socks stay on the model's own texture (kpTextureArt). */
-const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,sqK:1,/* sqK: the sleeve's pixels along the arm, times those round it (1: square) */lean:.5,top:[.9,1.6],shK:1,shRow:968,shDz:1,backZ:0,/* backZ: the height of the back's level top (cm; 0: where the shoulder band meets the back beside the neck) *//* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
+const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,sqK:1,/* sqK: the sleeve's pixels along the arm, times those round it (1: square) */lean:.5,top:[.9,1.6],shK:1,shDz:1,backZ:0,/* backZ: the height of the back's level top (cm; 0: the base of the neck at the back) *//* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
 const kpPw=(K,v)=>{let i=1;while(i<K.length-1&&v>K[i][0])i++;const a=K[i-1],b=K[i];return a[1]+(v-a[0])*(b[1]-a[1])/(b[0]-a[0])};
 function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attributes.position,A=g.userData.pos0;if(!U||!A||g.index||!KP.T)return;const mats=[].concat(mesh.material);
   const groups=g.userData.groups0=(g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0}));
@@ -884,26 +884,24 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     // jumped from the front to the back of the shoulder, and the band zigzagged), with its height smoothed from one to the next
     {const ys=[...ridge.values()].map(q=>q.y).sort((a,b)=>a-b),y0=Y0=ys.length?ys[ys.length>>1]:0,sm=new Map();ridge.forEach((q,b)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const r=ridge.get(b+k);if(r){s+=r.z;n++}}sm.set(b,{y:y0,z:s/n})});sm.forEach((q,b)=>ridge.set(b,q))}
     body.ix.forEach(i=>{const x=P.getX(i);if(Math.abs(x)>10&&P.getZ(i)>140)sg+=(art[i*2]-1024)*x});sg=sg<0?-1:1;
-    // THE BACK AND THE FRONT KEEP THEIR OWN STRAIGHT ROWS RIGHT UP TO THE SHOULDERS (the user, 2026-12-10: "straighten the back
-    // grid lines under the shoulders make all the horizontal lines straight, you can tuck the extended upper corners under the
-    // shoulders to keep the back shape straight"). Only the band itself takes the band's places; the back's level rows run on
-    // up under it, and what of the back would reach over the shoulder is under the band, not shown. The one exception is the
-    // ring of points just outside the band (each sharing a triangle with a point of it): they take the band's rows carried on,
-    // so the edge falls in its true place in every triangle it crosses and stays straight; the back bends in that ring only.
-    const [,ST,,SHH]=KIT_UV.shoulders,EB=(KP_PAT.shRow-ST)/cm,EF=(ST+SHH-KP_PAT.shRow)/cm,bX=new Float32Array(N),bY=new Float32Array(N),inB=new Uint8Array(N),has=new Uint8Array(N);
+    // THE BACK GOES UP TO ONE LEVEL LINE AT THE BASE OF THE NECK, OVER THE TOPS OF THE SHOULDERS (the user, 2026-12-10: "make
+    // the whole last upper line 100% straight arm to arm touching the neck across the middle 5 cm of it", and of the choices,
+    // "Level at the neck's height"). The neck's base at the back is some 9 cm above the tops of the shoulders at the arms, so
+    // a level line there runs above the body further out: the back's rows go by height alone, from the hem (row 48) to row
+    // 918 at the neck's base (KP_PAT.backZ, 0 finds it), and the back covers its whole side of the body up to the ridge of
+    // the shoulders, where its upper corners run on above the body. The shoulder piece starts at the ridge (row 918) and runs
+    // forward at the sheet's own size (13 px to a cm, about 7.7 cm), over the top of the front, which goes on under it. Every
+    // triangle an edge crosses takes rows straight from the distance to the ridge at all three corners, so both edges are
+    // exactly straight (the ridge is one straight line along the shoulders); only that one ring of the back and the front bends.
+    const [,ST,,SHH]=KIT_UV.shoulders,WB=SHH/cm,bX=new Float32Array(N),dd=new Float32Array(N),inB=new Uint8Array(N),has=new Uint8Array(N);
     body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=ridge.get(bin(x));if(!q||z<q.z-14)return;
-      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,KP_PAT.shDz*Math.max(0,q.z-z));has[i]=1;bX[i]=1024+sg*x*cm;bY[i]=KP_PAT.shRow-d*cm;if(d<=EB&&-d<=EF)inB[i]=1});
+      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,KP_PAT.shDz*Math.max(0,q.z-z));has[i]=1;dd[i]=d;bX[i]=1024+sg*x*cm;if(d<=0&&-d<=WB)inB[i]=1});
     const pk=i=>Math.round(P.getX(i)*20)+','+Math.round(P.getY(i)*20)+','+Math.round(P.getZ(i)*20),ring=new Set();
     body.ix.forEach(i=>{if(i%3||!(inB[i]||inB[i+1]||inB[i+2]))return;for(let k=0;k<3;k++)if(!inB[i+k])ring.add(pk(i+k))});
-    // THE BACK IS A STRAIGHT PIECE WITH A LEVEL TOP, ITS UPPER CORNERS TUCKED UNDER THE SHOULDERS (the user, 2026-12-10: "it's
-    // not straight and nothing is tucked under the shoulder piece yet"). The back's rows go by height alone, from its hem (row
-    // 48) to its top (row 918) at one level all the way across: where the shoulder band meets the back beside the neck
-    // (or KP_PAT.backZ). Further out the shoulders slope down and the band, unchanged, lies over the back's upper corners:
-    // the back's level rows run on under it and end against its straight edge.
-    let zt=1e9;body.ix.forEach(i=>{if(inB[i]&&P.getY(i)>Y0&&Math.abs(P.getX(i))<10)zt=Math.min(zt,P.getZ(i))});if(KP_PAT.backZ)zt=KP_PAT.backZ;
-    const backRow=z=>Math.min(KP_PAT.shRow-.5,R[0][1]+(z-zh)/((zt-zh)||1)*(ST-R[0][1])),isBack=i=>vv[i]<470||(vv[i]<=R[2][0]&&P.getY(i)>Y0);
-    body.ix.forEach(i=>{if(inB[i]){art[i*2]=bX[i];art[i*2+1]=bY[i];wb[i]=1}
-      else if(zt<1e9&&zh<zt&&isBack(i)){art[i*2+1]=backRow(P.getZ(i));wb[i]=1}else if(has[i]&&ring.has(pk(i)))art[i*2+1]=bY[i]});
+    let zt=-1e9;body.ix.forEach(i=>{if(P.getY(i)>Y0&&Math.abs(P.getX(i))<2.5)zt=Math.max(zt,P.getZ(i))});if(KP_PAT.backZ)zt=KP_PAT.backZ;
+    const backRow=z=>Math.min(ST-.5,R[0][1]+(z-zh)/((zt-zh)||1)*(ST-R[0][1])),isBack=i=>vv[i]<470||(vv[i]<=R[2][0]&&P.getY(i)>Y0);
+    body.ix.forEach(i=>{const rg=has[i]&&ring.has(pk(i));if(inB[i]){art[i*2]=bX[i];art[i*2+1]=ST-dd[i]*cm;wb[i]=1}
+      else if(has[i]&&dd[i]>0||zt>zh&&isBack(i)){art[i*2+1]=rg?ST-dd[i]*cm:backRow(P.getZ(i));wb[i]=1}else if(rg)art[i*2+1]=ST-dd[i]*cm});
     body.ix.forEach(i=>{if(wb[i]>=.999)return;const Y=art[i*2+1],[,T,,H]=KIT_UV.shoulders;if(Y>T-1&&Y<T+H+1)art[i*2+1]=P.getY(i)>Y0?T-1.5:T+H+1.5})}
   sleeves.forEach(I=>{const left=I.a<512,cu=left?I.a:I.b,cX=left?KP_PAT.cuff:2048-KP_PAT.cuff;let lo=1e9,hi=-1e9;I.ix.forEach(i=>{if(Math.abs(uu[i]-cu)<5){lo=Math.min(lo,vv[i]);hi=Math.max(hi,vv[i])}});
     const vm=(lo+hi)/2,kY=KP_PAT.half/((hi-lo)/2||1);
@@ -1198,7 +1196,7 @@ const KP_VARS=[
  ['pc.sleeveR.x','Right sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'x'),'draw'],['pc.sleeveR.y','Right sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'y'),'draw'],
  ['pc.sleeveR.r','Right sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveR,'r'),'draw'],['pc.sleeveR.s','Right sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveR,'s'),'draw'],
  ['Shoulders'],
- ['pat.shK','Shoulders: size on the player (1 is the sheet\'s 13 pixels to a centimetre)',.5,1.8,.01,kptO(KP_PAT,'shK'),'model'],['pat.shRow','Shoulders: row of the sheet on the ridge of the shoulder',880,1060,1,kptO(KP_PAT,'shRow'),'model'],
+ ['pat.shK','Shoulders: size on the player (1 is the sheet\'s 13 pixels to a centimetre)',.5,1.8,.01,kptO(KP_PAT,'shK'),'model'],
  ['pat.backZ','Back: height of its level top (cm; 0 finds it)',0,160,.5,kptO(KP_PAT,'backZ'),'model'],['pat.shDz','Shoulders: count the drop of the shoulder in the distance from the ridge (0 front to back only, 1 along the skin)',0,1,.01,kptO(KP_PAT,'shDz'),'model'], ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
 ['pat.sqK','Sleeve along the arm, against round it (1 keeps squares square)',.5,2,.01,kptO(KP_PAT,'sqK'),'model'],['pat.cm','Sheet pixels to a centimetre (shoulders)',6,22,.1,kptO(KP_PAT,'cm'),'model'],
