@@ -674,8 +674,8 @@ function kitTab(){
     <label class="f">Preview number<input type="text" data-kd="number" maxlength="2" value="${esc(o.number)}"></label>
     <label class="f">Preview name<input type="text" data-kd="shirtName" maxlength="14" value="${esc(o.shirtName)}"></label></div>
     <div class="row" style="margin-top:14px"><button class="primary" data-act="applyKit" ${t?'':'disabled'}>Apply colours to ${t?esc(t.name)+' '+esc((t.kits[o.i]||{}).slot||''):'team kit'}</button><button data-act="saveKitPreview">Save preview image</button><button data-act="aiKit" ${t?'':'disabled'}>Claude: suggest colours</button></div></div>
-    <div><div class="canvas-wrap${KPT.open?' kpt-stick':''}" id="k3-wrap" style="background:radial-gradient(ellipse at 50% 35%,var(--panel2),var(--panel))"><canvas id="kit-3d" width="560" height="700" tabindex="0" role="img" aria-label="3D player wearing the kit. Drag, or use the left and right arrow keys, to turn him around." style="touch-action:pan-y;cursor:grab;width:min(100%,400px)"></canvas></div>
-     <p class="small muted" style="margin:6px 0 12px">Drag with the mouse or a finger to turn the player around. The left and right arrow keys work too.</p>
+    <div><div class="canvas-wrap${KPT.open?' kpt-stick':''}" id="k3-wrap" style="background:radial-gradient(ellipse at 50% 35%,var(--panel2),var(--panel))"><canvas id="kit-3d" width="560" height="700" tabindex="0" role="img" aria-label="3D player wearing the kit. Drag to turn him around. Plus and minus zoom, the arrow keys move him, Shift with left or right arrow turns him." style="touch-action:pan-y;cursor:grab;width:min(100%,400px)"></canvas></div>
+     <p class="small muted" style="margin:6px 0 12px">Drag with the mouse or a finger to turn the player around. Click him first, then: + and − zoom in and out, the arrow keys move him, Shift with ← or → turns him.</p>
      ${kptHTML()}
      ${(()=>{const k=kaKit(o),has=!!(k&&k.img&&S.images[k.img]),mode=KA.key===kaKey(o)&&KA.mode?KA.mode:(has?'image':'colours');
       return `<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Artwork</h3><span class="spacer"></span><label class="c small"><input type="checkbox" data-act="kaGuides" ${KA.guides?'checked':''}> Show the areas</label></div>
@@ -735,7 +735,7 @@ function drawKit(x,o,emblemImg){
 /* ----- Kit designer: a 3D player wearing the kit, turned with the mouse, a finger or the arrow keys -----
    The player is the realistic one below (kpLoad). While he loads, his place shows a loading sign; if he can't be loaded
    (no WebGL, or his files don't arrive) it says so. The old hand-drawn figure is gone (the user, 2026-11-20). */
-const K3={yaw:-.55,pitch:.08,d:4.75,y:.93,o:null,em:null,drag:null,spin:0};
+const K3={yaw:-.55,pitch:.08,d:4.75,y:.93,x:0,o:null,em:null,drag:null,spin:0};
 // the loading sign on the placeholder canvas: a turning ring and a line of text, redrawn until the player is ready
 function k3Loading(){const c=$('#kit-3d');if(!c)return;const x=c.getContext('2d');if(!x)return;/* the last player, still showing while he is rebuilt */const W=c.width,H=c.height,cs=getComputedStyle(document.documentElement);
   const ink=(cs.getPropertyValue('--muted')||'#9aa7b8').trim(),acc=(cs.getPropertyValue('--accent')||'#4da3ff').trim(),bad=KP.st==='failed';
@@ -757,7 +757,7 @@ let KP_NUM=[198,138,26];/* the shorts number on his body texture: across, down, 
 async function kpLoad(){if(KP.st)return;KP.st='loading';
   try{const T=KP.T=await import('../vendor/three/three.module.js');const {FBXLoader}=await import('../vendor/three/FBXLoader.js');
     const cv=KP.cv=document.createElement('canvas');cv.id='kit-3d-gl';cv.tabIndex=0;cv.setAttribute('role','img');
-    cv.setAttribute('aria-label','3D player wearing the kit. Drag, or use the left and right arrow keys, to turn him around.');cv.style.cssText='touch-action:pan-y;cursor:grab;width:min(100%,400px);height:auto;aspect-ratio:4/5;display:block';
+    cv.setAttribute('aria-label','3D player wearing the kit. Drag to turn him around. Plus and minus zoom, the arrow keys move him, Shift with left or right arrow turns him.');cv.style.cssText='touch-action:pan-y;cursor:grab;width:min(100%,400px);height:auto;aspect-ratio:4/5;display:block';
     const r=KP.r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.setSize(560,700,false);r.outputColorSpace=T.SRGBColorSpace;
     const scene=KP.scene=new T.Scene();const cam=KP.cam=new T.PerspectiveCamera(26,560/700,.1,50);
     scene.add(new T.HemisphereLight(0xffffff,0x80858f,1.8));const key=new T.DirectionalLight(0xffffff,2);key.position.set(2.4,2.6,3);scene.add(key);
@@ -1078,13 +1078,18 @@ function kpTextureArt(art,o){const x=KP.x;if(!x)return;const F='"Barlow Condense
   // the inside of the collar
   x.fillStyle='rgba(10,12,16,.82)';x.beginPath();x.ellipse(511,494,30,20,0,0,7);x.fill();
   KP.tex.needsUpdate=true}
-function kpRender(){if(KP.st!=='ready')return;KP.root.rotation.y=K3.yaw;const d=K3.d,p=K3.pitch;KP.cam.position.set(0,K3.y+d*Math.sin(p),d*Math.cos(p));KP.cam.lookAt(0,K3.y,0);KP.r.render(KP.scene,KP.cam)}
+function kpRender(){if(KP.st!=='ready')return;KP.root.rotation.y=K3.yaw;const d=K3.d,p=K3.pitch;KP.cam.position.set(K3.x,K3.y+d*Math.sin(p),d*Math.cos(p));KP.cam.lookAt(K3.x,K3.y,0);KP.r.render(KP.scene,KP.cam)}
 // the realistic player takes the simple one's place in the page once he is ready
 function kpAttach(){if(KP.st!=='ready')return false;const old=$('#kit-3d');if(old&&old!==KP.cv&&old.parentNode)old.parentNode.replaceChild(KP.cv,old);return !!KP.cv.isConnected}
 document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#kit-3d,#kit-3d-gl');if(!c)return;K3.drag={x:e.clientX,y:e.clientY,id:e.pointerId};c.style.cursor='grabbing';try{c.setPointerCapture(e.pointerId)}catch(_){}});
 document.addEventListener('pointermove',e=>{const d=K3.drag;if(!d||e.pointerId!==d.id)return;K3.yaw+=(e.clientX-d.x)*.012;K3.pitch=clamp(K3.pitch+(e.clientY-d.y)*.006,-.15,Math.max(.5,K3.pitch));/* a view from above, set in the 3D player settings, is kept */d.x=e.clientX;d.y=e.clientY;k3Turn()});
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{if(!K3.drag)return;K3.drag=null;const c=k3Cv();if(c)c.style.cursor='grab'}));
-document.addEventListener('keydown',e=>{if(!e.target||!/^kit-3d(-gl)?$/.test(e.target.id||''))return;const d={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(!d)return;e.preventDefault();K3.yaw+=d;k3Turn()});
+document.addEventListener('keydown',e=>{if(!e.target||!/^kit-3d(-gl)?$/.test(e.target.id||''))return;const k=e.key;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  // + and - zoom, the arrows move him in the picture, Shift with left or right turns him (the user, 2026-12-10: "let me zoom in and out using + and -, and move the object using arrows")
+  const st=K3.d*.03;if(k==='+'||k==='=')K3.d=clamp(K3.d*.9,.4,8);else if(k==='-'||k==='_')K3.d=clamp(K3.d/.9,.4,8);
+  else if(e.shiftKey&&(k==='ArrowLeft'||k==='ArrowRight'))K3.yaw+=k==='ArrowLeft'?-.2:.2;
+  else if(k==='ArrowLeft')K3.x=clamp(K3.x+st,-1.5,1.5);else if(k==='ArrowRight')K3.x=clamp(K3.x-st,-1.5,1.5);else if(k==='ArrowUp')K3.y=clamp(K3.y-st,-.3,2.2);else if(k==='ArrowDown')K3.y=clamp(K3.y+st,-.3,2.2);else return;
+  e.preventDefault();['d','x','y'].forEach(n=>K3[n]=Math.round(K3[n]*100)/100);['v.yaw','v.d','v.y','v.x'].forEach(kptSync);k3Turn()});
 async function drawKitPreview(){const c=$('#kit-c');if(!c)return;const o=S.ui.kit;const t=S.teams[o.teamId];let em=null;
   if(t&&t.emblem&&S.images[t.emblem]){try{em=await loadImage(Store.url(S.images[t.emblem].ref))}catch(e){}}drawKit(c.getContext('2d'),o,em);k3Draw(o,em);kaEnsure(o)}
 // The numbers colour goes into the team's file (the squad number's and the name print's font colour, team.det.nums and .names, of this kit's strip), when the game lets this team's strips change
@@ -1105,7 +1110,7 @@ const kptA=(a,i)=>[()=>a[i],v=>{a[i]=v}],kptO=(o,k)=>[()=>o[k],v=>{o[k]=v}];
 // id, label, lowest, highest, step, [get, set], what a change needs: 'view' a new picture, 'draw' the kit drawn again, 'model' the player rebuilt
 const KP_VARS=[
  ['View (not saved)'],
- ['v.d','Distance (smaller is closer)',.5,6,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',.1,1.8,.01,kptO(K3,'y'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
+ ['v.d','Distance (smaller is closer)',.4,8,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',-.3,2.2,.01,kptO(K3,'y'),'view'],['v.x','Moved sideways (m)',-1.5,1.5,.01,kptO(K3,'x'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
  ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
  ['pat.half','Sheet pixels half-way round the arm',100,340,1,kptO(KP_PAT,'half'),'model'],['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
@@ -1156,4 +1161,4 @@ ACT.kptOne=el=>{const id=el.dataset.v;kptSet(id,KPT.def[id]);document.querySelec
 ACT.kptReset=()=>{let model=false;KP_VARS.forEach(v=>{if(v.length<2)return;if(v[5][0]()!==KPT.def[v[0]]){if(v[6]==='model')model=true;v[5][1](KPT.def[v[0]])}kptSync(v[0])});kptStore();kpRender();if(model)kpReload();else if(K3.o)k3Draw(K3.o,K3.em);toast('The 3D player is back as built')};
 ACT.kptCopy=()=>{const t=JSON.stringify(kptChanged()),o=$('#kpt-out');if(o){o.style.display='block';o.value=t;o.select()}
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied the changed values')).catch(()=>toast('Select the text in the box and copy it'))};
-ACT.kptView=el=>{const V={front:[0,.08,4.75,.93],back:[Math.PI,.08,4.75,.93],left:[-1.57,.08,4.75,.93],right:[1.57,.08,4.75,.93],top:[0,1.35,2.2,1.4],shoulder:[K3.yaw,.35,1.1,1.4],all:[K3.yaw,.08,4.75,.93]}[el.dataset.v];if(!V)return;[K3.yaw,K3.pitch,K3.d,K3.y]=V;['v.yaw','v.pitch','v.d','v.y'].forEach(kptSync);kpRender()};
+ACT.kptView=el=>{const V={front:[0,.08,4.75,.93],back:[Math.PI,.08,4.75,.93],left:[-1.57,.08,4.75,.93],right:[1.57,.08,4.75,.93],top:[0,1.35,2.2,1.4],shoulder:[K3.yaw,.35,1.1,1.4],all:[K3.yaw,.08,4.75,.93]}[el.dataset.v];if(!V)return;[K3.yaw,K3.pitch,K3.d,K3.y]=V;K3.x=0;['v.yaw','v.pitch','v.d','v.y','v.x'].forEach(kptSync);kpRender()};
