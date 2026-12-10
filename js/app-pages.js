@@ -674,8 +674,9 @@ function kitTab(){
     <label class="f">Preview number<input type="text" data-kd="number" maxlength="2" value="${esc(o.number)}"></label>
     <label class="f">Preview name<input type="text" data-kd="shirtName" maxlength="14" value="${esc(o.shirtName)}"></label></div>
     <div class="row" style="margin-top:14px"><button class="primary" data-act="applyKit" ${t?'':'disabled'}>Apply colours to ${t?esc(t.name)+' '+esc((t.kits[o.i]||{}).slot||''):'team kit'}</button><button data-act="saveKitPreview">Save preview image</button><button data-act="aiKit" ${t?'':'disabled'}>Claude: suggest colours</button></div></div>
-    <div><div class="canvas-wrap" style="background:radial-gradient(ellipse at 50% 35%,var(--panel2),var(--panel))"><canvas id="kit-3d" width="560" height="700" tabindex="0" role="img" aria-label="3D player wearing the kit. Drag, or use the left and right arrow keys, to turn him around." style="touch-action:pan-y;cursor:grab;width:min(100%,400px)"></canvas></div>
+    <div><div class="canvas-wrap${KPT.open?' kpt-stick':''}" id="k3-wrap" style="background:radial-gradient(ellipse at 50% 35%,var(--panel2),var(--panel))"><canvas id="kit-3d" width="560" height="700" tabindex="0" role="img" aria-label="3D player wearing the kit. Drag, or use the left and right arrow keys, to turn him around." style="touch-action:pan-y;cursor:grab;width:min(100%,400px)"></canvas></div>
      <p class="small muted" style="margin:6px 0 12px">Drag with the mouse or a finger to turn the player around. The left and right arrow keys work too.</p>
+     ${kptHTML()}
      ${(()=>{const k=kaKit(o),has=!!(k&&k.img&&S.images[k.img]),mode=KA.key===kaKey(o)&&KA.mode?KA.mode:(has?'image':'colours');
       return `<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Artwork</h3><span class="spacer"></span><label class="c small"><input type="checkbox" data-act="kaGuides" ${KA.guides?'checked':''}> Show the areas</label></div>
       <p class="small muted" style="margin:6px 0 8px">This is the kit's image, as the game uses it. The player above wears it, and changes show on him as you make them. The game adds the name and numbers itself; they are shown on the player only.</p>
@@ -734,9 +735,9 @@ function drawKit(x,o,emblemImg){
 /* ----- Kit designer: a 3D player wearing the kit, turned with the mouse, a finger or the arrow keys -----
    The player is the realistic one below (kpLoad). While he loads, his place shows a loading sign; if he can't be loaded
    (no WebGL, or his files don't arrive) it says so. The old hand-drawn figure is gone (the user, 2026-11-20). */
-const K3={yaw:-.55,pitch:.08,o:null,em:null,drag:null,spin:0};
+const K3={yaw:-.55,pitch:.08,d:4.75,y:.93,o:null,em:null,drag:null,spin:0};
 // the loading sign on the placeholder canvas: a turning ring and a line of text, redrawn until the player is ready
-function k3Loading(){const c=$('#kit-3d');if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height,cs=getComputedStyle(document.documentElement);
+function k3Loading(){const c=$('#kit-3d');if(!c)return;const x=c.getContext('2d');if(!x)return;/* the last player, still showing while he is rebuilt */const W=c.width,H=c.height,cs=getComputedStyle(document.documentElement);
   const ink=(cs.getPropertyValue('--muted')||'#9aa7b8').trim(),acc=(cs.getPropertyValue('--accent')||'#4da3ff').trim(),bad=KP.st==='failed';
   x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';
   if(bad){c.setAttribute('aria-label','The 3D player could not be loaded');x.fillStyle=ink;x.font='600 24px Barlow, sans-serif';x.fillText('The 3D player couldn\'t be loaded',W/2,H/2-16);
@@ -752,7 +753,7 @@ const k3Turn=()=>{if(KP.st==='ready'&&KP.cv.isConnected)kpRender()};const k3Cv=(
    three.js (vendor/three, loaded only when the Kit designer opens). His shirt, shorts and socks are repainted on his body
    texture from the designer. Until he has loaded his place shows a loading sign (k3Loading). ----- */
 const KP={st:'',T:null,r:null,scene:null,cam:null,root:null,cv:null,tex:null,base:null,x:null,kx:null,ktex:null,kmat:null,collar:null};
-let KP_NUM=[198,138,26];/* the shorts number on his body texture: across, down, size (front of the right thigh, towards its outer side: the user, 2026-12-10, "move the thigh number more to the left"; 222 was the middle of the thigh and 188 is on the side stripes) */let KP_BACK=[716,500];/* the name and the number on the back, as rows of the kit sheet (the back runs from its hem at row 48 up to the neck at row 896): the number in the middle of the back, the name above it (the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"; they were at 826 and 610) */const KP_ARMS=.72;let KP_FOLDS=2.2;// strength of the cloth folds// how far the arms come down from the model's A-pose (radians)
+let KP_NUM=[198,138,26];/* the shorts number on his body texture: across, down, size (front of the right thigh, towards its outer side: the user, 2026-12-10, "move the thigh number more to the left"; 222 was the middle of the thigh and 188 is on the side stripes) */let KP_BACK=[716,500];/* the name and the number on the back, as rows of the kit sheet (the back runs from its hem at row 48 up to the neck at row 896): the number in the middle of the back, the name above it (the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"; they were at 826 and 610) */let KP_ARMS=.72;let KP_FOLDS=2.2;// strength of the cloth folds// how far the arms come down from the model's A-pose (radians)
 async function kpLoad(){if(KP.st)return;KP.st='loading';
   try{const T=KP.T=await import('../vendor/three/three.module.js');const {FBXLoader}=await import('../vendor/three/FBXLoader.js');
     const cv=KP.cv=document.createElement('canvas');cv.id='kit-3d-gl';cv.tabIndex=0;cv.setAttribute('role','img');
@@ -778,8 +779,8 @@ async function kpLoad(){if(KP.st)return;KP.st='loading';
     const k=1.83/(box.max.y-box.min.y);fbx.scale.setScalar(k);fbx.position.set(-(box.min.x+box.max.x)/2*k,-box.min.y*k,-(box.min.z+box.max.z)/2*k);
     const root=KP.root=new T.Group();root.add(fbx);
     const sh=new T.Mesh(new T.CircleGeometry(.5,40),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;root.add(sh);scene.add(root);
-    KP.st='ready';if(K3.o)k3Draw(K3.o,K3.em)}
-  catch(e){console.error('3D player:',e);KP.st='failed';k3Loading()}}
+    KP.st='ready';if(K3.o)k3Draw(K3.o,K3.em);kptAfter()}
+  catch(e){console.error('3D player:',e);KP.st='failed';k3Loading();kptAfter()}}
 // The shirt is worn like the library's long-shirted footballer (Sports_Male_03), as the user asked on 2026-11-19: it falls
 // straight from the chest and hangs well down over the shorts. This model's own shirt stops at the waistband, so its body
 // (found by its place in the body texture; the mesh stands along Z, in centimetres) is drawn out longer and a little looser.
@@ -843,7 +844,7 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
      sleeves  the cuff is the sheet's cuff (485 / 1563), all the way round the arm (rows 735 to 1165); where a sleeve
               meets the body it takes the body's place on the sheet, so a stripe runs on across the seam
    Shorts and socks stay on the model's own texture (kpTextureArt). */
-const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,lean:.5};// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
+const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,lean:.5,top:[.9,1.6],take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
 const kpPw=(K,v)=>{let i=1;while(i<K.length-1&&v>K[i][0])i++;const a=K[i-1],b=K[i];return a[1]+(v-a[0])*(b[1]-a[1])/(b[0]-a[0])};
 function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attributes.position,A=g.userData.pos0;if(!U||!A||g.index||!KP.T)return;const mats=[].concat(mesh.material);
   const groups=g.userData.groups0=(g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0}));
@@ -881,7 +882,7 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     // the seam: the sleeve's points that sit on a point of the body take that point's place on the sheet
     const seam=[];I.ix.forEach(i=>{if(seam.some(s=>Math.abs(s.v-vv[i])<.5&&Math.abs(s.u-uu[i])<.5))return;let best=-1,bd=.09;
       for(const j of body.ix){if((vv[j]<468)!==(vv[i]<vm))continue;const dx=A[j*3]-A[i*3],dy=A[j*3+1]-A[i*3+1],dz=A[j*3+2]-A[i*3+2],d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;best=j}}
-      if(best>=0){seam.push({v:vv[i],u:uu[i],X:art[best*2],Y:art[best*2+1],i});n1++;c1[0]+=P.getX(i);c1[1]+=P.getY(i);c1[2]+=P.getZ(i)}});
+      if(best>=0){seam.push({v:vv[i],u:uu[i],X:art[best*2],Y:art[best*2+1],i,b:best});n1++;c1[0]+=P.getX(i);c1[1]+=P.getY(i);c1[2]+=P.getZ(i)}});
     seam.sort((a,b)=>a.v-b.v);if(seam.length<4||!n0)return;c0=c0.map(v=>v/n0);c1=c1.map(v=>v/n1);const ax=c1.map((v,j)=>v-c0[j]),al=Math.hypot(...ax)||1,far=i=>Math.max(0,((P.getX(i)-c0[0])*ax[0]+(P.getY(i)-c0[1])*ax[1]+(P.getZ(i)-c0[2])*ax[2])/al);
     seam.forEach(q=>q.t=far(q.i));
     const at=v=>{let k=1;while(k<seam.length-1&&v>seam[k].v)k++;const a=seam[k-1],b=seam[k],t=clamp((v-a.v)/((b.v-a.v)||1),0,1);return{u:a.u+(b.u-a.u)*t,X:a.X+(b.X-a.X)*t,Y:a.Y+(b.Y-a.Y)*t,t:a.t+(b.t-a.t)*t}};
@@ -896,13 +897,24 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     // the other end of the other hand straight across the shoulders"): round the arm a point's place is its real angle round
     // the arm, counted from the line that runs straight down the arm from where the body shows the middle row at the seam.
     // The model's own texture, used before, lies about 4 cm further forward at the cuff than at the shoulder.
+    const bk=j=>Math.round(uu[j]*4)*8192+Math.round(vv[j]*4);
     const A1=ax.map(v=>v/al),e1r=[-A1[2]*A1[0],-A1[2]*A1[1],1-A1[2]*A1[2]],l1=Math.hypot(...e1r)||1,e1=e1r.map(v=>v/l1),e2=[A1[1]*e1[2]-A1[2]*e1[1],A1[2]*e1[0]-A1[0]*e1[2],A1[0]*e1[1]-A1[1]*e1[0]];
     const ang=(x,y,z)=>{const r=[x-c0[0],y-c0[1],z-c0[2]];return Math.atan2(r[0]*e2[0]+r[1]*e2[1]+r[2]*e2[2],r[0]*e1[0]+r[1]*e1[1]+r[2]*e1[2])},turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
     let top=vm,th0=0;for(let k=1;k<seam.length;k++){const a=seam[k-1],b=seam[k];if((a.Y-KP_PAT.mid)*(b.Y-KP_PAT.mid)<=0&&a.Y!==b.Y&&Math.abs((a.v+b.v)/2-vm)<(hi-lo)/4){const w=(KP_PAT.mid-a.Y)/(b.Y-a.Y);top=a.v+(b.v-a.v)*w;th0=ang(...[0,1,2].map(j=>{const g=j?(j<2?'getY':'getZ'):'getX';return P[g](a.i)+(P[g](b.i)-P[g](a.i))*w}));break}}
     // which way round the arm the sheet runs (towards the front is down the sheet), read off the model's own texture
     let sg=0;I.ix.forEach(i=>{const r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);if(Math.abs(r)<1.5)sg+=Math.sign((vv[i]-top)*r)});sg=sg<0?-1:1;
-    const round=i=>{let r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);const e=sg*Math.sign(vv[i]-top);/* under the arm, where the art's two edges meet, a point is on the side its own patch is on */if(Math.abs(r)>Math.PI/2&&Math.abs(vv[i]-top)>(hi-lo)/4&&Math.sign(r)!==e)r+=e*2*Math.PI;return clamp(sg*r*KP_PAT.half/Math.PI,-KP_PAT.half,KP_PAT.half)};
-    I.ix.forEach(i=>{const B=at(vv[i]),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),f=q*q*(3-2*q),Yc=KP_PAT.mid+round(i);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
+    const raw=i=>{let r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);const e=sg*Math.sign(vv[i]-top);/* under the arm, where the art's two edges meet, a point is on the side its own patch is on */if(Math.abs(r)>Math.PI/2&&Math.abs(vv[i]-top)>(hi-lo)/4&&Math.sign(r)!==e)r+=e*2*Math.PI;return sg*r},round=r=>clamp(r*KP_PAT.half/Math.PI,-KP_PAT.half,KP_PAT.half);
+    // the body's place at the seam is looked up by that same angle (by the model's texture it was 4 cm out at the cuff, and the
+    // stripes bent on their way to the seam): the line straight down the arm from the body's middle row keeps the middle row
+    // AT THE TOP OF THE SHOULDER THE BODY TAKES THE SLEEVE'S PLACE ON THE SHEET, not the other way round (the user, 2026-12-10,
+    // of the three shoulder stripes after the sleeve was turned: "still. nothing changed"): the body's two points at the top of
+    // the seam had rows of the back and of the front (790 and 1017, 5 cm apart on the player), so the stripes were pinched to
+    // a third of their width right at the seam. Those points now have the rows the sleeve has there, so the stripes cross
+    // the seam at the sheet's own width; round towards the armpit the body keeps its own rows.
+    seam.forEach(q=>{const r=raw(q.i),w0=clamp((Math.abs(r)-KP_PAT.top[0])/(KP_PAT.top[1]-KP_PAT.top[0]),0,1),w=(1-w0*w0*(3-2*w0))*KP_PAT.take;if(w<=0)return;const Y=q.Y+w*(KP_PAT.mid+round(r+KP_PAT.turn*Math.PI/180)-q.Y),k=bk(q.b);
+      body.ix.forEach(j=>{if(bk(j)===k)art[j*2+1]=Y});q.Y=Y});
+    const ring=seam.map(q=>({r:raw(q.i),Y:q.Y,t:q.t})).sort((a,b)=>a.r-b.r),atR=r=>{let k=1;while(k<ring.length-1&&r>ring[k].r)k++;const a=ring[k-1],b=ring[k],w=clamp((r-a.r)/((b.r-a.r)||1),0,1);return{Y:a.Y+(b.Y-a.Y)*w,t:a.t+(b.t-a.t)*w}};
+    I.ix.forEach(i=>{const r=raw(i),B=atR(r),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),f=q*q*(3-2*q),Yc=KP_PAT.mid+round(r+(KP_PAT.turn+KP_PAT.twist*(1-clamp(d/(B.t||1),0,1)))*Math.PI/180);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
   // the edge of the neck opening, in order round the neck: the collar is drawn along it (kpCollar)
   {const cnt=new Map(),key=i=>Math.round(uu[i]*4)*8192+Math.round(vv[i]*4),inN=i=>uu[i]>465&&uu[i]<560&&vv[i]>455&&vv[i]<525,T3=new Set(body.ix);
     for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{const ka=key(a),kb=key(b),k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=cnt.get(k);if(e)e.n++;else cnt.set(k,{n:1,a,b})})}
@@ -1066,11 +1078,11 @@ function kpTextureArt(art,o){const x=KP.x;if(!x)return;const F='"Barlow Condense
   // the inside of the collar
   x.fillStyle='rgba(10,12,16,.82)';x.beginPath();x.ellipse(511,494,30,20,0,0,7);x.fill();
   KP.tex.needsUpdate=true}
-function kpRender(){if(KP.st!=='ready')return;KP.root.rotation.y=K3.yaw;const d=4.75,p=K3.pitch;KP.cam.position.set(0,.93+d*Math.sin(p),d*Math.cos(p));KP.cam.lookAt(0,.93,0);KP.r.render(KP.scene,KP.cam)}
+function kpRender(){if(KP.st!=='ready')return;KP.root.rotation.y=K3.yaw;const d=K3.d,p=K3.pitch;KP.cam.position.set(0,K3.y+d*Math.sin(p),d*Math.cos(p));KP.cam.lookAt(0,K3.y,0);KP.r.render(KP.scene,KP.cam)}
 // the realistic player takes the simple one's place in the page once he is ready
 function kpAttach(){if(KP.st!=='ready')return false;const old=$('#kit-3d');if(old&&old!==KP.cv&&old.parentNode)old.parentNode.replaceChild(KP.cv,old);return !!KP.cv.isConnected}
 document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#kit-3d,#kit-3d-gl');if(!c)return;K3.drag={x:e.clientX,y:e.clientY,id:e.pointerId};c.style.cursor='grabbing';try{c.setPointerCapture(e.pointerId)}catch(_){}});
-document.addEventListener('pointermove',e=>{const d=K3.drag;if(!d||e.pointerId!==d.id)return;K3.yaw+=(e.clientX-d.x)*.012;K3.pitch=clamp(K3.pitch+(e.clientY-d.y)*.006,-.15,.5);d.x=e.clientX;d.y=e.clientY;k3Turn()});
+document.addEventListener('pointermove',e=>{const d=K3.drag;if(!d||e.pointerId!==d.id)return;K3.yaw+=(e.clientX-d.x)*.012;K3.pitch=clamp(K3.pitch+(e.clientY-d.y)*.006,-.15,Math.max(.5,K3.pitch));/* a view from above, set in the 3D player settings, is kept */d.x=e.clientX;d.y=e.clientY;k3Turn()});
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{if(!K3.drag)return;K3.drag=null;const c=k3Cv();if(c)c.style.cursor='grab'}));
 document.addEventListener('keydown',e=>{if(!e.target||!/^kit-3d(-gl)?$/.test(e.target.id||''))return;const d={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(!d)return;e.preventDefault();K3.yaw+=d;k3Turn()});
 async function drawKitPreview(){const c=$('#kit-c');if(!c)return;const o=S.ui.kit;const t=S.teams[o.teamId];let em=null;
@@ -1082,3 +1094,66 @@ ACT.applyKit=async()=>{const o=S.ui.kit;const t=S.teams[o.teamId];if(!t)return;c
   Object.assign(k,{shirt:o.shirt,second:o.second,shorts:o.shorts,socks:o.socks,numberColor:o.numberColor,collar:o.collar,sponsor:o.sponsor,design:{pattern:o.pattern,trim:o.trim,sponsorColor:o.sponsorColor,number:o.number,shirtName:o.shirtName,n:o.n}});saveTeam(t);toast('Kit colours saved to '+t.name+' '+kitLabel(t,k.slot)+(num?'. The colour of the squad number and name is written into the team’s file by the next export':''),'ok')};
 ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);const o=S.ui.kit;const t=S.teams[o.teamId];const ref=await Store.putBlob(b,'image/png');
   saveImage({id:uid(),kind:'kitref',name:(t?t.name+' '+((t.kits[o.i]||{}).slot||''):'Kit')+' preview',ref,w:c.width,h:c.height,size:b.size,createdAt:Date.now()});toast('Preview saved to the library','ok')};
+
+/* THE 3D PLAYER'S SETTINGS, ON THE PAGE (the user, 2026-12-10: "give me all the variables you're working with on the kit
+   building in a webpage and let me do it myself"). Every number the player is built from has a slider under him in the Kit
+   designer. A change shows at once (numbers, view) or after he is rebuilt (shape, and where the shirt reads the sheet). The
+   changed values are kept in this browser only (localStorage 'pes21.kitPlayer'): they are not part of the project and nothing
+   is exported from them. "Copy the values" gives them as text, to be made the defaults in this file. */
+const KPT={open:false,again:false,timer:0,old:null,def:{}};
+const kptA=(a,i)=>[()=>a[i],v=>{a[i]=v}],kptO=(o,k)=>[()=>o[k],v=>{o[k]=v}];
+// id, label, lowest, highest, step, [get, set], what a change needs: 'view' a new picture, 'draw' the kit drawn again, 'model' the player rebuilt
+const KP_VARS=[
+ ['View (not saved)'],
+ ['v.d','Distance (smaller is closer)',.5,6,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',.1,1.8,.01,kptO(K3,'y'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
+ ['Sleeves'],
+ ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
+ ['pat.half','Sheet pixels half-way round the arm',100,340,1,kptO(KP_PAT,'half'),'model'],['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
+ ['pat.sleeve','Length of the sheet\'s sleeve from the cuff (pixels)',120,480,1,kptO(KP_PAT,'sleeve'),'model'],['pat.cuff','Cuff: column of the sheet',400,560,1,kptO(KP_PAT,'cuff'),'model'],
+ ['pat.mid','Top line of the sleeve: row of the sheet',860,1040,1,kptO(KP_PAT,'mid'),'model'],
+ ['pat.lean','Where the sleeve starts leaning to the shoulder\'s place (0 cuff, 1 never)',0,1,.01,kptO(KP_PAT,'lean'),'model'],
+ ['pat.take','Shoulder takes the sleeve\'s rows at the seam (0 none, 1 all)',0,1,.01,kptO(KP_PAT,'take'),'model'],['pat.top0','… fully, this far round the arm from its top (radians)',0,3.14,.01,kptA(KP_PAT.top,0),'model'],['pat.top1','… not at all from here',0,3.14,.01,kptA(KP_PAT.top,1),'model'],
+ ['Shirt body on the sheet'],
+ ['pat.sx','Scale across',1,4.5,.01,kptO(KP_PAT,'sx'),'model'],['pat.max','Widest from the middle (pixels)',150,420,1,kptO(KP_PAT,'max'),'model'],['pat.backTop','Top of the back',0,1,.01,kptO(KP_PAT,'backTop'),'model'],
+ ['pat.r01','Back hem: row of the sheet',0,300,1,kptA(KP_PAT.rows[0],1),'model'],['pat.r11','Back of the neck: row of the sheet',700,1000,1,kptA(KP_PAT.rows[1],1),'model'],['pat.r21','Front of the neck: row of the sheet',940,1240,1,kptA(KP_PAT.rows[2],1),'model'],['pat.r31','Front hem: row of the sheet',1600,2048,1,kptA(KP_PAT.rows[3],1),'model'],
+ ['pat.r00','Back hem: row of the model\'s texture',0,300,1,kptA(KP_PAT.rows[0],0),'model'],['pat.r10','Back of the neck: row of the model\'s texture',300,500,1,kptA(KP_PAT.rows[1],0),'model'],['pat.r20','Front of the neck: row of the model\'s texture',480,700,1,kptA(KP_PAT.rows[2],0),'model'],['pat.r30','Front hem: row of the model\'s texture',700,1024,1,kptA(KP_PAT.rows[3],0),'model'],
+ ['Collar and neck'],
+ ['col.0','Collar band starts (cm from the edge of the opening)',0,3,.05,kptA(KP_COLLAR,0),'model'],['col.1','Collar band ends (cm from the edge)',.5,8,.05,kptA(KP_COLLAR,1),'model'],
+ ['neck.gap','Edge of the opening off the skin (cm)',0,1.5,.01,[()=>KP_NECK_GAP,v=>{KP_NECK_GAP=v}],'model'],['tight.1','Edge lifted up the neck (cm)',0,5,.05,kptA(KP_TIGHT,1),'model'],['tight.0','Opening drawn in where the neck can\'t be measured',0,.3,.005,kptA(KP_TIGHT,0),'model'],
+ ['Shirt shape and pose'],
+ ['loose.0','Looser from this height (cm)',100,160,.5,kptA(KP_LOOSE,0),'model'],['loose.1','Hem height (cm)',70,120,.5,kptA(KP_LOOSE,1),'model'],['loose.2','Out at the sides (cm)',0,10,.1,kptA(KP_LOOSE,2),'model'],['loose.3','Out at front and back (cm)',0,10,.1,kptA(KP_LOOSE,3),'model'],['loose.4','Longer by (cm)',0,30,.5,kptA(KP_LOOSE,4),'model'],
+ ['hem.in','Hem drawn in',0,1.5,.05,[()=>KP_HEM_IN,v=>{KP_HEM_IN=v}],'model'],['hem.level','Level hem (0 no, 1 yes)',0,1,1,[()=>KP_HEM_LEVEL?1:0,v=>{KP_HEM_LEVEL=!!v}],'model'],
+ ['arms','Arms down from the model\'s pose (radians)',0,1.3,.01,[()=>KP_ARMS,v=>{KP_ARMS=v}],'model'],['folds','Cloth folds',0,6,.1,[()=>KP_FOLDS,v=>{KP_FOLDS=v}],'model'],
+ ['Name and numbers'],
+ ['back.0','Name on the back: row of the sheet',300,880,1,kptA(KP_BACK,0),'draw'],['back.1','Number on the back: row of the sheet',100,860,1,kptA(KP_BACK,1),'draw'],
+ ['num.0','Shorts number: across',100,300,1,kptA(KP_NUM,0),'draw'],['num.1','Shorts number: down',40,212,1,kptA(KP_NUM,1),'draw'],['num.2','Shorts number: size',8,70,1,kptA(KP_NUM,2),'draw']];
+const kptVar=id=>KP_VARS.find(v=>v[0]===id&&v.length>1),kptSaved=v=>v[6]!=='view';
+KP_VARS.forEach(v=>{if(v.length>1)KPT.def[v[0]]=v[5][0]()});
+try{const o=JSON.parse(localStorage.getItem('pes21.kitPlayer')||'{}');Object.keys(o).forEach(id=>{const v=kptVar(id);if(v&&kptSaved(v)&&isFinite(o[id]))v[5][1](+o[id])})}catch(e){}
+const kptChanged=()=>{const o={};KP_VARS.forEach(v=>{if(v.length>1&&kptSaved(v)&&v[5][0]()!==KPT.def[v[0]])o[v[0]]=v[5][0]()});return o};
+const kptStore=()=>{try{const o=kptChanged();if(Object.keys(o).length)localStorage.setItem('pes21.kitPlayer',JSON.stringify(o));else localStorage.removeItem('pes21.kitPlayer')}catch(e){}};
+function kptHTML(){const n=Object.keys(kptChanged()).length;
+  return `<details class="card" id="kpt" style="margin-bottom:12px" ${KPT.open?'open':''}><summary style="cursor:pointer"><b>3D player settings</b> <span class="small muted" id="kpt-n">${n?n+' changed':'all as built'}</span></summary>
+  <p class="small muted" style="margin:8px 0">Every number the 3D player is built from. Move a slider or type a value: the player follows (shape and sleeve changes take a moment while he is rebuilt). Your values stay in this browser only and change nothing in the project or the export.</p>
+  <div class="row" style="margin-bottom:8px;gap:6px"><button class="sm" data-act="kptView" data-v="front">Front</button><button class="sm" data-act="kptView" data-v="back">Back</button><button class="sm" data-act="kptView" data-v="left">Left side</button><button class="sm" data-act="kptView" data-v="right">Right side</button><button class="sm" data-act="kptView" data-v="top">From above</button><button class="sm" data-act="kptView" data-v="shoulder">Shoulder close-up</button><button class="sm" data-act="kptView" data-v="all">Whole player</button></div>
+  ${KP_VARS.map(v=>{if(v.length<2)return `<h4 style="margin:12px 0 4px">${esc(v[0])}</h4>`;const [id,label,lo,hi,st,g]=v,val=g[0](),ch=kptSaved(v)&&val!==KPT.def[id];
+    return `<div class="row small" style="gap:8px;align-items:center;margin:2px 0;flex-wrap:nowrap"><label for="kpt-${id}" style="flex:1 1 46%;min-width:0">${esc(label)}</label><input type="range" id="kpt-${id}" data-kpt="${id}" min="${lo}" max="${hi}" step="${st}" value="${val}" style="flex:1 1 34%;min-width:60px"><input type="number" data-kpt="${id}" step="${st}" value="${val}" aria-label="${esc(label)}" style="flex:0 0 78px;width:78px"><button class="sm" data-act="kptOne" data-v="${id}" title="Back to ${KPT.def[id]}" aria-label="Put ${esc(label)} back to ${KPT.def[id]}" style="visibility:${ch?'visible':'hidden'}">↺</button></div>`}).join('')}
+  <div class="row" style="margin-top:12px"><button data-act="kptCopy">Copy the values</button><button data-act="kptReset">Put everything back</button></div>
+  <textarea id="kpt-out" class="small" readonly rows="3" style="width:100%;margin-top:8px;display:none" aria-label="The changed values"></textarea></details>`}
+function kptSync(id){const v=kptVar(id);if(!v)return;const val=v[5][0]();document.querySelectorAll('[data-kpt="'+id+'"]').forEach(el=>{if(el!==document.activeElement)el.value=val});
+  const b=document.querySelector('[data-act="kptOne"][data-v="'+id+'"]');if(b)b.style.visibility=kptSaved(v)&&val!==KPT.def[id]?'visible':'hidden';
+  const n=Object.keys(kptChanged()).length,s=$('#kpt-n');if(s)s.textContent=n?n+' changed':'all as built'}
+function kptApply(kind){if(kind==='view'){kpRender();return}kptStore();if(kind==='draw'){if(K3.o)k3Draw(K3.o,K3.em);return}clearTimeout(KPT.timer);KPT.timer=setTimeout(kpReload,350)}
+function kptSet(id,val){const v=kptVar(id);if(!v||!isFinite(val))return;v[5][1](+val);kptSync(id);kptApply(v[6])}
+// The player is built again from the settings. The one on the page stays until the new one is ready (kpAttach puts the new
+// one in its place), then its drawing context is given back: a browser allows only a few of them.
+function kpReload(){if(KP.st==='loading'){KPT.again=true;return}if(KP.st!=='ready'&&KP.st!=='failed')return;
+  if(KP.cv){KP.cv.id='kit-3d';KPT.old=KP.r}KP.st='';KP.collar=null;kpLoad()}
+function kptAfter(){const r=KPT.old;KPT.old=null;if(r){try{r.dispose();r.forceContextLoss()}catch(e){}}if(KPT.again){KPT.again=false;kpReload()}}
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.kpt||el.value==='')return;kptSet(el.dataset.kpt,+el.value)});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='kpt'){KPT.open=e.target.open;const w=$('#k3-wrap');if(w)w.classList.toggle('kpt-stick',KPT.open)}},true);// while the settings are open the player stays in view above them, smaller
+ACT.kptOne=el=>{const id=el.dataset.v;kptSet(id,KPT.def[id]);document.querySelectorAll('[data-kpt="'+id+'"]').forEach(i=>i.value=KPT.def[id])};
+ACT.kptReset=()=>{let model=false;KP_VARS.forEach(v=>{if(v.length<2)return;if(v[5][0]()!==KPT.def[v[0]]){if(v[6]==='model')model=true;v[5][1](KPT.def[v[0]])}kptSync(v[0])});kptStore();kpRender();if(model)kpReload();else if(K3.o)k3Draw(K3.o,K3.em);toast('The 3D player is back as built')};
+ACT.kptCopy=()=>{const t=JSON.stringify(kptChanged()),o=$('#kpt-out');if(o){o.style.display='block';o.value=t;o.select()}
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied the changed values')).catch(()=>toast('Select the text in the box and copy it'))};
+ACT.kptView=el=>{const V={front:[0,.08,4.75,.93],back:[Math.PI,.08,4.75,.93],left:[-1.57,.08,4.75,.93],right:[1.57,.08,4.75,.93],top:[0,1.35,2.2,1.4],shoulder:[K3.yaw,.35,1.1,1.4],all:[K3.yaw,.08,4.75,.93]}[el.dataset.v];if(!V)return;[K3.yaw,K3.pitch,K3.d,K3.y]=V;['v.yaw','v.pitch','v.d','v.y'].forEach(kptSync);kpRender()};
