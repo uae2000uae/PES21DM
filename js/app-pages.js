@@ -770,7 +770,7 @@ async function kpLoad(){if(KP.st)return;KP.st='loading';
     // the shirt reads the kit sheet itself (2048 px), through its own set of texture coordinates (kpKitUV)
     const kc=document.createElement('canvas');kc.width=kc.height=2048;KP.kx=kc.getContext('2d');KP.ktex=new T.CanvasTexture(kc);KP.ktex.colorSpace=T.SRGBColorSpace;KP.ktex.anisotropy=KP.tex.anisotropy;KP.ktex.channel=1;
     const kitMat=KP.kmat=new T.MeshStandardMaterial({map:KP.ktex,normalMap:KP_PC.bare?null:folds,/* shirtless: skin has no cloth folds */normalScale:new T.Vector2(KP_FOLDS,KP_FOLDS),roughness:.82,metalness:0});
-    fbx.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;kpLoose(o);const ms=[].concat(o.material).map(m=>/head/i.test(m.name)?new T.MeshStandardMaterial({name:m.name,map:head,roughness:.7,metalness:0}):new T.MeshStandardMaterial({name:m.name,map:KP.tex,normalMap:folds,normalScale:new T.Vector2(KP_FOLDS,KP_FOLDS),roughness:.82,metalness:0}));o.material=Array.isArray(o.material)?ms:ms[0];try{kpKitUV(o,kitMat)}catch(e){console.error('3D player, shirt:',e)}});
+    fbx.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;kpSplit(o);kpLoose(o);const ms=[].concat(o.material).map(m=>/head/i.test(m.name)?new T.MeshStandardMaterial({name:m.name,map:head,roughness:.7,metalness:0}):new T.MeshStandardMaterial({name:m.name,map:KP.tex,normalMap:folds,normalScale:new T.Vector2(KP_FOLDS,KP_FOLDS),roughness:.82,metalness:0}));o.material=Array.isArray(o.material)?ms:ms[0];try{kpKitUV(o,kitMat)}catch(e){console.error('3D player, shirt:',e)}});
     // arms down from the A-pose, then stand him on the ground, 1.83 tall, centred
     const bone=n=>{let b=null;fbx.traverse(o=>{if(o.isBone&&o.name===n)b=o});return b};
     fbx.updateMatrixWorld(true);[['Bip01_L_UpperArm',1],['Bip01_R_UpperArm',-1]].forEach(([n,s])=>{const b=bone(n);if(!b)return;const pq=b.parent.getWorldQuaternion(new T.Quaternion()),wq=b.getWorldQuaternion(new T.Quaternion());
@@ -792,6 +792,35 @@ async function kpLoad(){if(KP.st)return;KP.st='loading';
 let KP_TIGHT=[.16,2.1];// drawn in without the lift, the edge goes under the skin of the neck and the collar is lost. The first number is only used where the neck could not be measured (kpLoose)
 let KP_NECK_GAP=.1;// how far outside the skin of the neck the edge of the opening lies, in centimetres: flush with the skin, never inside it (the user, 2026-12-10: "i asked for a tighter collar to go up the neck not into it ... make it flush with the skin without it going inside the 3d shape"; .25 looked raised off the skin)
 let KP_HEM_LEVEL=true;let KP_HEM_IN=.3;/* .8 drew the bottom of the shirt in against the shorts, which rounded its bottom corners: it hangs straight now */let KP_LOOSE=[140,96,3.2,2.6,15];// from this height, to the hem height: centimetres out at the sides, out at front and back, and down
+// SMALLER TRIANGLES ROUND THE SHOULDERS (the user, 2026-12-10: "level all the horizontal lines except the top 5. keep the top
+// edges untouched"): the model's shirt is made of triangles up to 12 cm across where the back and the front meet the
+// shoulders, and a level line bent across the whole of any triangle that had a corner on the shoulder piece's edge, down to
+// 12 cm below it. Every edge longer than KP_SPLIT[0] cm between the heights KP_SPLIT[1] and KP_SPLIT[2] is cut in two,
+// KP_SPLIT[3] times over; a triangle with one, two or three cut edges becomes two, three or four, so no gap opens beside a
+// triangle that is not cut. The new points take the mean of their two ends (place, normal, texture, and the bones' weights).
+let KP_SPLIT=[2,124,160,3];
+function kpSplit(o){const g=o.geometry;if(!g||g.index||g.userData.split||!g.attributes.position||!g.attributes.uv)return;g.userData.split=1;
+  for(let round=0;round<KP_SPLIT[3];round++){const at=g.attributes,names=Object.keys(at),P=at.position,N=P.count,pk=i=>Math.round(P.getX(i)*50)+','+Math.round(P.getY(i)*50)+','+Math.round(P.getZ(i)*50);
+    const len=(a,b)=>Math.hypot(P.getX(a)-P.getX(b),P.getY(a)-P.getY(b),P.getZ(a)-P.getZ(b)),cut=new Set(),ek=(a,b)=>{const x=pk(a),y=pk(b);return x<y?x+'|'+y:y+'|'+x};
+    for(let i=0;i+2<N;i+=3){const z=(P.getZ(i)+P.getZ(i+1)+P.getZ(i+2))/3;if(z<KP_SPLIT[1]||z>KP_SPLIT[2])continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{if(len(a,b)>KP_SPLIT[0])cut.add(ek(a,b))})}
+    if(!cut.size)break;
+    const out={};names.forEach(n=>out[n]=[]);const sw=at.skinWeight,si=at.skinIndex;
+    const vert=i=>{const v={};names.forEach(n=>{const A=at[n],k=A.itemSize,r=[];for(let j=0;j<k;j++)r.push(A.array[i*k+j]);v[n]=r});return v};
+    const mid=(p,q)=>{const v={};names.forEach(n=>{if(n==='skinIndex'||n==='skinWeight')return;v[n]=p[n].map((x,j)=>(x+q[n][j])/2)});
+      if(si&&sw){const m=new Map();[p,q].forEach(u=>u.skinIndex.forEach((b,j)=>{const w=u.skinWeight[j]/2;if(w>0)m.set(b,(m.get(b)||0)+w)}));const L=[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),t=L.reduce((s,e)=>s+e[1],0)||1;
+        v.skinIndex=[0,1,2,3].map(j=>L[j]?L[j][0]:0);v.skinWeight=[0,1,2,3].map(j=>L[j]?L[j][1]/t:0)}
+      if(v.normal){const l=Math.hypot(...v.normal)||1;v.normal=v.normal.map(x=>x/l)}return v};
+    const emit=(...vs)=>vs.forEach(v=>names.forEach(n=>out[n].push(...v[n])));
+    const groups=(g.groups.length?g.groups:[{start:0,count:N,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0})),ng=[];let at0=0;
+    groups.forEach(gr=>{const s0=at0;for(let i=gr.start;i+2<gr.start+gr.count;i+=3){let c=[vert(i),vert(i+1),vert(i+2)],ix=[i,i+1,i+2],m=[0,1,2].map(k=>cut.has(ek(ix[k],ix[(k+1)%3])));const n=m.filter(Boolean).length;
+        if(n===0){emit(...c);at0+=3;continue}
+        if(n===3){const ab=mid(c[0],c[1]),bc=mid(c[1],c[2]),ca=mid(c[2],c[0]);emit(c[0],ab,ca,ab,c[1],bc,ca,bc,c[2],ab,bc,ca);at0+=12;continue}
+        let r=0;if(n===1)r=m.indexOf(true);else r=(m.indexOf(false)+1)%3;c=[c[r],c[(r+1)%3],c[(r+2)%3]];
+        if(n===1){const ab=mid(c[0],c[1]);emit(c[0],ab,c[2],ab,c[1],c[2]);at0+=6}else{const ab=mid(c[0],c[1]),bc=mid(c[1],c[2]);emit(ab,c[1],bc,c[0],ab,bc,c[0],bc,c[2]);at0+=9}}
+      ng.push({start:s0,count:at0-s0,materialIndex:gr.materialIndex})});
+    const T=KP.T;names.forEach(n=>{const A=at[n],C=A.array.constructor;g.setAttribute(n,new T.BufferAttribute(new C(out[n]),A.itemSize,A.normalized))});
+    g.clearGroups();if(ng.length>1||g.groups.length)ng.forEach(x=>g.addGroup(x.start,x.count,x.materialIndex));else ng.forEach(x=>g.addGroup(x.start,x.count,x.materialIndex))}
+  g.computeBoundingBox();g.computeBoundingSphere()}
 function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attributes.uv;if(!P||!U)return;const mats=[].concat(mesh.material);const [top,hem,side,fb,drop]=KP_LOOSE;const N=g.attributes.normal;
   if(!g.userData.pos0){g.userData.pos0=P.array.slice();g.userData.nrm0=N?N.array.slice():null}const A=g.userData.pos0,B=g.userData.nrm0;
   if(!g.userData.hem){const H=[];for(let i=0;i<P.count;i++){const u=U.getX(i)*1024,v=(1-U.getY(i))*1024;if(u>366&&u<656&&((v>818&&v<850)||(v>100&&v<122))&&A[i*3+2]<110)H.push([Math.atan2(A[i*3+1]+2,A[i*3]),A[i*3+2]])}
