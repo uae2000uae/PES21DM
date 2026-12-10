@@ -891,8 +891,18 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     // model shows the shoulder's stripes narrower than the sheet draws them. Tried and dropped: leaning evenly all the way
     // (squeezed a sleeve logo sideways), leaning only in the last 6 cm (tangled the stripes), not leaning (the stripes
     // doubled in width at the seam), the middle of the cuff as the top (a step in the stripes).
-    let top=vm;for(let k=1;k<seam.length;k++){const a=seam[k-1],b=seam[k];if((a.Y-KP_PAT.mid)*(b.Y-KP_PAT.mid)<=0&&a.Y!==b.Y&&Math.abs((a.v+b.v)/2-vm)<(hi-lo)/4){top=a.v+(b.v-a.v)*(KP_PAT.mid-a.Y)/(b.Y-a.Y);break}}
-    I.ix.forEach(i=>{const B=at(vv[i]),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),f=q*q*(3-2*q),Yc=KP_PAT.mid+clamp((vv[i]-top)*kY,-KP_PAT.half,KP_PAT.half);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
+    // THE SHEET'S MIDDLE ROW IS A STRAIGHT LINE ON THE PLAYER, from one cuff over the shoulders to the other (the user,
+    // 2026-12-10: "turn it around the arm to align the 3 white lines. the image takes the shape from one end of one hand to
+    // the other end of the other hand straight across the shoulders"): round the arm a point's place is its real angle round
+    // the arm, counted from the line that runs straight down the arm from where the body shows the middle row at the seam.
+    // The model's own texture, used before, lies about 4 cm further forward at the cuff than at the shoulder.
+    const A1=ax.map(v=>v/al),e1r=[-A1[2]*A1[0],-A1[2]*A1[1],1-A1[2]*A1[2]],l1=Math.hypot(...e1r)||1,e1=e1r.map(v=>v/l1),e2=[A1[1]*e1[2]-A1[2]*e1[1],A1[2]*e1[0]-A1[0]*e1[2],A1[0]*e1[1]-A1[1]*e1[0]];
+    const ang=(x,y,z)=>{const r=[x-c0[0],y-c0[1],z-c0[2]];return Math.atan2(r[0]*e2[0]+r[1]*e2[1]+r[2]*e2[2],r[0]*e1[0]+r[1]*e1[1]+r[2]*e1[2])},turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+    let top=vm,th0=0;for(let k=1;k<seam.length;k++){const a=seam[k-1],b=seam[k];if((a.Y-KP_PAT.mid)*(b.Y-KP_PAT.mid)<=0&&a.Y!==b.Y&&Math.abs((a.v+b.v)/2-vm)<(hi-lo)/4){const w=(KP_PAT.mid-a.Y)/(b.Y-a.Y);top=a.v+(b.v-a.v)*w;th0=ang(...[0,1,2].map(j=>{const g=j?(j<2?'getY':'getZ'):'getX';return P[g](a.i)+(P[g](b.i)-P[g](a.i))*w}));break}}
+    // which way round the arm the sheet runs (towards the front is down the sheet), read off the model's own texture
+    let sg=0;I.ix.forEach(i=>{const r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);if(Math.abs(r)<1.5)sg+=Math.sign((vv[i]-top)*r)});sg=sg<0?-1:1;
+    const round=i=>{let r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);const e=sg*Math.sign(vv[i]-top);/* under the arm, where the art's two edges meet, a point is on the side its own patch is on */if(Math.abs(r)>Math.PI/2&&Math.abs(vv[i]-top)>(hi-lo)/4&&Math.sign(r)!==e)r+=e*2*Math.PI;return clamp(sg*r*KP_PAT.half/Math.PI,-KP_PAT.half,KP_PAT.half)};
+    I.ix.forEach(i=>{const B=at(vv[i]),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),f=q*q*(3-2*q),Yc=KP_PAT.mid+round(i);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
   // the edge of the neck opening, in order round the neck: the collar is drawn along it (kpCollar)
   {const cnt=new Map(),key=i=>Math.round(uu[i]*4)*8192+Math.round(vv[i]*4),inN=i=>uu[i]>465&&uu[i]<560&&vv[i]>455&&vv[i]<525,T3=new Set(body.ix);
     for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{const ka=key(a),kb=key(b),k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=cnt.get(k);if(e)e.n++;else cnt.set(k,{n:1,a,b})})}
