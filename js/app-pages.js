@@ -846,7 +846,7 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
      sleeves  the cuff is the sheet's cuff (485 / 1563), all the way round the arm (rows 735 to 1165); where a sleeve
               meets the body it takes the body's place on the sheet, so a stripe runs on across the seam
    Shorts and socks stay on the model's own texture (kpTextureArt). */
-const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,lean:.5,top:[.9,1.6],take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
+const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,lean:.5,top:[.9,1.6],shK:1,shRow:968,shW:[4.5,8],/* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
 const kpPw=(K,v)=>{let i=1;while(i<K.length-1&&v>K[i][0])i++;const a=K[i-1],b=K[i];return a[1]+(v-a[0])*(b[1]-a[1])/(b[0]-a[0])};
 function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attributes.position,A=g.userData.pos0;if(!U||!A||g.index||!KP.T)return;const mats=[].concat(mesh.material);
   const groups=g.userData.groups0=(g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0}));
@@ -872,6 +872,22 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
   body.ix.forEach(i=>{const v=vv[i],z=P.getZ(i),back=v<470&&zn>zh,front=v>R[2][0]&&fn>fh;
     const Y=back?R[0][1]+clamp((z-zh)/(zn-zh),0,1)*(R[1][1]-R[0][1]):front?R[2][1]+clamp((fn-z)/(fn-fh),0,1)*(R[3][1]-R[2][1]):kpPw(R,v),k=back?1+KP_PAT.backTop*clamp((v-318)/29,0,1):1;
     put(i,1024+clamp((uu[i]-cx)*KP_PAT.sx*k,-KP_PAT.max,KP_PAT.max),Y)});
+  // THE SHOULDERS ARE A STRAIGHT BAND (the user, 2026-12-10: "make the white shape on the shoulders straight"). Over the top of
+  // the shoulders the body took its place on the sheet from the rows of the model's own texture, which curve there, so the
+  // sheet's shoulder strip (rows 918 to 1018) came out as a bent, pointed shape. Now a point there takes its place from the
+  // player himself: across the sheet, how far out from the middle of the neck it is (13 sheet pixels to a centimetre, as the
+  // sleeve); down the sheet, how far it is over the top of the shoulder from the shoulder's ridge, towards the back (up the
+  // sheet) or the front (down). The band is straight from the neck to the sleeve; further from the ridge the points lean back
+  // to the back's and the front's own places (KP_PAT.shW, centimetres from the ridge: all the band's place, then none).
+  {const cm=KP_PAT.cm*KP_PAT.shK,ridge=new Map(),bin=x=>Math.max(8,Math.min(26,Math.round(Math.abs(x))))*(x<0?-1:1);let sg=0;
+    body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(Math.abs(x)<7.5||Math.abs(x)>26.5||Math.abs(y)>9)return;const b=bin(x),q=ridge.get(b);if(!q||z>q.z)ridge.set(b,{y,z})});
+    // the ridge is one straight line along the shoulders, front to back where the tops are on the whole (each 1 cm's own top
+    // jumped from the front to the back of the shoulder, and the band zigzagged), with its height smoothed from one to the next
+    {const ys=[...ridge.values()].map(q=>q.y).sort((a,b)=>a-b),y0=ys.length?ys[ys.length>>1]:0,sm=new Map();ridge.forEach((q,b)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const r=ridge.get(b+k);if(r){s+=r.z;n++}}sm.set(b,{y:y0,z:s/n})});sm.forEach((q,b)=>ridge.set(b,q))}
+    body.ix.forEach(i=>{const x=P.getX(i);if(Math.abs(x)>10&&P.getZ(i)>140)sg+=(art[i*2]-1024)*x});sg=sg<0?-1:1;
+    body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=ridge.get(bin(x));if(!q||z<q.z-14)return;
+      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,Math.max(0,q.z-z)),e=clamp((Math.abs(d)-KP_PAT.shW[0])/((KP_PAT.shW[1]-KP_PAT.shW[0])||1),0,1),w=1-e*e*(3-2*e);if(w<=0)return;
+      const X=1024+sg*x*cm,Y=KP_PAT.shRow-d*cm;art[i*2]+=w*(X-art[i*2]);art[i*2+1]+=w*(Y-art[i*2+1])})}
   sleeves.forEach(I=>{const left=I.a<512,cu=left?I.a:I.b,cX=left?KP_PAT.cuff:2048-KP_PAT.cuff;let lo=1e9,hi=-1e9;I.ix.forEach(i=>{if(Math.abs(uu[i]-cu)<5){lo=Math.min(lo,vv[i]);hi=Math.max(hi,vv[i])}});
     const vm=(lo+hi)/2,kY=KP_PAT.half/((hi-lo)/2||1);
     // ALONG THE ARM THE SLEEVE IS THE SHEET'S OWN SIZE (the user, 2026-12-10: "fix the short sleeves too, it look squeezed and
@@ -1112,13 +1128,14 @@ ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);con
    stripes and sleeves"). With "Shirtless" on, the shirt is skin (the colour of the model's own forearm) and only the pieces of
    the kit sheet that are switched on are laid on him, each one its own dashed area of the sheet (KIT_UV), and each one can be
    moved, turned and sized on its own, to see where it sits on the player. Off, the whole sheet is laid on him as before. */
-const KP_PIECES=[['shoulders','Shoulders (the shoulder stripes)'],['sleeveL','Short sleeve, left on the sheet'],['sleeveR','Short sleeve, right on the sheet'],['back','Back'],['front','Front'],['collar','Collar']];
+// the shirt is five pieces (the user, 2026-12-10: "we have to have 5 shapes for the shirt, front, back, shoulder, left and right sleeves. delete every other piece")
+const KP_PIECES=[['front','Front'],['back','Back'],['shoulders','Shoulders'],['sleeveL','Left sleeve'],['sleeveR','Right sleeve']];
 const KP_PC={bare:1,skin:null};KP_PIECES.forEach(([id])=>{KP_PC[id]={on:['shoulders','sleeveL','sleeveR'].includes(id)?1:0,x:0,y:0,r:0,s:100}});
 function kpSkin(){if(KP_PC.skin)return KP_PC.skin;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(KP.base,40,232,210,50,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;KP_PC.skin=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){return '#c8977a'}return KP_PC.skin}
 function kpPieces(k,art){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);
   if(!KP_PC.bare){k.drawImage(art,0,0,2048,2048);kpCollar(k,art);return}
   k.fillStyle=kpSkin();k.fillRect(0,0,2048,2048);
-  KP_PIECES.forEach(([id])=>{const P=KP_PC[id];if(!P.on)return;if(id==='collar'){kpCollar(k,art);return}
+  KP_PIECES.forEach(([id])=>{const P=KP_PC[id];if(!P.on)return;
     const [X,Y,W,H]=KIT_UV[id];k.save();k.translate(X+W/2+P.x,Y+H/2+P.y);k.rotate(P.r*Math.PI/180);k.scale(P.s/100,P.s/100);
     k.beginPath();k.rect(-W/2,-H/2,W,H);k.clip();k.drawImage(art,X,Y,W,H,-W/2,-H/2,W,H);k.restore()})}
 const KPT={open:false,again:false,timer:0,old:null,def:{}};
@@ -1129,22 +1146,24 @@ const KP_VARS=[
  ['v.d','Distance (smaller is closer)',.4,8,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',-.3,2.2,.01,kptO(K3,'y'),'view'],['v.x','Moved sideways (m)',-1.5,1.5,.01,kptO(K3,'x'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
  ['Shirtless, dressed piece by piece'],
  ['pc.bare','Shirtless, with his own body shape: only the pieces switched on below (0 no, 1 yes)',0,1,1,kptO(KP_PC,'bare'),'model'],
- ['pc.shoulders.on','Shoulders (the shoulder stripes): on (1) or off (0)',0,1,1,kptO(KP_PC.shoulders,'on'),'draw'],
- ['pc.shoulders.x','Shoulders: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'x'),'draw'],['pc.shoulders.y','Shoulders: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'y'),'draw'],
- ['pc.shoulders.r','Shoulders: turn (degrees)',-180,180,.5,kptO(KP_PC.shoulders,'r'),'draw'],['pc.shoulders.s','Shoulders: size (%)',30,250,1,kptO(KP_PC.shoulders,'s'),'draw'],
- ['pc.sleeveL.on','Short sleeve, left on the sheet: on (1) or off (0)',0,1,1,kptO(KP_PC.sleeveL,'on'),'draw'],
- ['pc.sleeveL.x','Left sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveL,'x'),'draw'],['pc.sleeveL.y','Left sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveL,'y'),'draw'],
- ['pc.sleeveL.r','Left sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveL,'r'),'draw'],['pc.sleeveL.s','Left sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveL,'s'),'draw'],
- ['pc.sleeveR.on','Short sleeve, right on the sheet: on (1) or off (0)',0,1,1,kptO(KP_PC.sleeveR,'on'),'draw'],
- ['pc.sleeveR.x','Right sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'x'),'draw'],['pc.sleeveR.y','Right sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'y'),'draw'],
- ['pc.sleeveR.r','Right sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveR,'r'),'draw'],['pc.sleeveR.s','Right sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveR,'s'),'draw'],
- ['pc.back.on','Back: on (1) or off (0)',0,1,1,kptO(KP_PC.back,'on'),'draw'],
- ['pc.back.x','Back: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.back,'x'),'draw'],['pc.back.y','Back: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.back,'y'),'draw'],
- ['pc.back.r','Back: turn (degrees)',-180,180,.5,kptO(KP_PC.back,'r'),'draw'],['pc.back.s','Back: size (%)',30,250,1,kptO(KP_PC.back,'s'),'draw'],
  ['pc.front.on','Front: on (1) or off (0)',0,1,1,kptO(KP_PC.front,'on'),'draw'],
  ['pc.front.x','Front: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'x'),'draw'],['pc.front.y','Front: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'y'),'draw'],
  ['pc.front.r','Front: turn (degrees)',-180,180,.5,kptO(KP_PC.front,'r'),'draw'],['pc.front.s','Front: size (%)',30,250,1,kptO(KP_PC.front,'s'),'draw'],
- ['pc.collar.on','Collar: on (1) or off (0)',0,1,1,kptO(KP_PC.collar,'on'),'draw'],
+ ['pc.back.on','Back: on (1) or off (0)',0,1,1,kptO(KP_PC.back,'on'),'draw'],
+ ['pc.back.x','Back: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.back,'x'),'draw'],['pc.back.y','Back: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.back,'y'),'draw'],
+ ['pc.back.r','Back: turn (degrees)',-180,180,.5,kptO(KP_PC.back,'r'),'draw'],['pc.back.s','Back: size (%)',30,250,1,kptO(KP_PC.back,'s'),'draw'],
+ ['pc.shoulders.on','Shoulders: on (1) or off (0)',0,1,1,kptO(KP_PC.shoulders,'on'),'draw'],
+ ['pc.shoulders.x','Shoulders: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'x'),'draw'],['pc.shoulders.y','Shoulders: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'y'),'draw'],
+ ['pc.shoulders.r','Shoulders: turn (degrees)',-180,180,.5,kptO(KP_PC.shoulders,'r'),'draw'],['pc.shoulders.s','Shoulders: size (%)',30,250,1,kptO(KP_PC.shoulders,'s'),'draw'],
+ ['pc.sleeveL.on','Left sleeve: on (1) or off (0)',0,1,1,kptO(KP_PC.sleeveL,'on'),'draw'],
+ ['pc.sleeveL.x','Left sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveL,'x'),'draw'],['pc.sleeveL.y','Left sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveL,'y'),'draw'],
+ ['pc.sleeveL.r','Left sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveL,'r'),'draw'],['pc.sleeveL.s','Left sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveL,'s'),'draw'],
+ ['pc.sleeveR.on','Right sleeve: on (1) or off (0)',0,1,1,kptO(KP_PC.sleeveR,'on'),'draw'],
+ ['pc.sleeveR.x','Right sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'x'),'draw'],['pc.sleeveR.y','Right sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'y'),'draw'],
+ ['pc.sleeveR.r','Right sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveR,'r'),'draw'],['pc.sleeveR.s','Right sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveR,'s'),'draw'],
+ ['Shoulders'],
+ ['pat.shK','Shoulders: size on the player (1 is the sheet\'s 13 pixels to a centimetre)',.5,1.8,.01,kptO(KP_PAT,'shK'),'model'],['pat.shRow','Shoulders: row of the sheet on the ridge of the shoulder',880,1060,1,kptO(KP_PAT,'shRow'),'model'],
+ ['pat.shW0','Shoulders: straight band out to this far from the ridge (cm)',0,10,.1,kptA(KP_PAT.shW,0),'model'],['pat.shW1','Shoulders: back and front take over from this far (cm)',.5,16,.1,kptA(KP_PAT.shW,1),'model'],
  ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
  ['pat.half','Sheet pixels half-way round the arm',100,340,1,kptO(KP_PAT,'half'),'model'],['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
