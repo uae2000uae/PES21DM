@@ -846,7 +846,7 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
      sleeves  the cuff is the sheet's cuff (485 / 1563), all the way round the arm (rows 735 to 1165); where a sleeve
               meets the body it takes the body's place on the sheet, so a stripe runs on across the seam
    Shorts and socks stay on the model's own texture (kpTextureArt). */
-const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,lean:.5,top:[.9,1.6],shK:1,shRow:968,shW:[4.5,8],/* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
+const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,sqK:1,/* sqK: the sleeve's pixels along the arm, times those round it (1: square) */lean:.5,top:[.9,1.6],shK:1,shRow:968,shW:[4.5,8],/* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
 const kpPw=(K,v)=>{let i=1;while(i<K.length-1&&v>K[i][0])i++;const a=K[i-1],b=K[i];return a[1]+(v-a[0])*(b[1]-a[1])/(b[0]-a[0])};
 function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attributes.position,A=g.userData.pos0;if(!U||!A||g.index||!KP.T)return;const mats=[].concat(mesh.material);
   const groups=g.userData.groups0=(g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0}));
@@ -935,8 +935,17 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     // the seam at the sheet's own width; round towards the armpit the body keeps its own rows.
     seam.forEach(q=>{const r=raw(q.i),w0=clamp((Math.abs(r)-KP_PAT.top[0])/(KP_PAT.top[1]-KP_PAT.top[0]),0,1),w=(1-w0*w0*(3-2*w0))*KP_PAT.take;if(w<=0)return;const Y=q.Y+w*(KP_PAT.mid+round(r+KP_PAT.turn*Math.PI/180)-q.Y),k=bk(q.b);
       body.ix.forEach(j=>{if(bk(j)===k)art[j*2+1]=Y});q.Y=Y});
+    // SQUARES STAY SQUARE ON THE SLEEVE (the user, 2026-12-10: "make the grid squares on the sleeves square"): round the arm the
+    // sleeve's whole piece goes once round (SH pixels for the arm's girth there), so along the arm it takes the same pixels to
+    // a centimetre: the arm's girth is measured every centimetre from the cuff (the middle of its points' distances from the
+    // arm's line), and a point's place along the sheet is the sum of those, from the cuff up to it
+    const rad=i=>{const v=[P.getX(i)-c0[0],P.getY(i)-c0[1],P.getZ(i)-c0[2]],t=v[0]*A1[0]+v[1]*A1[1]+v[2]*A1[2];return Math.hypot(v[0]-t*A1[0],v[1]-t*A1[1],v[2]-t*A1[2])};
+    const RB=[];I.ix.forEach(i=>{const b=Math.round(far(i));(RB[b]=RB[b]||[]).push(rad(i))});
+    const GR=[];for(let b=0;b<RB.length;b++){const a=RB[b];GR[b]=a&&a.length?a.sort((x,y)=>x-y)[a.length>>1]:(GR[b-1]||5)}
+    const KB=GR.map((r,b)=>{let s=0,n=0;for(let k=-1;k<=1;k++)if(GR[b+k]){s+=GR[b+k];n++}return (SH-2)/(2*Math.PI*(s/n||5))*KP_PAT.sqK}),CB=[0];for(let b=1;b<=KB.length;b++)CB[b]=CB[b-1]+(KB[b-1]+(KB[b]||KB[b-1]))/2;
+    const along=d=>{const b=Math.max(0,Math.floor(d)),w=d-b;if(b>=CB.length-1)return CB[CB.length-1]+(d-(CB.length-1))*(KB[KB.length-1]||KP_PAT.cm);return CB[b]+(CB[b+1]-CB[b])*w};
     const ring=seam.map(q=>({r:raw(q.i),Y:q.Y,t:q.t})).sort((a,b)=>a.r-b.r),atR=r=>{let k=1;while(k<ring.length-1&&r>ring[k].r)k++;const a=ring[k-1],b=ring[k],w=clamp((r-a.r)/((b.r-a.r)||1),0,1);return{Y:a.Y+(b.Y-a.Y)*w,t:a.t+(b.t-a.t)*w}};
-    I.ix.forEach(i=>{const r=raw(i),B=atR(r),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),e=clamp((Math.abs(r)-KP_PAT.top[0])/((KP_PAT.top[1]-KP_PAT.top[0])||1),0,1),/* only over the top of the arm: underneath, the sleeve keeps its own place all the way to the armpit */f=q*q*(3-2*q)*(1-e*e*(3-2*e)),Yc=KP_PAT.mid+round(r+(KP_PAT.turn+KP_PAT.twist*(1-clamp(d/(B.t||1),0,1)))*Math.PI/180);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
+    I.ix.forEach(i=>{const r=raw(i),B=atR(r),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),e=clamp((Math.abs(r)-KP_PAT.top[0])/((KP_PAT.top[1]-KP_PAT.top[0])||1),0,1),/* only over the top of the arm: underneath, the sleeve keeps its own place all the way to the armpit */f=q*q*(3-2*q)*(1-e*e*(3-2*e)),Yc=KP_PAT.mid+round(r+(KP_PAT.turn+KP_PAT.twist*(1-clamp(d/(B.t||1),0,1)))*Math.PI/180);put(i,cX+(left?1:-1)*Math.min(along(d),KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
   // the edge of the neck opening, in order round the neck: the collar is drawn along it (kpCollar)
   {const cnt=new Map(),key=i=>Math.round(uu[i]*4)*8192+Math.round(vv[i]*4),inN=i=>uu[i]>465&&uu[i]<560&&vv[i]>455&&vv[i]<525,T3=new Set(body.ix);
     for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{const ka=key(a),kb=key(b),k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=cnt.get(k);if(e)e.n++;else cnt.set(k,{n:1,a,b})})}
@@ -1176,7 +1185,7 @@ const KP_VARS=[
  ['pat.shW0','Shoulders: straight band out to this far from the ridge (cm)',0,10,.1,kptA(KP_PAT.shW,0),'model'],['pat.shW1','Shoulders: back and front take over from this far (cm)',.5,16,.1,kptA(KP_PAT.shW,1),'model'],
  ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
-['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
+['pat.sqK','Sleeve along the arm, against round it (1 keeps squares square)',.5,2,.01,kptO(KP_PAT,'sqK'),'model'],['pat.cm','Sheet pixels to a centimetre (shoulders)',6,22,.1,kptO(KP_PAT,'cm'),'model'],
  ['pat.sleeve','Length of the sheet\'s sleeve from the cuff (pixels)',120,480,1,kptO(KP_PAT,'sleeve'),'model'],['pat.cuff','Cuff: column of the sheet',400,560,1,kptO(KP_PAT,'cuff'),'model'],
  ['pat.mid','Top line of the sleeve: row of the sheet',860,1040,1,kptO(KP_PAT,'mid'),'model'],
  ['pat.lean','Where the sleeve starts leaning to the shoulder\'s place (0 cuff, 1 never)',0,1,.01,kptO(KP_PAT,'lean'),'model'],
