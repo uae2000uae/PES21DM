@@ -921,7 +921,11 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     let top=vm,th0=0;for(let k=1;k<seam.length;k++){const a=seam[k-1],b=seam[k];if((a.Y-KP_PAT.mid)*(b.Y-KP_PAT.mid)<=0&&a.Y!==b.Y&&Math.abs((a.v+b.v)/2-vm)<(hi-lo)/4){const w=(KP_PAT.mid-a.Y)/(b.Y-a.Y);top=a.v+(b.v-a.v)*w;th0=ang(...[0,1,2].map(j=>{const g=j?(j<2?'getY':'getZ'):'getX';return P[g](a.i)+(P[g](b.i)-P[g](a.i))*w}));break}}
     // which way round the arm the sheet runs (towards the front is down the sheet), read off the model's own texture
     let sg=0;I.ix.forEach(i=>{const r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);if(Math.abs(r)<1.5)sg+=Math.sign((vv[i]-top)*r)});sg=sg<0?-1:1;
-    const raw=i=>{let r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);const e=sg*Math.sign(vv[i]-top);/* under the arm, where the art's two edges meet, a point is on the side its own patch is on */if(Math.abs(r)>Math.PI/2&&Math.abs(vv[i]-top)>(hi-lo)/4&&Math.sign(r)!==e)r+=e*2*Math.PI;return sg*r},round=r=>clamp(r*KP_PAT.half/Math.PI,-KP_PAT.half,KP_PAT.half);
+    const raw=i=>{let r=turn(ang(P.getX(i),P.getY(i),P.getZ(i))-th0);const e=sg*Math.sign(vv[i]-top);/* under the arm, where the art's two edges meet, a point is on the side its own patch is on */if(Math.abs(r)>Math.PI/2&&Math.abs(vv[i]-top)>(hi-lo)/4&&Math.sign(r)!==e)r+=e*2*Math.PI;return sg*r};
+    // THE SLEEVE GOES ROUND THE WHOLE ARM AND ITS TWO EDGES MEET IN THE ARMPIT (the user, 2026-12-10: "make the sleeves wrap around
+    // the whole arm and meet in the armpit"): the top line of the arm is the sheet's row KP_PAT.mid, and going round the arm
+    // either way the sleeve's piece runs out to its own top and bottom edges (KIT_UV) exactly under the arm
+    const [,SY,,SH]=KIT_UV[left?'sleeveL':'sleeveR'],round=r=>{r=clamp(r,-Math.PI,Math.PI);return r<0?r/Math.PI*(KP_PAT.mid-SY-1):r/Math.PI*(SY+SH-1-KP_PAT.mid)};
     // the body's place at the seam is looked up by that same angle (by the model's texture it was 4 cm out at the cuff, and the
     // stripes bent on their way to the seam): the line straight down the arm from the body's middle row keeps the middle row
     // AT THE TOP OF THE SHOULDER THE BODY TAKES THE SLEEVE'S PLACE ON THE SHEET, not the other way round (the user, 2026-12-10,
@@ -932,7 +936,7 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     seam.forEach(q=>{const r=raw(q.i),w0=clamp((Math.abs(r)-KP_PAT.top[0])/(KP_PAT.top[1]-KP_PAT.top[0]),0,1),w=(1-w0*w0*(3-2*w0))*KP_PAT.take;if(w<=0)return;const Y=q.Y+w*(KP_PAT.mid+round(r+KP_PAT.turn*Math.PI/180)-q.Y),k=bk(q.b);
       body.ix.forEach(j=>{if(bk(j)===k)art[j*2+1]=Y});q.Y=Y});
     const ring=seam.map(q=>({r:raw(q.i),Y:q.Y,t:q.t})).sort((a,b)=>a.r-b.r),atR=r=>{let k=1;while(k<ring.length-1&&r>ring[k].r)k++;const a=ring[k-1],b=ring[k],w=clamp((r-a.r)/((b.r-a.r)||1),0,1);return{Y:a.Y+(b.Y-a.Y)*w,t:a.t+(b.t-a.t)*w}};
-    I.ix.forEach(i=>{const r=raw(i),B=atR(r),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),f=q*q*(3-2*q),Yc=KP_PAT.mid+round(r+(KP_PAT.turn+KP_PAT.twist*(1-clamp(d/(B.t||1),0,1)))*Math.PI/180);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
+    I.ix.forEach(i=>{const r=raw(i),B=atR(r),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),e=clamp((Math.abs(r)-KP_PAT.top[0])/((KP_PAT.top[1]-KP_PAT.top[0])||1),0,1),/* only over the top of the arm: underneath, the sleeve keeps its own place all the way to the armpit */f=q*q*(3-2*q)*(1-e*e*(3-2*e)),Yc=KP_PAT.mid+round(r+(KP_PAT.turn+KP_PAT.twist*(1-clamp(d/(B.t||1),0,1)))*Math.PI/180);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
   // the edge of the neck opening, in order round the neck: the collar is drawn along it (kpCollar)
   {const cnt=new Map(),key=i=>Math.round(uu[i]*4)*8192+Math.round(vv[i]*4),inN=i=>uu[i]>465&&uu[i]<560&&vv[i]>455&&vv[i]<525,T3=new Set(body.ix);
     for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{const ka=key(a),kb=key(b),k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=cnt.get(k);if(e)e.n++;else cnt.set(k,{n:1,a,b})})}
@@ -1172,11 +1176,11 @@ const KP_VARS=[
  ['pat.shW0','Shoulders: straight band out to this far from the ridge (cm)',0,10,.1,kptA(KP_PAT.shW,0),'model'],['pat.shW1','Shoulders: back and front take over from this far (cm)',.5,16,.1,kptA(KP_PAT.shW,1),'model'],
  ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
- ['pat.half','Sheet pixels half-way round the arm',100,340,1,kptO(KP_PAT,'half'),'model'],['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
+['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
  ['pat.sleeve','Length of the sheet\'s sleeve from the cuff (pixels)',120,480,1,kptO(KP_PAT,'sleeve'),'model'],['pat.cuff','Cuff: column of the sheet',400,560,1,kptO(KP_PAT,'cuff'),'model'],
  ['pat.mid','Top line of the sleeve: row of the sheet',860,1040,1,kptO(KP_PAT,'mid'),'model'],
  ['pat.lean','Where the sleeve starts leaning to the shoulder\'s place (0 cuff, 1 never)',0,1,.01,kptO(KP_PAT,'lean'),'model'],
- ['pat.take','Shoulder takes the sleeve\'s rows at the seam (0 none, 1 all)',0,1,.01,kptO(KP_PAT,'take'),'model'],['pat.top0','… fully, this far round the arm from its top (radians)',0,3.14,.01,kptA(KP_PAT.top,0),'model'],['pat.top1','… not at all from here',0,3.14,.01,kptA(KP_PAT.top,1),'model'],
+ ['pat.take','Shoulder takes the sleeve\'s rows at the seam (0 none, 1 all)',0,1,.01,kptO(KP_PAT,'take'),'model'],['pat.top0','… and the top of the sleeve leans to the shoulder fully, this far round the arm from its top (radians)',0,3.14,.01,kptA(KP_PAT.top,0),'model'],['pat.top1','… not at all from here',0,3.14,.01,kptA(KP_PAT.top,1),'model'],
  ['Shirt body on the sheet'],
  ['pat.sx','Scale across',1,4.5,.01,kptO(KP_PAT,'sx'),'model'],['pat.max','Widest from the middle (pixels)',150,420,1,kptO(KP_PAT,'max'),'model'],['pat.backTop','Top of the back',0,1,.01,kptO(KP_PAT,'backTop'),'model'],
  ['pat.r01','Back hem: row of the sheet',0,300,1,kptA(KP_PAT.rows[0],1),'model'],['pat.r11','Back of the neck: row of the sheet',700,1000,1,kptA(KP_PAT.rows[1],1),'model'],['pat.r21','Front of the neck: row of the sheet',940,1240,1,kptA(KP_PAT.rows[2],1),'model'],['pat.r31','Front hem: row of the sheet',1600,2048,1,kptA(KP_PAT.rows[3],1),'model'],
