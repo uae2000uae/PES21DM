@@ -977,7 +977,7 @@ function kaCompose(){if(!KA.base)return;const c=KA.flat||(KA.flat=document.creat
   x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,2048,2048);x.drawImage(KA.base,0,0,2048,2048);x.imageSmoothingQuality='high';
   KA.layers.forEach(L=>{x.save();x.translate(L.x,L.y);x.rotate(L.rot*Math.PI/180);x.globalAlpha=L.alpha;x.drawImage(L.img,-L.w/2,-L.h/2,L.w,L.h);x.restore()});
   kaPaint();if(K3.o)k3Draw(K3.o,K3.em)}
-const KA_AREAS=[['back','Back'],['front','Front'],['sleeveL','Short sleeve'],['sleeveR','Short sleeve'],['longL','Long sleeve'],['longR','Long sleeve'],['socksL','Sock'],['socksR','Sock'],['shortsL','Shorts, left'],['shortsR','Shorts, right'],['collar','Collar'],['captain','Captain']];
+const KA_AREAS=[['back','Back'],['front','Front'],['sleeveL','Short sleeve'],['sleeveR','Short sleeve'],['longL','Long sleeve'],['longR','Long sleeve'],['socksL','Sock'],['socksR','Sock'],['shortsL','Shorts, left'],['shortsR','Shorts, right'],['collar','Collar'],['shoulders','Shoulders'],['captain','Captain']];
 function kaPaint(){const c=$('#kit-art');if(!c||!KA.flat)return;const x=c.getContext('2d'),s=c.width/2048;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(KA.flat,0,0,c.width,c.height);
   if(KA.guides){x.lineWidth=1.5;x.font='600 13px Barlow, sans-serif';x.textBaseline='top';KA_AREAS.forEach(([r,l])=>{const [X,Y,W,H]=KIT_UV[r];x.strokeStyle='rgba(0,0,0,.55)';x.setLineDash([6,4]);x.strokeRect(X*s+.5,Y*s+.5,W*s,H*s);x.strokeStyle='rgba(255,255,255,.8)';x.lineDashOffset=5;x.strokeRect(X*s+.5,Y*s+.5,W*s,H*s);x.lineDashOffset=0;x.setLineDash([]);
       const tw=x.measureText(l).width;x.fillStyle='rgba(0,0,0,.6)';x.fillRect(X*s+4,Y*s+4,tw+8,18);x.fillStyle='#fff';x.fillText(l,X*s+8,Y*s+6)})}
@@ -1069,9 +1069,9 @@ function kpTextureArt(art,o){const x=KP.x;if(!x)return;const F='"Barlow Condense
   put('socksL',0,322,272,266);put('socksR',752,322,272,266);
   // the shirt: the sheet as it is. The game adds the name and numbers itself; they are shown here as it would: on the
   // back (upside down on the sheet, like the back itself), and on the shorts
-  {const k=KP.kx;k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);k.drawImage(art,0,0,2048,2048);kpCollar(k,art);
+  {const k=KP.kx;k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;kpPieces(k,art);if(!KP_PC.bare||KP_PC.back.on){
     k.save();k.translate(1024,0);k.rotate(Math.PI);k.textAlign='center';k.textBaseline='middle';k.fillStyle=o.numberColor;const nm=String(o.shirtName||'').toUpperCase();
-    let fs=84;k.font=`700 ${fs}px ${F}`;while(k.measureText(nm).width>440&&fs>18){fs-=2;k.font=`700 ${fs}px ${F}`}k.fillText(nm,0,-KP_BACK[0]);k.font=`800 330px ${F}`;k.fillText(o.number,0,-KP_BACK[1]);k.restore();KP.ktex.needsUpdate=true}
+    let fs=84;k.font=`700 ${fs}px ${F}`;while(k.measureText(nm).width>440&&fs>18){fs-=2;k.font=`700 ${fs}px ${F}`}k.fillText(nm,0,-KP_BACK[0]);k.font=`800 330px ${F}`;k.fillText(o.number,0,-KP_BACK[1]);k.restore()}KP.ktex.needsUpdate=true}
   x.textAlign='center';x.textBaseline='middle';x.fillStyle=o.numberColor;x.font=`700 ${KP_NUM[2]}px ${F}`;x.fillText(o.number,KP_NUM[0],KP_NUM[1]);
   // the shorts in the shirt's shadow
   [[0,294],[731,293]].forEach(([X,w])=>{const g=x.createLinearGradient(0,0,0,50);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.5,'rgba(0,0,0,.18)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X,0,w,50)});
@@ -1105,12 +1105,44 @@ ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);con
    designer. A change shows at once (numbers, view) or after he is rebuilt (shape, and where the shirt reads the sheet). The
    changed values are kept in this browser only (localStorage 'pes21.kitPlayer'): they are not part of the project and nothing
    is exported from them. "Copy the values" gives them as text, to be made the defaults in this file. */
+/* THE SHIRTLESS PLAYER, DRESSED PIECE BY PIECE (the user, 2026-12-10: "make the 3d player shirtless and let's apply the
+   shapes piece by piece using every shape that is bordered with the dashed lines individually. start with the shoulder
+   stripes and sleeves"). With "Shirtless" on, the shirt is skin (the colour of the model's own forearm) and only the pieces of
+   the kit sheet that are switched on are laid on him, each one its own dashed area of the sheet (KIT_UV), and each one can be
+   moved, turned and sized on its own, to see where it sits on the player. Off, the whole sheet is laid on him as before. */
+const KP_PIECES=[['shoulders','Shoulders (the shoulder stripes)'],['sleeveL','Short sleeve, left on the sheet'],['sleeveR','Short sleeve, right on the sheet'],['back','Back'],['front','Front'],['collar','Collar']];
+const KP_PC={bare:1,skin:null};KP_PIECES.forEach(([id])=>{KP_PC[id]={on:['shoulders','sleeveL','sleeveR'].includes(id)?1:0,x:0,y:0,r:0,s:100}});
+function kpSkin(){if(KP_PC.skin)return KP_PC.skin;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(KP.base,40,232,210,50,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;KP_PC.skin=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){return '#c8977a'}return KP_PC.skin}
+function kpPieces(k,art){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);
+  if(!KP_PC.bare){k.drawImage(art,0,0,2048,2048);kpCollar(k,art);return}
+  k.fillStyle=kpSkin();k.fillRect(0,0,2048,2048);
+  KP_PIECES.forEach(([id])=>{const P=KP_PC[id];if(!P.on)return;if(id==='collar'){kpCollar(k,art);return}
+    const [X,Y,W,H]=KIT_UV[id];k.save();k.translate(X+W/2+P.x,Y+H/2+P.y);k.rotate(P.r*Math.PI/180);k.scale(P.s/100,P.s/100);
+    k.beginPath();k.rect(-W/2,-H/2,W,H);k.clip();k.drawImage(art,X,Y,W,H,-W/2,-H/2,W,H);k.restore()})}
 const KPT={open:false,again:false,timer:0,old:null,def:{}};
 const kptA=(a,i)=>[()=>a[i],v=>{a[i]=v}],kptO=(o,k)=>[()=>o[k],v=>{o[k]=v}];
 // id, label, lowest, highest, step, [get, set], what a change needs: 'view' a new picture, 'draw' the kit drawn again, 'model' the player rebuilt
 const KP_VARS=[
  ['View (not saved)'],
  ['v.d','Distance (smaller is closer)',.4,8,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',-.3,2.2,.01,kptO(K3,'y'),'view'],['v.x','Moved sideways (m)',-1.5,1.5,.01,kptO(K3,'x'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
+ ['Shirtless, dressed piece by piece'],
+ ['pc.bare','Shirtless: only the pieces switched on below (0 no, 1 yes)',0,1,1,kptO(KP_PC,'bare'),'draw'],
+ ['pc.shoulders.on','Shoulders (the shoulder stripes): on (1) or off (0)',0,1,1,kptO(KP_PC.shoulders,'on'),'draw'],
+ ['pc.shoulders.x','Shoulders: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'x'),'draw'],['pc.shoulders.y','Shoulders: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'y'),'draw'],
+ ['pc.shoulders.r','Shoulders: turn (degrees)',-180,180,.5,kptO(KP_PC.shoulders,'r'),'draw'],['pc.shoulders.s','Shoulders: size (%)',30,250,1,kptO(KP_PC.shoulders,'s'),'draw'],
+ ['pc.sleeveL.on','Short sleeve, left on the sheet: on (1) or off (0)',0,1,1,kptO(KP_PC.sleeveL,'on'),'draw'],
+ ['pc.sleeveL.x','Left sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveL,'x'),'draw'],['pc.sleeveL.y','Left sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveL,'y'),'draw'],
+ ['pc.sleeveL.r','Left sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveL,'r'),'draw'],['pc.sleeveL.s','Left sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveL,'s'),'draw'],
+ ['pc.sleeveR.on','Short sleeve, right on the sheet: on (1) or off (0)',0,1,1,kptO(KP_PC.sleeveR,'on'),'draw'],
+ ['pc.sleeveR.x','Right sleeve: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'x'),'draw'],['pc.sleeveR.y','Right sleeve: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.sleeveR,'y'),'draw'],
+ ['pc.sleeveR.r','Right sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveR,'r'),'draw'],['pc.sleeveR.s','Right sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveR,'s'),'draw'],
+ ['pc.back.on','Back: on (1) or off (0)',0,1,1,kptO(KP_PC.back,'on'),'draw'],
+ ['pc.back.x','Back: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.back,'x'),'draw'],['pc.back.y','Back: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.back,'y'),'draw'],
+ ['pc.back.r','Back: turn (degrees)',-180,180,.5,kptO(KP_PC.back,'r'),'draw'],['pc.back.s','Back: size (%)',30,250,1,kptO(KP_PC.back,'s'),'draw'],
+ ['pc.front.on','Front: on (1) or off (0)',0,1,1,kptO(KP_PC.front,'on'),'draw'],
+ ['pc.front.x','Front: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'x'),'draw'],['pc.front.y','Front: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'y'),'draw'],
+ ['pc.front.r','Front: turn (degrees)',-180,180,.5,kptO(KP_PC.front,'r'),'draw'],['pc.front.s','Front: size (%)',30,250,1,kptO(KP_PC.front,'s'),'draw'],
+ ['pc.collar.on','Collar: on (1) or off (0)',0,1,1,kptO(KP_PC.collar,'on'),'draw'],
  ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
  ['pat.half','Sheet pixels half-way round the arm',100,340,1,kptO(KP_PAT,'half'),'model'],['pat.cm','Sheet pixels to a centimetre along the arm',6,22,.1,kptO(KP_PAT,'cm'),'model'],
