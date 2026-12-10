@@ -769,7 +769,7 @@ async function kpLoad(){if(KP.st)return;KP.st='loading';
     const c=document.createElement('canvas');c.width=c.height=1024;KP.x=c.getContext('2d');KP.tex=new T.CanvasTexture(c);KP.tex.colorSpace=T.SRGBColorSpace;KP.tex.anisotropy=r.capabilities.getMaxAnisotropy();head.anisotropy=KP.tex.anisotropy;
     // the shirt reads the kit sheet itself (2048 px), through its own set of texture coordinates (kpKitUV)
     const kc=document.createElement('canvas');kc.width=kc.height=2048;KP.kx=kc.getContext('2d');KP.ktex=new T.CanvasTexture(kc);KP.ktex.colorSpace=T.SRGBColorSpace;KP.ktex.anisotropy=KP.tex.anisotropy;KP.ktex.channel=1;
-    const kitMat=KP.kmat=new T.MeshStandardMaterial({map:KP.ktex,normalMap:folds,normalScale:new T.Vector2(KP_FOLDS,KP_FOLDS),roughness:.82,metalness:0});
+    const kitMat=KP.kmat=new T.MeshStandardMaterial({map:KP.ktex,normalMap:KP_PC.bare?null:folds,/* shirtless: skin has no cloth folds */normalScale:new T.Vector2(KP_FOLDS,KP_FOLDS),roughness:.82,metalness:0});
     fbx.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;kpLoose(o);const ms=[].concat(o.material).map(m=>/head/i.test(m.name)?new T.MeshStandardMaterial({name:m.name,map:head,roughness:.7,metalness:0}):new T.MeshStandardMaterial({name:m.name,map:KP.tex,normalMap:folds,normalScale:new T.Vector2(KP_FOLDS,KP_FOLDS),roughness:.82,metalness:0}));o.material=Array.isArray(o.material)?ms:ms[0];try{kpKitUV(o,kitMat)}catch(e){console.error('3D player, shirt:',e)}});
     // arms down from the A-pose, then stand him on the ground, 1.83 tall, centred
     const bone=n=>{let b=null;fbx.traverse(o=>{if(o.isBone&&o.name===n)b=o});return b};
@@ -815,6 +815,8 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
   const NF=g.userData.neckFit,tight=(x,y)=>{const f=((Math.atan2(y,x)/(2*Math.PI)*NF.length)%NF.length+NF.length)%NF.length,b=Math.floor(f);return NF[b]+(NF[(b+1)%NF.length]-NF[b])*(f-b)};
   GR.forEach(gr=>{if(isHead(gr))return;
     for(let i=gr.start;i<gr.start+gr.count;i++){const u=U.getX(i)*1024,v=(1-U.getY(i))*1024;const x=A[i*3],y=A[i*3+1],z=A[i*3+2];P.setXYZ(i,x,y,z);
+      // shirtless, he keeps the model's own body shape: no shirt shape, no neck opening drawn in (the user, 2026-12-10: "make the body shape normal without the shirt shape")
+      if(KP_PC.bare)continue;
       if(z>138&&Math.abs(x)<15&&u>366&&u<656&&v>330&&v<620){const r=Math.hypot(x,y),w=clamp((15-r)/7,0,1)*clamp((z-138)/8,0,1);if(w>0){const T=tight(x,y),zn=z+KP_TIGHT[1]*w,S=g.userData.skinR?g.userData.skinR(Math.atan2(y,x),zn):0,k=Math.max(1-T*w,S&&r?(S+KP_NECK_GAP)/r:0);/* never inside the neck */P.setXYZ(i,x*k,y*k,zn)}}
       // the part of the shorts the shirt now covers is drawn in a little, so it never shows through the shirt
       if(v<214&&(u<296||u>729)){const lo=hem-(drop||0)+2;if(z>lo){const w=Math.min(1,(z-lo)/5),yy=y+2,r=Math.hypot(x,yy)||1,d=Math.min(2.2,r*.2)*w;P.setXYZ(i,x-x/r*d,y-yy/r*d,z)}continue}
@@ -1074,7 +1076,7 @@ function kpTextureArt(art,o){const x=KP.x;if(!x)return;const F='"Barlow Condense
     let fs=84;k.font=`700 ${fs}px ${F}`;while(k.measureText(nm).width>440&&fs>18){fs-=2;k.font=`700 ${fs}px ${F}`}k.fillText(nm,0,-KP_BACK[0]);k.font=`800 330px ${F}`;k.fillText(o.number,0,-KP_BACK[1]);k.restore()}KP.ktex.needsUpdate=true}
   x.textAlign='center';x.textBaseline='middle';x.fillStyle=o.numberColor;x.font=`700 ${KP_NUM[2]}px ${F}`;x.fillText(o.number,KP_NUM[0],KP_NUM[1]);
   // the shorts in the shirt's shadow
-  [[0,294],[731,293]].forEach(([X,w])=>{const g=x.createLinearGradient(0,0,0,50);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.5,'rgba(0,0,0,.18)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X,0,w,50)});
+  if(!KP_PC.bare)[[0,294],[731,293]].forEach(([X,w])=>{const g=x.createLinearGradient(0,0,0,50);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.5,'rgba(0,0,0,.18)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X,0,w,50)});
   // the inside of the collar
   x.fillStyle='rgba(10,12,16,.82)';x.beginPath();x.ellipse(511,494,30,20,0,0,7);x.fill();
   KP.tex.needsUpdate=true}
@@ -1126,7 +1128,7 @@ const KP_VARS=[
  ['View (not saved)'],
  ['v.d','Distance (smaller is closer)',.4,8,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',-.3,2.2,.01,kptO(K3,'y'),'view'],['v.x','Moved sideways (m)',-1.5,1.5,.01,kptO(K3,'x'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
  ['Shirtless, dressed piece by piece'],
- ['pc.bare','Shirtless: only the pieces switched on below (0 no, 1 yes)',0,1,1,kptO(KP_PC,'bare'),'draw'],
+ ['pc.bare','Shirtless, with his own body shape: only the pieces switched on below (0 no, 1 yes)',0,1,1,kptO(KP_PC,'bare'),'model'],
  ['pc.shoulders.on','Shoulders (the shoulder stripes): on (1) or off (0)',0,1,1,kptO(KP_PC.shoulders,'on'),'draw'],
  ['pc.shoulders.x','Shoulders: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'x'),'draw'],['pc.shoulders.y','Shoulders: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.shoulders,'y'),'draw'],
  ['pc.shoulders.r','Shoulders: turn (degrees)',-180,180,.5,kptO(KP_PC.shoulders,'r'),'draw'],['pc.shoulders.s','Shoulders: size (%)',30,250,1,kptO(KP_PC.shoulders,'s'),'draw'],
