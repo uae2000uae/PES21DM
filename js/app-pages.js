@@ -1131,7 +1131,7 @@ ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);con
 // the shirt is five pieces (the user, 2026-12-10: "we have to have 5 shapes for the shirt, front, back, shoulder, left and right sleeves. delete every other piece")
 const KP_PIECES=[['front','Front','#2f7bff'],['back','Back','#1fb36b'],['shoulders','Shoulders','#ff8a00'],['sleeveL','Left sleeve','#e8265e'],['sleeveR','Right sleeve','#9b4dff']];
 const KP_PC={bare:1,tint:1,grid:1,gridPx:26,skin:null};// grid: square lines over every piece, gridPx apart on the sheet (26 = 2 cm), to see how each shape is skewed on him (the user, 2026-12-10: "show me a crossing 1:1 lines on all pieces to see how the shapes skew");// tint: each piece in its own colour, the kit faint over it (the user, 2026-12-10: "make every piece in a unique color")
-KP_PIECES.forEach(([id])=>{KP_PC[id]={on:['shoulders','sleeveL','sleeveR'].includes(id)?1:0,x:0,y:0,r:0,s:100}});
+KP_PIECES.forEach(([id])=>{KP_PC[id]={on:1,x:0,y:0,r:0,s:100}});// all five pieces on, so the colours and the grid show on the whole shirt
 function kpSkin(){if(KP_PC.skin)return KP_PC.skin;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(KP.base,40,232,210,50,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;KP_PC.skin=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){return '#c8977a'}return KP_PC.skin}
 function kpPieces(k,art){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);
   if(!KP_PC.bare){k.drawImage(art,0,0,2048,2048);kpCollar(k,art);return}
