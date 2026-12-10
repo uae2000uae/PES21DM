@@ -1130,7 +1130,7 @@ ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);con
    moved, turned and sized on its own, to see where it sits on the player. Off, the whole sheet is laid on him as before. */
 // the shirt is five pieces (the user, 2026-12-10: "we have to have 5 shapes for the shirt, front, back, shoulder, left and right sleeves. delete every other piece")
 const KP_PIECES=[['front','Front','#2f7bff'],['back','Back','#1fb36b'],['shoulders','Shoulders','#ff8a00'],['sleeveL','Left sleeve','#e8265e'],['sleeveR','Right sleeve','#9b4dff']];
-const KP_PC={bare:1,tint:1,skin:null};// tint: each piece in its own colour, the kit faint over it (the user, 2026-12-10: "make every piece in a unique color")
+const KP_PC={bare:1,tint:1,grid:1,gridPx:26,skin:null};// grid: square lines over every piece, gridPx apart on the sheet (26 = 2 cm), to see how each shape is skewed on him (the user, 2026-12-10: "show me a crossing 1:1 lines on all pieces to see how the shapes skew");// tint: each piece in its own colour, the kit faint over it (the user, 2026-12-10: "make every piece in a unique color")
 KP_PIECES.forEach(([id])=>{KP_PC[id]={on:['shoulders','sleeveL','sleeveR'].includes(id)?1:0,x:0,y:0,r:0,s:100}});
 function kpSkin(){if(KP_PC.skin)return KP_PC.skin;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(KP.base,40,232,210,50,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;KP_PC.skin=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){return '#c8977a'}return KP_PC.skin}
 function kpPieces(k,art){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);
@@ -1138,7 +1138,10 @@ function kpPieces(k,art){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect
   k.fillStyle=kpSkin();k.fillRect(0,0,2048,2048);
   KP_PIECES.forEach(([id,,col])=>{const P=KP_PC[id];if(!P.on)return;
     const [X,Y,W,H]=KIT_UV[id];k.save();k.translate(X+W/2+P.x,Y+H/2+P.y);k.rotate(P.r*Math.PI/180);k.scale(P.s/100,P.s/100);
-    k.beginPath();k.rect(-W/2,-H/2,W,H);k.clip();if(KP_PC.tint){k.fillStyle=col;k.fillRect(-W/2,-H/2,W,H);k.globalAlpha=.35}k.drawImage(art,X,Y,W,H,-W/2,-H/2,W,H);k.restore()})}
+    k.beginPath();k.rect(-W/2,-H/2,W,H);k.clip();if(KP_PC.tint){k.fillStyle=col;k.fillRect(-W/2,-H/2,W,H);k.globalAlpha=.35}k.drawImage(art,X,Y,W,H,-W/2,-H/2,W,H);k.globalAlpha=1;
+    // the squares start at the piece's own top left corner; every fifth line is thicker, to count by
+    if(KP_PC.grid){const G=Math.max(4,KP_PC.gridPx);k.strokeStyle='rgba(0,0,0,.8)';for(let n=0;n*G<=W+.5;n++){k.lineWidth=n%5?2:5;k.beginPath();k.moveTo(-W/2+n*G,-H/2);k.lineTo(-W/2+n*G,H/2);k.stroke()}for(let n=0;n*G<=H+.5;n++){k.lineWidth=n%5?2:5;k.beginPath();k.moveTo(-W/2,-H/2+n*G);k.lineTo(W/2,-H/2+n*G);k.stroke()}}
+    k.restore()})}
 const KPT={open:false,again:false,timer:0,old:null,def:{}};
 const kptA=(a,i)=>[()=>a[i],v=>{a[i]=v}],kptO=(o,k)=>[()=>o[k],v=>{o[k]=v}];
 // id, label, lowest, highest, step, [get, set], what a change needs: 'view' a new picture, 'draw' the kit drawn again, 'model' the player rebuilt
@@ -1148,6 +1151,7 @@ const KP_VARS=[
  ['Shirtless, dressed piece by piece'],
  ['pc.bare','Shirtless, with his own body shape: only the pieces switched on below (0 no, 1 yes)',0,1,1,kptO(KP_PC,'bare'),'model'],
  ['pc.tint','Each piece in its own colour (0 no, 1 yes)',0,1,1,kptO(KP_PC,'tint'),'draw'],['#legend'],
+ ['pc.grid','Square grid on every piece (0 no, 1 yes)',0,1,1,kptO(KP_PC,'grid'),'draw'],['pc.gridPx','Grid squares (sheet pixels; 13 is 1 cm)',6,130,1,kptO(KP_PC,'gridPx'),'draw'],
  ['pc.front.on','Front: on (1) or off (0)',0,1,1,kptO(KP_PC.front,'on'),'draw'],
  ['pc.front.x','Front: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'x'),'draw'],['pc.front.y','Front: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'y'),'draw'],
  ['pc.front.r','Front: turn (degrees)',-180,180,.5,kptO(KP_PC.front,'r'),'draw'],['pc.front.s','Front: size (%)',30,250,1,kptO(KP_PC.front,'s'),'draw'],
