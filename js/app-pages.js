@@ -1129,15 +1129,16 @@ ACT.saveKitPreview=async()=>{const c=$('#kit-c');const b=await canvasBlob(c);con
    the kit sheet that are switched on are laid on him, each one its own dashed area of the sheet (KIT_UV), and each one can be
    moved, turned and sized on its own, to see where it sits on the player. Off, the whole sheet is laid on him as before. */
 // the shirt is five pieces (the user, 2026-12-10: "we have to have 5 shapes for the shirt, front, back, shoulder, left and right sleeves. delete every other piece")
-const KP_PIECES=[['front','Front'],['back','Back'],['shoulders','Shoulders'],['sleeveL','Left sleeve'],['sleeveR','Right sleeve']];
-const KP_PC={bare:1,skin:null};KP_PIECES.forEach(([id])=>{KP_PC[id]={on:['shoulders','sleeveL','sleeveR'].includes(id)?1:0,x:0,y:0,r:0,s:100}});
+const KP_PIECES=[['front','Front','#2f7bff'],['back','Back','#1fb36b'],['shoulders','Shoulders','#ff8a00'],['sleeveL','Left sleeve','#e8265e'],['sleeveR','Right sleeve','#9b4dff']];
+const KP_PC={bare:1,tint:1,skin:null};// tint: each piece in its own colour, the kit faint over it (the user, 2026-12-10: "make every piece in a unique color")
+KP_PIECES.forEach(([id])=>{KP_PC[id]={on:['shoulders','sleeveL','sleeveR'].includes(id)?1:0,x:0,y:0,r:0,s:100}});
 function kpSkin(){if(KP_PC.skin)return KP_PC.skin;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(KP.base,40,232,210,50,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;KP_PC.skin=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){return '#c8977a'}return KP_PC.skin}
 function kpPieces(k,art){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.clearRect(0,0,2048,2048);
   if(!KP_PC.bare){k.drawImage(art,0,0,2048,2048);kpCollar(k,art);return}
   k.fillStyle=kpSkin();k.fillRect(0,0,2048,2048);
-  KP_PIECES.forEach(([id])=>{const P=KP_PC[id];if(!P.on)return;
+  KP_PIECES.forEach(([id,,col])=>{const P=KP_PC[id];if(!P.on)return;
     const [X,Y,W,H]=KIT_UV[id];k.save();k.translate(X+W/2+P.x,Y+H/2+P.y);k.rotate(P.r*Math.PI/180);k.scale(P.s/100,P.s/100);
-    k.beginPath();k.rect(-W/2,-H/2,W,H);k.clip();k.drawImage(art,X,Y,W,H,-W/2,-H/2,W,H);k.restore()})}
+    k.beginPath();k.rect(-W/2,-H/2,W,H);k.clip();if(KP_PC.tint){k.fillStyle=col;k.fillRect(-W/2,-H/2,W,H);k.globalAlpha=.35}k.drawImage(art,X,Y,W,H,-W/2,-H/2,W,H);k.restore()})}
 const KPT={open:false,again:false,timer:0,old:null,def:{}};
 const kptA=(a,i)=>[()=>a[i],v=>{a[i]=v}],kptO=(o,k)=>[()=>o[k],v=>{o[k]=v}];
 // id, label, lowest, highest, step, [get, set], what a change needs: 'view' a new picture, 'draw' the kit drawn again, 'model' the player rebuilt
@@ -1146,6 +1147,7 @@ const KP_VARS=[
  ['v.d','Distance (smaller is closer)',.4,8,.05,kptO(K3,'d'),'view'],['v.y','Height looked at (m)',-.3,2.2,.01,kptO(K3,'y'),'view'],['v.x','Moved sideways (m)',-1.5,1.5,.01,kptO(K3,'x'),'view'],['v.pitch','From above',-.4,1.5,.01,kptO(K3,'pitch'),'view'],['v.yaw','Turned',-3.15,3.15,.01,kptO(K3,'yaw'),'view'],
  ['Shirtless, dressed piece by piece'],
  ['pc.bare','Shirtless, with his own body shape: only the pieces switched on below (0 no, 1 yes)',0,1,1,kptO(KP_PC,'bare'),'model'],
+ ['pc.tint','Each piece in its own colour (0 no, 1 yes)',0,1,1,kptO(KP_PC,'tint'),'draw'],['#legend'],
  ['pc.front.on','Front: on (1) or off (0)',0,1,1,kptO(KP_PC.front,'on'),'draw'],
  ['pc.front.x','Front: move across the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'x'),'draw'],['pc.front.y','Front: move down the sheet (pixels)',-300,300,1,kptO(KP_PC.front,'y'),'draw'],
  ['pc.front.r','Front: turn (degrees)',-180,180,.5,kptO(KP_PC.front,'r'),'draw'],['pc.front.s','Front: size (%)',30,250,1,kptO(KP_PC.front,'s'),'draw'],
@@ -1194,7 +1196,7 @@ function kptHTML(){const n=Object.keys(kptChanged()).length;
   return `<details class="card" id="kpt" style="margin-bottom:12px" ${KPT.open?'open':''}><summary style="cursor:pointer"><b>3D player settings</b> <span class="small muted" id="kpt-n">${n?n+' changed':'all as built'}</span></summary>
   <p class="small muted" style="margin:8px 0">Every number the 3D player is built from. Move a slider or type a value: the player follows (shape and sleeve changes take a moment while he is rebuilt). Your values stay in this browser only and change nothing in the project or the export.</p>
   <div class="row" style="margin-bottom:8px;gap:6px"><button class="sm" data-act="kptView" data-v="front">Front</button><button class="sm" data-act="kptView" data-v="back">Back</button><button class="sm" data-act="kptView" data-v="left">Left side</button><button class="sm" data-act="kptView" data-v="right">Right side</button><button class="sm" data-act="kptView" data-v="top">From above</button><button class="sm" data-act="kptView" data-v="shoulder">Shoulder close-up</button><button class="sm" data-act="kptView" data-v="all">Whole player</button></div>
-  ${KP_VARS.map(v=>{if(v.length<2)return `<h4 style="margin:12px 0 4px">${esc(v[0])}</h4>`;const [id,label,lo,hi,st,g]=v,val=g[0](),ch=kptSaved(v)&&val!==KPT.def[id];
+  ${KP_VARS.map(v=>{if(v[0]==='#legend')return `<div class="row small" style="gap:12px;margin:4px 0 6px">${KP_PIECES.map(([,n,c])=>`<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c};vertical-align:-1px;margin-right:4px"></span>${esc(n)}</span>`).join('')}</div>`;if(v.length<2)return `<h4 style="margin:12px 0 4px">${esc(v[0])}</h4>`;const [id,label,lo,hi,st,g]=v,val=g[0](),ch=kptSaved(v)&&val!==KPT.def[id];
     return `<div class="row small" style="gap:8px;align-items:center;margin:2px 0;flex-wrap:nowrap"><label for="kpt-${id}" style="flex:1 1 46%;min-width:0">${esc(label)}</label><input type="range" id="kpt-${id}" data-kpt="${id}" min="${lo}" max="${hi}" step="${st}" value="${val}" style="flex:1 1 34%;min-width:60px"><input type="number" data-kpt="${id}" step="${st}" value="${val}" aria-label="${esc(label)}" style="flex:0 0 78px;width:78px"><button class="sm" data-act="kptOne" data-v="${id}" title="Back to ${KPT.def[id]}" aria-label="Put ${esc(label)} back to ${KPT.def[id]}" style="visibility:${ch?'visible':'hidden'}">↺</button></div>`}).join('')}
   <div class="row" style="margin-top:12px"><button data-act="kptCopy">Copy the values</button><button data-act="kptReset">Put everything back</button></div>
   <textarea id="kpt-out" class="small" readonly rows="3" style="width:100%;margin-top:8px;display:none" aria-label="The changed values"></textarea></details>`}
