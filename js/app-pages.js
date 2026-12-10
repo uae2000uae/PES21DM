@@ -846,7 +846,7 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
      sleeves  the cuff is the sheet's cuff (485 / 1563), all the way round the arm (rows 735 to 1165); where a sleeve
               meets the body it takes the body's place on the sheet, so a stripe runs on across the seam
    Shorts and socks stay on the model's own texture (kpTextureArt). */
-const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,sqK:1,/* sqK: the sleeve's pixels along the arm, times those round it (1: square) */lean:.5,top:[.9,1.6],shK:1,shRow:968,shW:[7.5,12],shDz:1,/* shW: the band's own rows go 3.5 cm past its edges (3.85 cm from the ridge), so every triangle the edge crosses has the band's rows at all three corners and the edge is straight; at 4.5 the far corners had the back's rows and the edge wandered from one triangle to the next *//* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
+const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,sqK:1,/* sqK: the sleeve's pixels along the arm, times those round it (1: square) */lean:.5,top:[.9,1.6],shK:1,shRow:968,shDz:1,/* the shoulders band: scale (times cm), its middle row on the sheet, and from how far off the ridge (cm) it gives way to the back and the front */take:0,turn:0,twist:0};// take: how much of that the body takes (0 none, 1 all; all of it fanned the stripes out on the shoulder); turn: the sleeve's art turned round the arm, in degrees; twist: turned that much more at the cuff than at the seam// top: how far round the arm from its top line (radians) the body takes the sleeve's rows at the seam: all of it, then none// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
 const kpPw=(K,v)=>{let i=1;while(i<K.length-1&&v>K[i][0])i++;const a=K[i-1],b=K[i];return a[1]+(v-a[0])*(b[1]-a[1])/(b[0]-a[0])};
 function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attributes.position,A=g.userData.pos0;if(!U||!A||g.index||!KP.T)return;const mats=[].concat(mesh.material);
   const groups=g.userData.groups0=(g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0}));
@@ -877,21 +877,25 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
   // sheet's shoulder strip (rows 918 to 1018) came out as a bent, pointed shape. Now a point there takes its place from the
   // player himself: across the sheet, how far out from the middle of the neck it is (13 sheet pixels to a centimetre, as the
   // sleeve); down the sheet, how far it is over the top of the shoulder from the shoulder's ridge, towards the back (up the
-  // sheet) or the front (down). The band is straight from the neck to the sleeve; further from the ridge the points lean back
-  // to the back's and the front's own places (KP_PAT.shW, centimetres from the ridge: all the band's place, then none).
+  // sheet) or the front (down). The band is straight from the neck to the sleeve.
   {const cm=KP_PAT.cm*KP_PAT.shK,ridge=new Map(),wb=new Float32Array(N),bin=x=>Math.max(8,Math.min(26,Math.round(Math.abs(x))))*(x<0?-1:1);let sg=0,Y0=0;
     body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(Math.abs(x)<7.5||Math.abs(x)>26.5||Math.abs(y)>9)return;const b=bin(x),q=ridge.get(b);if(!q||z>q.z)ridge.set(b,{y,z})});
     // the ridge is one straight line along the shoulders, front to back where the tops are on the whole (each 1 cm's own top
     // jumped from the front to the back of the shoulder, and the band zigzagged), with its height smoothed from one to the next
     {const ys=[...ridge.values()].map(q=>q.y).sort((a,b)=>a-b),y0=Y0=ys.length?ys[ys.length>>1]:0,sm=new Map();ridge.forEach((q,b)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const r=ridge.get(b+k);if(r){s+=r.z;n++}}sm.set(b,{y:y0,z:s/n})});sm.forEach((q,b)=>ridge.set(b,q))}
     body.ix.forEach(i=>{const x=P.getX(i);if(Math.abs(x)>10&&P.getZ(i)>140)sg+=(art[i*2]-1024)*x});sg=sg<0?-1:1;
+    // THE BACK AND THE FRONT KEEP THEIR OWN STRAIGHT ROWS RIGHT UP TO THE SHOULDERS (the user, 2026-12-10: "straighten the back
+    // grid lines under the shoulders make all the horizontal lines straight, you can tuck the extended upper corners under the
+    // shoulders to keep the back shape straight"). Only the band itself takes the band's places; the back's level rows run on
+    // up under it, and what of the back would reach over the shoulder is under the band, not shown. The one exception is the
+    // ring of points just outside the band (each sharing a triangle with a point of it): they take the band's rows carried on,
+    // so the edge falls in its true place in every triangle it crosses and stays straight; the back bends in that ring only.
+    const [,ST,,SHH]=KIT_UV.shoulders,EB=(KP_PAT.shRow-ST)/cm,EF=(ST+SHH-KP_PAT.shRow)/cm,bX=new Float32Array(N),bY=new Float32Array(N),inB=new Uint8Array(N),has=new Uint8Array(N);
     body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=ridge.get(bin(x));if(!q||z<q.z-14)return;
-      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,KP_PAT.shDz*Math.max(0,q.z-z)),/* along the skin (shDz 1): front to back only (0) carried the band's rows down the whole upper back, which is upright, and bent the name and number */e=clamp((Math.abs(d)-KP_PAT.shW[0])/((KP_PAT.shW[1]-KP_PAT.shW[0])||1),0,1),w=1-e*e*(3-2*e);wb[i]=w;if(w<=0)return;
-      const X=1024+sg*x*cm,Y=KP_PAT.shRow-d*cm;art[i*2]+=w*(X-art[i*2]);art[i*2+1]+=w*(Y-art[i*2+1])});
-    // THE SHOULDERS END IN A STRAIGHT LINE AT THE BACK AND AT THE FRONT (the user, 2026-12-10: "make the line between back piece
-    // and the shoulders straight"): only the straight band itself takes the shoulders' rows (918 to 1018); any other point
-    // whose own place fell in those rows (the model's texture runs them round the neck and over the shoulder blades) takes
-    // the back's last row or the front's first instead, by the side of the ridge it is on, so the edge is the band's own
+      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,KP_PAT.shDz*Math.max(0,q.z-z));has[i]=1;bX[i]=1024+sg*x*cm;bY[i]=KP_PAT.shRow-d*cm;if(d<=EB&&-d<=EF)inB[i]=1});
+    const pk=i=>Math.round(P.getX(i)*20)+','+Math.round(P.getY(i)*20)+','+Math.round(P.getZ(i)*20),ring=new Set();
+    body.ix.forEach(i=>{if(i%3||!(inB[i]||inB[i+1]||inB[i+2]))return;for(let k=0;k<3;k++)if(!inB[i+k])ring.add(pk(i+k))});
+    body.ix.forEach(i=>{if(inB[i]){art[i*2]=bX[i];art[i*2+1]=bY[i];wb[i]=1}else if(has[i]&&ring.has(pk(i)))art[i*2+1]=bY[i]});
     body.ix.forEach(i=>{if(wb[i]>=.999)return;const Y=art[i*2+1],[,T,,H]=KIT_UV.shoulders;if(Y>T-1&&Y<T+H+1)art[i*2+1]=P.getY(i)>Y0?T-1.5:T+H+1.5})}
   sleeves.forEach(I=>{const left=I.a<512,cu=left?I.a:I.b,cX=left?KP_PAT.cuff:2048-KP_PAT.cuff;let lo=1e9,hi=-1e9;I.ix.forEach(i=>{if(Math.abs(uu[i]-cu)<5){lo=Math.min(lo,vv[i]);hi=Math.max(hi,vv[i])}});
     const vm=(lo+hi)/2,kY=KP_PAT.half/((hi-lo)/2||1);
@@ -1187,8 +1191,7 @@ const KP_VARS=[
  ['pc.sleeveR.r','Right sleeve: turn (degrees)',-180,180,.5,kptO(KP_PC.sleeveR,'r'),'draw'],['pc.sleeveR.s','Right sleeve: size (%)',30,250,1,kptO(KP_PC.sleeveR,'s'),'draw'],
  ['Shoulders'],
  ['pat.shK','Shoulders: size on the player (1 is the sheet\'s 13 pixels to a centimetre)',.5,1.8,.01,kptO(KP_PAT,'shK'),'model'],['pat.shRow','Shoulders: row of the sheet on the ridge of the shoulder',880,1060,1,kptO(KP_PAT,'shRow'),'model'],
- ['pat.shDz','Shoulders: count the drop of the shoulder in the distance from the ridge (0 front to back only, 1 along the skin)',0,1,.01,kptO(KP_PAT,'shDz'),'model'],['pat.shW0','Shoulders: straight band out to this far from the ridge (cm)',0,10,.1,kptA(KP_PAT.shW,0),'model'],['pat.shW1','Shoulders: back and front take over from this far (cm)',.5,16,.1,kptA(KP_PAT.shW,1),'model'],
- ['Sleeves'],
+ ['pat.shDz','Shoulders: count the drop of the shoulder in the distance from the ridge (0 front to back only, 1 along the skin)',0,1,.01,kptO(KP_PAT,'shDz'),'model'], ['Sleeves'],
  ['pat.turn','Turn the art round the arm (degrees)',-90,90,.5,kptO(KP_PAT,'turn'),'model'],['pat.twist','Turn it more at the cuff than at the shoulder (degrees)',-90,90,.5,kptO(KP_PAT,'twist'),'model'],
 ['pat.sqK','Sleeve along the arm, against round it (1 keeps squares square)',.5,2,.01,kptO(KP_PAT,'sqK'),'model'],['pat.cm','Sheet pixels to a centimetre (shoulders)',6,22,.1,kptO(KP_PAT,'cm'),'model'],
  ['pat.sleeve','Length of the sheet\'s sleeve from the cuff (pixels)',120,480,1,kptO(KP_PAT,'sleeve'),'model'],['pat.cuff','Cuff: column of the sheet',400,560,1,kptO(KP_PAT,'cuff'),'model'],
