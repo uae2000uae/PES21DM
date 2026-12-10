@@ -843,7 +843,7 @@ function kpLoose(mesh){const g=mesh.geometry,P=g.attributes.position,U=g.attribu
      sleeves  the cuff is the sheet's cuff (485 / 1563), all the way round the arm (rows 735 to 1165); where a sleeve
               meets the body it takes the body's place on the sheet, so a stripe runs on across the seam
    Shorts and socks stay on the model's own texture (kpTextureArt). */
-const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215};
+const KP_PAT={sx:2.5,max:323,backTop:.1,rows:[[113,48],[467,896],[515,1040],[832,1890]],cuff:485,mid:950,half:215,cm:13,sleeve:295,lean:.5};// cm: pixels of the sheet to a centimetre; sleeve: how long the sheet's sleeve is, from the cuff
 const kpPw=(K,v)=>{let i=1;while(i<K.length-1&&v>K[i][0])i++;const a=K[i-1],b=K[i];return a[1]+(v-a[0])*(b[1]-a[1])/(b[0]-a[0])};
 function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attributes.position,A=g.userData.pos0;if(!U||!A||g.index||!KP.T)return;const mats=[].concat(mesh.material);
   const groups=g.userData.groups0=(g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}]).map(x=>({start:x.start,count:x.count,materialIndex:x.materialIndex||0}));
@@ -871,13 +871,28 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
     put(i,1024+clamp((uu[i]-cx)*KP_PAT.sx*k,-KP_PAT.max,KP_PAT.max),Y)});
   sleeves.forEach(I=>{const left=I.a<512,cu=left?I.a:I.b,cX=left?KP_PAT.cuff:2048-KP_PAT.cuff;let lo=1e9,hi=-1e9;I.ix.forEach(i=>{if(Math.abs(uu[i]-cu)<5){lo=Math.min(lo,vv[i]);hi=Math.max(hi,vv[i])}});
     const vm=(lo+hi)/2,kY=KP_PAT.half/((hi-lo)/2||1);
+    // ALONG THE ARM THE SLEEVE IS THE SHEET'S OWN SIZE (the user, 2026-12-10: "fix the short sleeves too, it look squeezed and
+    // deformed. look at HP logo on the sleeve of Real Madrid 2nd kit"): a point's place is how far it is from the cuff on the
+    // player, in centimetres, at the sheet's 13 pixels to one. Before, the sheet between the cuff and the shoulder seam was
+    // spread over the whole sleeve by the model's own texture, which drew a round logo near the cuff up to four times as
+    // long as it was wide. This model's sleeve is longer than the sheet's, so at the top it runs a few centimetres past the
+    // shoulder seam's place on the sheet: a stripe along the shoulder still runs on across the seam.
+    let c0=[0,0,0],c1=[0,0,0],n0=0,n1=0;I.ix.forEach(i=>{if(Math.abs(uu[i]-cu)<5){n0++;c0[0]+=P.getX(i);c0[1]+=P.getY(i);c0[2]+=P.getZ(i)}});
     // the seam: the sleeve's points that sit on a point of the body take that point's place on the sheet
     const seam=[];I.ix.forEach(i=>{if(seam.some(s=>Math.abs(s.v-vv[i])<.5&&Math.abs(s.u-uu[i])<.5))return;let best=-1,bd=.09;
       for(const j of body.ix){if((vv[j]<468)!==(vv[i]<vm))continue;const dx=A[j*3]-A[i*3],dy=A[j*3+1]-A[i*3+1],dz=A[j*3+2]-A[i*3+2],d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;best=j}}
-      if(best>=0)seam.push({v:vv[i],u:uu[i],X:art[best*2],Y:art[best*2+1]})});
-    seam.sort((a,b)=>a.v-b.v);if(seam.length<4)return;
-    const at=v=>{let k=1;while(k<seam.length-1&&v>seam[k].v)k++;const a=seam[k-1],b=seam[k],t=clamp((v-a.v)/((b.v-a.v)||1),0,1);return{u:a.u+(b.u-a.u)*t,X:a.X+(b.X-a.X)*t,Y:a.Y+(b.Y-a.Y)*t}};
-    I.ix.forEach(i=>{const B=at(vv[i]),s=clamp((uu[i]-cu)/((B.u-cu)||1),0,1),Yc=KP_PAT.mid+(vv[i]-vm)*kY;put(i,cX+s*(B.X-cX),Yc+s*(B.Y-Yc))})});
+      if(best>=0){seam.push({v:vv[i],u:uu[i],X:art[best*2],Y:art[best*2+1],i});n1++;c1[0]+=P.getX(i);c1[1]+=P.getY(i);c1[2]+=P.getZ(i)}});
+    seam.sort((a,b)=>a.v-b.v);if(seam.length<4||!n0)return;c0=c0.map(v=>v/n0);c1=c1.map(v=>v/n1);const ax=c1.map((v,j)=>v-c0[j]),al=Math.hypot(...ax)||1,far=i=>Math.max(0,((P.getX(i)-c0[0])*ax[0]+(P.getY(i)-c0[1])*ax[1]+(P.getZ(i)-c0[2])*ax[2])/al);
+    seam.forEach(q=>q.t=far(q.i));
+    const at=v=>{let k=1;while(k<seam.length-1&&v>seam[k].v)k++;const a=seam[k-1],b=seam[k],t=clamp((v-a.v)/((b.v-a.v)||1),0,1);return{u:a.u+(b.u-a.u)*t,X:a.X+(b.X-a.X)*t,Y:a.Y+(b.Y-a.Y)*t,t:a.t+(b.t-a.t)*t}};
+    // round the arm it is the sheet's own size too. The sleeve's top line is the one that meets the body where the body shows
+    // the sheet's shoulder line (row KP_PAT.mid), so a stripe along the shoulder runs on down the sleeve. The half of the sleeve
+    // nearer the shoulder (from KP_PAT.lean of the way up) leans smoothly towards the body's place at the seam, where this
+    // model shows the shoulder's stripes narrower than the sheet draws them. Tried and dropped: leaning evenly all the way
+    // (squeezed a sleeve logo sideways), leaning only in the last 6 cm (tangled the stripes), not leaning (the stripes
+    // doubled in width at the seam), the middle of the cuff as the top (a step in the stripes).
+    let top=vm;for(let k=1;k<seam.length;k++){const a=seam[k-1],b=seam[k];if((a.Y-KP_PAT.mid)*(b.Y-KP_PAT.mid)<=0&&a.Y!==b.Y&&Math.abs((a.v+b.v)/2-vm)<(hi-lo)/4){top=a.v+(b.v-a.v)*(KP_PAT.mid-a.Y)/(b.Y-a.Y);break}}
+    I.ix.forEach(i=>{const B=at(vv[i]),d=far(i),q=clamp((d/(B.t||1)-KP_PAT.lean)/(1-KP_PAT.lean),0,1),f=q*q*(3-2*q),Yc=KP_PAT.mid+clamp((vv[i]-top)*kY,-KP_PAT.half,KP_PAT.half);put(i,cX+(left?1:-1)*Math.min(d*KP_PAT.cm,KP_PAT.sleeve),Yc+f*(B.Y-Yc))})});
   // the edge of the neck opening, in order round the neck: the collar is drawn along it (kpCollar)
   {const cnt=new Map(),key=i=>Math.round(uu[i]*4)*8192+Math.round(vv[i]*4),inN=i=>uu[i]>465&&uu[i]<560&&vv[i]>455&&vv[i]<525,T3=new Set(body.ix);
     for(let i=0;i+2<N;i+=3){if(!T3.has(i))continue;[[i,i+1],[i+1,i+2],[i+2,i]].forEach(([a,b])=>{const ka=key(a),kb=key(b),k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=cnt.get(k);if(e)e.n++;else cnt.set(k,{n:1,a,b})})}
