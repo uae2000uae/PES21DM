@@ -196,10 +196,10 @@ window.__beforeSaveComp=c=>{if(c.ced&&c.ced.generated&&+c.ced.compId){c.ced.embl
 const isGenImg=id=>!!(id&&S.images[id]&&S.images[id].generated);
 const hasRealImg=id=>!!(id&&S.images[id]&&!S.images[id].generated);
 // regions of a PES 2021 kit texture, in pixels of the 2048 × 2048 sheet
-const KIT_UV={back:[700,48,646,870],front:[700,1018,646,932],yoke:[519,694,1007,514],sleeveL:[490,730,290,450],sleeveR:[1268,730,290,450],longL:[10,132,680,515],longR:[1357,132,689,515],
+const KIT_UV={back:[700,48,646,870],front:[700,1018,646,932],yoke:[519,694,1007,514],sleeveL:[488,730,260,450],sleeveR:[1300,730,260,450],longL:[10,132,680,515],longR:[1357,132,689,515],
   hem:[670,1860,710,90],captain:[0,0,490,110],
   socksL:[10,636,361,519],socksR:[1675,636,365,519],shortsL:[0,1161,647,789],shortsR:[1405,1161,641,789],collar:[676,1891,696,67],
-  shoulders:[780,918,488,100]};// shoulders: the strip over the top of the shoulders, between the back (to row 918), the front (from row 1018) and the two short sleeves; shoulder stripes run across it
+  shoulders:[748,918,552,100]};// shoulders: the strip over the top of the shoulders, between the back (to row 918), the front (from row 1018) and the two short sleeves; shoulder stripes run across it
 /* ----- The codes written in the bottom corners of a kit sheet (the user, 2026-11-28: "understand and use the codes written
    in the bottom corners") -----
    Kit makers print the settings PES 2021 needs for the kit, as text in the image: bottom left "JERSEY: (R) 53, (G) 53,
