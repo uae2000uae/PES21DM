@@ -879,15 +879,20 @@ function kpKitUV(mesh,kit){const g=mesh.geometry,U=g.attributes.uv,P=g.attribute
   // sleeve); down the sheet, how far it is over the top of the shoulder from the shoulder's ridge, towards the back (up the
   // sheet) or the front (down). The band is straight from the neck to the sleeve; further from the ridge the points lean back
   // to the back's and the front's own places (KP_PAT.shW, centimetres from the ridge: all the band's place, then none).
-  {const cm=KP_PAT.cm*KP_PAT.shK,ridge=new Map(),bin=x=>Math.max(8,Math.min(26,Math.round(Math.abs(x))))*(x<0?-1:1);let sg=0;
+  {const cm=KP_PAT.cm*KP_PAT.shK,ridge=new Map(),wb=new Float32Array(N),bin=x=>Math.max(8,Math.min(26,Math.round(Math.abs(x))))*(x<0?-1:1);let sg=0,Y0=0;
     body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(Math.abs(x)<7.5||Math.abs(x)>26.5||Math.abs(y)>9)return;const b=bin(x),q=ridge.get(b);if(!q||z>q.z)ridge.set(b,{y,z})});
     // the ridge is one straight line along the shoulders, front to back where the tops are on the whole (each 1 cm's own top
     // jumped from the front to the back of the shoulder, and the band zigzagged), with its height smoothed from one to the next
-    {const ys=[...ridge.values()].map(q=>q.y).sort((a,b)=>a-b),y0=ys.length?ys[ys.length>>1]:0,sm=new Map();ridge.forEach((q,b)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const r=ridge.get(b+k);if(r){s+=r.z;n++}}sm.set(b,{y:y0,z:s/n})});sm.forEach((q,b)=>ridge.set(b,q))}
+    {const ys=[...ridge.values()].map(q=>q.y).sort((a,b)=>a-b),y0=Y0=ys.length?ys[ys.length>>1]:0,sm=new Map();ridge.forEach((q,b)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const r=ridge.get(b+k);if(r){s+=r.z;n++}}sm.set(b,{y:y0,z:s/n})});sm.forEach((q,b)=>ridge.set(b,q))}
     body.ix.forEach(i=>{const x=P.getX(i);if(Math.abs(x)>10&&P.getZ(i)>140)sg+=(art[i*2]-1024)*x});sg=sg<0?-1:1;
     body.ix.forEach(i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=ridge.get(bin(x));if(!q||z<q.z-14)return;
-      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,Math.max(0,q.z-z)),e=clamp((Math.abs(d)-KP_PAT.shW[0])/((KP_PAT.shW[1]-KP_PAT.shW[0])||1),0,1),w=1-e*e*(3-2*e);if(w<=0)return;
-      const X=1024+sg*x*cm,Y=KP_PAT.shRow-d*cm;art[i*2]+=w*(X-art[i*2]);art[i*2+1]+=w*(Y-art[i*2+1])})}
+      const dy=y-q.y,d=Math.sign(dy)*Math.hypot(dy,Math.max(0,q.z-z)),e=clamp((Math.abs(d)-KP_PAT.shW[0])/((KP_PAT.shW[1]-KP_PAT.shW[0])||1),0,1),w=1-e*e*(3-2*e);wb[i]=w;if(w<=0)return;
+      const X=1024+sg*x*cm,Y=KP_PAT.shRow-d*cm;art[i*2]+=w*(X-art[i*2]);art[i*2+1]+=w*(Y-art[i*2+1])});
+    // THE SHOULDERS END IN A STRAIGHT LINE AT THE BACK AND AT THE FRONT (the user, 2026-12-10: "make the line between back piece
+    // and the shoulders straight"): only the straight band itself takes the shoulders' rows (918 to 1018); any other point
+    // whose own place fell in those rows (the model's texture runs them round the neck and over the shoulder blades) takes
+    // the back's last row or the front's first instead, by the side of the ridge it is on, so the edge is the band's own
+    body.ix.forEach(i=>{if(wb[i]>=.999)return;const Y=art[i*2+1],[,T,,H]=KIT_UV.shoulders;if(Y>T-1&&Y<T+H+1)art[i*2+1]=P.getY(i)>Y0?T-1.5:T+H+1.5})}
   sleeves.forEach(I=>{const left=I.a<512,cu=left?I.a:I.b,cX=left?KP_PAT.cuff:2048-KP_PAT.cuff;let lo=1e9,hi=-1e9;I.ix.forEach(i=>{if(Math.abs(uu[i]-cu)<5){lo=Math.min(lo,vv[i]);hi=Math.max(hi,vv[i])}});
     const vm=(lo+hi)/2,kY=KP_PAT.half/((hi-lo)/2||1);
     // ALONG THE ARM THE SLEEVE IS THE SHEET'S OWN SIZE (the user, 2026-12-10: "fix the short sleeves too, it look squeezed and
