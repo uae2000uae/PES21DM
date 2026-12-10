@@ -40,6 +40,19 @@ async function tdFile(t){const info=teamFileInfo(t);if(!info)return null;const c
   TD_FILE.set(t.id,{key:info.key,f});return f}
 const tdSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const tdHex=c=>'#'+c.map(v=>Math.round(v*255/63).toString(16).padStart(2,'0')).join('');
+/* A COLOUR PICKER ON EVERY COLOUR BOX (the user, 2026-12-10: "add color picker for all color boxes, finding the required values
+   for the system till the provided value boxes"): the colour square beside the game's three boxes (red, green, blue, 0 to 63)
+   is the browser's own colour picker. A colour picked there is turned into the game's nearest values (hexTo63) and written
+   into the three boxes, which then do what typing in them does: live while picking, saved when the picker is closed. The
+   square follows the boxes when they are typed in (pick63Set). */
+const pick63=(c,label,cls,size,attrs)=>`<input type="color" class="pick63 ${cls||''}" value="${tdHex(c||[0,0,0])}" ${attrs||''} title="Pick a colour: the boxes take the game's nearest values (0 to 63)" aria-label="${esc(label)}: pick a colour" style="width:${size||22}px;height:${size||22}px">`;
+const pick63Set=(el,c)=>{if(!el)return;const h=typeof c==='string'?c:tdHex(c);if(el.tagName==='INPUT')el.value=h;else el.style.background=h};
+const pick63Box=el=>el.closest('.c63,.tdc,.kc63');
+document.addEventListener('input',e=>{const p=e.target;if(!p.classList||!p.classList.contains('pick63'))return;const box=pick63Box(p);if(!box)return;const c=hexTo63(p.value);
+  box.querySelectorAll('input[data-j]:not(.pick63)').forEach(i=>{i.value=c[+i.dataset.j]});if(p.dataset.ch)return;
+  const first=box.querySelector('input[type=number][data-j="0"]');if(first)first.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('change',e=>{const p=e.target;if(!p.classList||!p.classList.contains('pick63')||p.dataset.ch)return;const box=pick63Box(p);if(!box)return;
+  const first=box.querySelector('input[type=number][data-j="0"]');if(first)first.dispatchEvent(new Event('change',{bubbles:true}))});
 const hexTo63=h=>[1,3,5].map(i=>Math.round(parseInt(String(h).slice(i,i+2),16)*63/255));
 const tdStrip=(F,id)=>F.strips.find(s=>s.id===id)||null;
 const tdLinked=key=>key==='c1'?0:key==='c2'?2:null;// the strip a team colour is the base colour of
@@ -76,7 +89,7 @@ const tdTeam=()=>S.teams[TD.id];
 function tdColRow(t,F,key,label,note){const v=tdVal(t,F,key),fileV=key.startsWith('strip')?tdStrip(F,+key.slice(6)).base:F[key],id=tdLinked(key),ls=id==null?null:tdStrip(F,id);
   const set=!!(t.det&&((t.det[key])||(key.startsWith('strip')&&(t.det.strips||{})[+key.slice(6)])||(ls&&(t.det.strips||{})[id])));
   const bar=(j,n)=>`<label class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="width:44px">${n}</span><input type="range" min="0" max="63" step="1" value="${v[j]}" data-in="tdColLive" data-ch="tdCol" data-j="${j}" style="flex:1;min-width:120px" aria-label="${esc(label)}: ${n}"><input type="number" min="0" max="63" step="1" value="${v[j]}" data-in="tdColLive" data-ch="tdCol" data-j="${j}" style="width:64px" aria-label="${esc(label)}: ${n}, 0 to 63"></label>`;
-  return `<div class="card tdc" data-key="${key}" style="padding:10px"><div class="row" style="align-items:center;gap:10px"><span class="tdsw" style="display:inline-block;width:34px;height:34px;border-radius:6px;border:1px solid var(--line);background:${tdHex(v)}"></span>
+  return `<div class="card tdc" data-key="${key}" style="padding:10px"><div class="row" style="align-items:center;gap:10px">${pick63(v,label,'tdsw',34)}
     <div><b>${esc(label)}</b><div class="small muted">In the file: ${fileV.join(' / ')}${note?' · '+esc(note):''}</div></div><span class="spacer"></span>
     <span class="tag t-upd tdset" ${set?'':'hidden'}>Changed</span><button class="sm ghost tdreset" data-act="tdColReset" data-key="${key}" ${set?'':'hidden'}>As in the file</button></div>
     <div class="grid" style="gap:4px;margin-top:8px">${bar(0,'Red')}${bar(1,'Green')}${bar(2,'Blue')}</div>${tdSheetUse(t,F,key)}</div>`}
@@ -124,10 +137,10 @@ ACT.teamDetailOpen=async el=>{const t=S.teams[el.dataset.id||S.ui.teamId];if(!t)
 // the bars: live while dragging (swatch and the number beside), kept on release
 function tdRowVal(row,el){if(el){const j=el.dataset.j,v=Math.max(0,Math.min(63,Math.round(+el.value)||0));row.querySelectorAll('[data-j="'+j+'"]').forEach(x=>{if(x!==el||String(x.value)!==String(v))x.value=v})}
   return [0,1,2].map(j=>+row.querySelector('input[type=range][data-j="'+j+'"]').value)}
-IN.tdColLive=el=>{const row=el.closest('.tdc');if(!row)return;row.querySelector('.tdsw').style.background=tdHex(tdRowVal(row,el))};
+IN.tdColLive=el=>{const row=el.closest('.tdc');if(!row)return;pick63Set(row.querySelector('.tdsw'),tdRowVal(row,el))};
 function tdRowMark(row,t){const key=row.dataset.key,id=tdLinked(key),d=t.det||{};const set=!!(d[key]||(key.startsWith('strip')&&(d.strips||{})[+key.slice(6)])||(id!=null&&(d.strips||{})[id]));
   row.querySelector('.tdset').hidden=!set;row.querySelector('.tdreset').hidden=!set}
-CH.tdCol=el=>{const t=tdTeam(),row=el.closest('.tdc');if(!t||!row||!TD.F)return;const c=tdRowVal(row,el);row.querySelector('.tdsw').style.background=tdHex(c);
+CH.tdCol=el=>{const t=tdTeam(),row=el.closest('.tdc');if(!t||!row||!TD.F)return;const c=tdRowVal(row,el);pick63Set(row.querySelector('.tdsw'),c);
   if(tdSame(c,tdVal(t,TD.F,row.dataset.key)))return;tdSetCol(t,TD.F,row.dataset.key,c);tdSave(t,'Colour set in Detailed Settings');tdRowMark(row,t);tdState()};
 ACT.tdColReset=el=>{const t=tdTeam();if(!t||!TD.F)return;const key=el.dataset.key,F=TD.F;
   if(key==='c1'||key==='c2'){const d=t.det||{};delete d[key];if(d.strips)delete d.strips[tdLinked(key)];t.colors=(t.colors||['#1f4fd1','#ffffff']).slice(0,2);t.colors[key==='c1'?0:1]=tdHex(F[key]);t.detHex=t.colors.join('|').toLowerCase()}
@@ -183,8 +196,8 @@ function kgSet(t,F,id,w,c){if(w==='base')return tdSetCol(t,F,'strip:'+id,c);c=de
   const d=t.det=t.det||{},m=d[KG_AT[w]]=d[KG_AT[w]]||{};if(tdSame(s[w],c))delete m[id];else m[id]=c;tdTidy(t);return true}
 const kgSw=c=>`<span class="kgsw" style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-3px;background:${tdHex(c)}"></span>`;
 // three boxes of 0 to 63 with their swatch: the one colour control of the Kits tab and the kit designer
-const col63HTML=(attrs,c,label)=>`<span class="c63">${kgSw(c)}${[0,1,2].map(j=>`<input type="number" min="0" max="63" step="1" ${attrs} data-j="${j}" value="${c[j]}" style="width:58px" aria-label="${esc(label)}: ${['red','green','blue'][j]}, 0 to 63">`).join('')}</span>`;
-const col63Read=el=>{const box=el.closest('.c63');const c=[0,1,2].map(j=>{const i=box.querySelector('input[data-j="'+j+'"]'),v=Math.max(0,Math.min(63,Math.round(+i.value)||0));if(String(i.value)!==String(v))i.value=v;return v});box.querySelector('.kgsw').style.background=tdHex(c);return c};
+const col63HTML=(attrs,c,label)=>`<span class="c63">${pick63(c,label,'kgsw')}${[0,1,2].map(j=>`<input type="number" min="0" max="63" step="1" ${attrs} data-j="${j}" value="${c[j]}" style="width:58px" aria-label="${esc(label)}: ${['red','green','blue'][j]}, 0 to 63">`).join('')}</span>`;
+const col63Read=el=>{const box=el.closest('.c63');const c=[0,1,2].map(j=>{const i=box.querySelector('input[data-j="'+j+'"]'),v=Math.max(0,Math.min(63,Math.round(+i.value)||0));if(String(i.value)!==String(v))i.value=v;return v});pick63Set(box.querySelector('.kgsw'),c);return c};
 const kgBox=t=>`<div class="small kitg" data-team="${esc(t.id)}" style="margin-top:10px"><span class="muted">Reading the team file…</span></div>`;
 function kgHTML(t,F,k){if(t.sameAs)return '<span class="muted">This is a cup copy of the team: its colours are set on its league copy.</span>';if(!F)return '<span class="muted">This team has no team file yet, so the game has no colours for this kit. Give the team a code on Game codes first.</span>';
   const s=F.strips.find(z=>z.k===OF_KIT_SLOT.indexOf(k.slot));if(!s)return '<span class="muted">The team\'s file has no strip in this place yet, so there are no colours to set. The strip is written with the next export.</span>';
@@ -220,4 +233,4 @@ async function kdNumFill(o){const x=await kdStrip(o);if(S.ui.kit!==o)return;cons
   if(x&&!o.numFile){o.numFile=true;o.numberColor=tdHex(kgVal(x.t,x.F,x.s,'num'));if(typeof drawKitPreview==='function'&&S.ui.view==='studio')drawKitPreview()}
   if(!row)return;const c=hexTo63(o.numberColor);
   if(!x||x.lock)row.innerHTML=`Numbers &amp; name<span>${kgSw(c)} ${x?c.join(' / '):'shown on the preview only'}</span><span class="small muted">${x?esc(x.lock)+' It can\'t be changed.':'This kit has no strip in the team\'s file yet.'}</span>`;
-  else row.querySelectorAll('input').forEach(i=>{i.value=c[+i.dataset.j]}),row.querySelector('.kgsw').style.background=o.numberColor}
+  else row.querySelectorAll('input').forEach(i=>{i.value=c[+i.dataset.j]}),pick63Set(row.querySelector('.kgsw'),o.numberColor)}

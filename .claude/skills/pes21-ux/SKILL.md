@@ -90,3 +90,7 @@ After a change you can see in the browser:
 4. Leave the page in some state, go elsewhere and come back: is it as you left it?
 5. Narrow the window: nothing overlaps, ticks keep their size.
 6. Take a screenshot to show the user.
+
+## Every colour box has a colour picker
+
+The user, 2026-12-10: "add color picker for all color boxes, finding the required values for the system till the provided value boxes." Wherever the studio takes a colour as the game's three boxes (red, green, blue, 0 to 63: the Kits tab, the kit designer, Detailed Settings' team colours, the kit sheet's setup on the kit card), the colour square beside them is the browser's colour picker (`pick63`, app-team-detail.js). A picked colour becomes the game's nearest values (`hexTo63`), written into the boxes, which then act as if typed: live while picking, saved when the picker closes. A new colour control uses `col63HTML` or `pick63`, never bare number boxes.

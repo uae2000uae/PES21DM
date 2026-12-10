@@ -135,7 +135,7 @@ ACT.kcLiveAll=async()=>{const L=kcBareList(),n=L.reduce((s,x)=>s+x.kits.length,0
 function kitSetupHTML(t,k,i){const c=k.codes||{},has=!!(c.jersey||c.shorts||c.collar||c.colours);const rest=c.colours?(c.order?c.colours.slice(2):c.unsure?c.colours:[]):[];
   const n=(f,j,v)=>`<input type="number" min="0" max="${f==='collar'?999:63}" step="1" data-ch="kcEdit" data-i="${i}" data-f="${f}" data-j="${j}" value="${v==null?'':v}" style="width:58px" aria-label="${f==='collar'?'Collar number':(f==='jersey'?'Shirt ':'Shorts ')+'RGB'[j]}">`;
   const sw=a=>`<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-3px;background:${a?kitCodeHex(a):'transparent'}"></span>`;
-  const rgb=(f,lbl)=>{const a=c[f];return `<div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">${sw(a)}<span style="width:52px">${lbl}</span>${[0,1,2].map(j=>n(f,j,a?a[j]:null)).join('')}</div>`};
+  const rgb=(f,lbl)=>{const a=c[f];return `<div class="row kc63" style="gap:6px;align-items:center;flex-wrap:nowrap">${pick63(a,(f==='jersey'?'Shirt':'Shorts')+' colour','',22,`data-ch="kcEdit" data-i="${i}" data-f="${f}"`)}<span style="width:52px">${lbl}</span>${[0,1,2].map(j=>n(f,j,a?a[j]:null)).join('')}</div>`};
   const src=k.codesBy==='hand'?'Typed by you; the sheet is not read over them.':has?(c.unsure?'Read from the kit sheet. Its colours carry no label and not all of them could be read for sure, so they are listed here and not placed.':c.order?'Read from the kit sheet: it does not say which colour is which, so the first is taken as the shirt and the second as the shorts.':'Read from the kit sheet.')
     :!k.img?'A kit with a sheet is read on its own.':k.codesFor===k.img?'Nothing is written on this kit sheet.':'The sheet is waiting to be read.';
   return `<div class="small" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>Written on the kit sheet</b> <span class="muted">(its maker's setup for the game's Edit mode: shirt and shorts colour, 0 to 63, and the collar number; read again whenever the kit's picture changes)</span>
@@ -143,7 +143,8 @@ function kitSetupHTML(t,k,i){const c=k.codes||{},has=!!(c.jersey||c.shorts||c.co
     <span class="muted">${src}</span>${rest.length?` <span class="muted">${c.unsure?'Written':'Also written'}: ${rest.map(a=>sw(a)+' '+a.join('/')).join(', ')}.</span>`:''}
     ${k.img&&(k.codesBy==='hand'||k.codesFor===k.img)?` <button class="sm ghost" data-act="kcAgain" data-i="${i}">Read the sheet again</button>`:''}</div>`}
 CH.kcEdit=el=>{const t=S.teams[S.ui.teamId],k=t&&t.kits&&t.kits[+el.dataset.i];if(!k)return;const f=el.dataset.f,c=k.codes=Object.assign({jersey:null,shorts:null,collar:null},k.codes||{});
+  /* the colour picker gives all three at once */if(el.classList.contains('pick63'))c[f]=hexTo63(el.value);else{
   const raw=String(el.value).trim(),v=raw===''?null:Math.max(0,Math.min(f==='collar'?999:63,Math.round(+raw)||0));
-  if(f==='collar')c.collar=v||null;else{const a=(c[f]||[0,0,0]).slice();a[+el.dataset.j]=v==null?0:v;c[f]=v==null&&a.every(x=>!x)?null:a}
+  if(f==='collar')c.collar=v||null;else{const a=(c[f]||[0,0,0]).slice();a[+el.dataset.j]=v==null?0:v;c[f]=v==null&&a.every(x=>!x)?null:a}}
   delete c.order;delete c.unsure;if(!c.jersey&&!c.shorts&&!c.collar&&!c.colours){delete k.codes;delete k.codesBy}else k.codesBy='hand';if(f==='shorts')delete k.shortsFor;saveTeam(t);S.ui.keepScroll=true;rerender()};
 ACT.kcAgain=el=>{const t=S.teams[S.ui.teamId],k=t&&t.kits&&t.kits[+el.dataset.i];if(!k||!k.img)return;delete k.codesBy;delete k.codesFor;KC_OFF='';KC_FAILS=0;kcSave(t);kcSoon(0);toast('Reading the kit sheet: the numbers appear here when it is done','ok');rerender()};
