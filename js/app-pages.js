@@ -1260,21 +1260,29 @@ const KP_VARS=[
  ['back.0','Name on the back: row of the sheet',300,880,1,kptA(KP_BACK,0),'draw'],['back.1','Number on the back: row of the sheet',100,860,1,kptA(KP_BACK,1),'draw'],
  ['num.0','Shorts number: across',100,300,1,kptA(KP_NUM,0),'draw'],['num.1','Shorts number: down',40,212,1,kptA(KP_NUM,1),'draw'],['num.2','Shorts number: size',8,70,1,kptA(KP_NUM,2),'draw']];
 const kptVar=id=>KP_VARS.find(v=>v[0]===id&&v.length>1),kptSaved=v=>v[6]!=='view';
+// ONLY THE SLEEVES' SETTINGS ARE SHOWN (the user, 2026-12-10: "give me all parameters that can adjust the sleeves in the page and
+// let me continue myself. remove the other parameters. put a text box below to copy the parameters and give it to you to
+// apply"): the rest still apply as built (and as stored in this browser) but are not on the page. Under the sliders a box
+// holds every sleeve value as text, kept up to date, to copy and hand over.
+const KPT_SHOW=v=>/^pat\.(turn|twist|sqK|cm|sleeve|cuff|mid|lean|take|top0|top1)$|^pc\.sleeve[LR]\./.test(v[0]);
+const kptShown=(v,i)=>{if(v.length>1)return KPT_SHOW(v);if(v[0]==='#legend')return false;for(let j=i+1;j<KP_VARS.length;j++){const w=KP_VARS[j];if(w.length<2&&w[0]!=='#legend')return false;if(w.length>1&&KPT_SHOW(w))return true}return false};
+const kptSleeves=()=>{const o={};KP_VARS.forEach(v=>{if(v.length>1&&KPT_SHOW(v))o[v[0]]=v[5][0]()});return JSON.stringify(o)};
 KP_VARS.forEach(v=>{if(v.length>1)KPT.def[v[0]]=v[5][0]()});
 try{const o=JSON.parse(localStorage.getItem('pes21.kitPlayer')||'{}');Object.keys(o).forEach(id=>{const v=kptVar(id);if(v&&kptSaved(v)&&isFinite(o[id]))v[5][1](+o[id])})}catch(e){}
 const kptChanged=()=>{const o={};KP_VARS.forEach(v=>{if(v.length>1&&kptSaved(v)&&v[5][0]()!==KPT.def[v[0]])o[v[0]]=v[5][0]()});return o};
 const kptStore=()=>{try{const o=kptChanged();if(Object.keys(o).length)localStorage.setItem('pes21.kitPlayer',JSON.stringify(o));else localStorage.removeItem('pes21.kitPlayer')}catch(e){}};
 function kptHTML(){const n=Object.keys(kptChanged()).length;
   return `<details class="card" id="kpt" style="margin-bottom:12px" ${KPT.open?'open':''}><summary style="cursor:pointer"><b>3D player settings</b> <span class="small muted" id="kpt-n">${n?n+' changed':'all as built'}</span></summary>
-  <p class="small muted" style="margin:8px 0">Every number the 3D player is built from. Move a slider or type a value: the player follows (shape and sleeve changes take a moment while he is rebuilt). Your values stay in this browser only and change nothing in the project or the export.</p>
+  <p class="small muted" style="margin:8px 0">Every number the sleeves are built from. Move a slider or type a value: the player follows (shape and sleeve changes take a moment while he is rebuilt). Your values stay in this browser only and change nothing in the project or the export.</p>
   <div class="row" style="margin-bottom:8px;gap:6px"><button class="sm" data-act="kptView" data-v="front">Front</button><button class="sm" data-act="kptView" data-v="back">Back</button><button class="sm" data-act="kptView" data-v="left">Left side</button><button class="sm" data-act="kptView" data-v="right">Right side</button><button class="sm" data-act="kptView" data-v="top">From above</button><button class="sm" data-act="kptView" data-v="shoulder">Shoulder close-up</button><button class="sm" data-act="kptView" data-v="all">Whole player</button></div>
-  ${KP_VARS.map(v=>{if(v[0]==='#legend')return `<div class="row small" style="gap:12px;margin:4px 0 6px">${KP_PIECES.map(([,n,c])=>`<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c};vertical-align:-1px;margin-right:4px"></span>${esc(n)}</span>`).join('')}</div>`;if(v.length<2)return `<h4 style="margin:12px 0 4px">${esc(v[0])}</h4>`;const [id,label,lo,hi,st,g]=v,val=g[0](),ch=kptSaved(v)&&val!==KPT.def[id];
+  ${KP_VARS.filter(kptShown).map(v=>{if(v[0]==='#legend')return `<div class="row small" style="gap:12px;margin:4px 0 6px">${KP_PIECES.map(([,n,c])=>`<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c};vertical-align:-1px;margin-right:4px"></span>${esc(n)}</span>`).join('')}</div>`;if(v.length<2)return `<h4 style="margin:12px 0 4px">${esc(v[0])}</h4>`;const [id,label,lo,hi,st,g]=v,val=g[0](),ch=kptSaved(v)&&val!==KPT.def[id];
     return `<div class="row small" style="gap:8px;align-items:center;margin:2px 0;flex-wrap:nowrap"><label for="kpt-${id}" style="flex:1 1 46%;min-width:0">${esc(label)}</label><input type="range" id="kpt-${id}" data-kpt="${id}" min="${lo}" max="${hi}" step="${st}" value="${val}" style="flex:1 1 34%;min-width:60px"><input type="number" data-kpt="${id}" step="${st}" value="${val}" aria-label="${esc(label)}" style="flex:0 0 78px;width:78px"><button class="sm" data-act="kptOne" data-v="${id}" title="Back to ${KPT.def[id]}" aria-label="Put ${esc(label)} back to ${KPT.def[id]}" style="visibility:${ch?'visible':'hidden'}">↺</button></div>`}).join('')}
-  <div class="row" style="margin-top:12px"><button data-act="kptCopy">Copy the values</button><button data-act="kptReset">Put everything back</button></div>
-  <textarea id="kpt-out" class="small" readonly rows="3" style="width:100%;margin-top:8px;display:none" aria-label="The changed values"></textarea></details>`}
+  <label for="kpt-out" class="small" style="display:block;margin-top:12px"><b>The sleeves' values</b>: copy them and paste them to Claude to make them the defaults</label>
+  <textarea id="kpt-out" class="small" readonly rows="4" style="width:100%;margin-top:4px;font-family:monospace" onfocus="this.select()">${esc(kptSleeves())}</textarea>
+  <div class="row" style="margin-top:8px"><button data-act="kptCopy">Copy the values</button><button data-act="kptReset">Put everything back</button></div></details>`}
 function kptSync(id){const v=kptVar(id);if(!v)return;const val=v[5][0]();document.querySelectorAll('[data-kpt="'+id+'"]').forEach(el=>{if(el!==document.activeElement)el.value=val});
   const b=document.querySelector('[data-act="kptOne"][data-v="'+id+'"]');if(b)b.style.visibility=kptSaved(v)&&val!==KPT.def[id]?'visible':'hidden';
-  const n=Object.keys(kptChanged()).length,s=$('#kpt-n');if(s)s.textContent=n?n+' changed':'all as built'}
+  const n=Object.keys(kptChanged()).length,s=$('#kpt-n');if(s)s.textContent=n?n+' changed':'all as built';const o=$('#kpt-out');if(o)o.value=kptSleeves()}
 function kptApply(kind){if(kind==='view'){kpRender();return}kptStore();if(kind==='draw'){if(K3.o)k3Draw(K3.o,K3.em);return}clearTimeout(KPT.timer);KPT.timer=setTimeout(kpReload,350)}
 function kptSet(id,val){const v=kptVar(id);if(!v||!isFinite(val))return;v[5][1](+val);kptSync(id);kptApply(v[6])}
 // The player is built again from the settings. The one on the page stays until the new one is ready (kpAttach puts the new
@@ -1286,6 +1294,6 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.data
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='kpt'){KPT.open=e.target.open;const w=$('#k3-wrap');if(w)w.classList.toggle('kpt-stick',KPT.open)}},true);// while the settings are open the player stays in view above them, smaller
 ACT.kptOne=el=>{const id=el.dataset.v;kptSet(id,KPT.def[id]);document.querySelectorAll('[data-kpt="'+id+'"]').forEach(i=>i.value=KPT.def[id])};
 ACT.kptReset=()=>{let model=false;KP_VARS.forEach(v=>{if(v.length<2)return;if(v[5][0]()!==KPT.def[v[0]]){if(v[6]==='model')model=true;v[5][1](KPT.def[v[0]])}kptSync(v[0])});kptStore();kpRender();if(model)kpReload();else if(K3.o)k3Draw(K3.o,K3.em);toast('The 3D player is back as built')};
-ACT.kptCopy=()=>{const t=JSON.stringify(kptChanged()),o=$('#kpt-out');if(o){o.style.display='block';o.value=t;o.select()}
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied the changed values')).catch(()=>toast('Select the text in the box and copy it'))};
+ACT.kptCopy=()=>{const t=kptSleeves(),o=$('#kpt-out');if(o){o.value=t;o.select()}
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied the sleeves\' values')).catch(()=>toast('Select the text in the box and copy it'))};
 ACT.kptView=el=>{const V={front:[0,.08,4.75,.93],back:[Math.PI,.08,4.75,.93],left:[-1.57,.08,4.75,.93],right:[1.57,.08,4.75,.93],top:[0,1.35,2.2,1.4],shoulder:[K3.yaw,.35,1.1,1.4],all:[K3.yaw,.08,4.75,.93]}[el.dataset.v];if(!V)return;[K3.yaw,K3.pitch,K3.d,K3.y]=V;K3.x=0;['v.yaw','v.pitch','v.d','v.y','v.x'].forEach(kptSync);kpRender()};
