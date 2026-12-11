@@ -983,7 +983,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     - **Where a player who left went is looked up before the batch reaches Process and Review** (`liveLeavers`, in the
       team's Live update job; clubs only, never a national team's squad): eFootball by its own number for him, the name
       on the record checked, then the Transfermarkt data by name, age and nationality, one club left deciding (the
-      order of *Find his current team*, Claude left out). **His new team is in the project:** the row becomes a
+      order of *Find his current team*, Claude left out). Transfermarkt's answer counts only when its data for that
+      club is this season's: last season's club is as likely the club he came from (Sheraldo Becker, at 1.FSV MAINZ
+      05 in the October 2026 option file and at CA Osasuna in Transfermarkt's 2025/26 data), and here the answer
+      becomes a ticked row, not just the order of two buttons. **His new team is in the project:** the row becomes a
       *Transfer* to it, naming the source. **It lists him already, or an update waiting for it adds him:** the row
       stays an offer to delete this entry of him, and says so. **His new team is not in the project, or no source
       says where he went:** the row is a **Delete** row that says which, and what ticked and unticked do ("Ticked: he
@@ -1003,7 +1006,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
       players who left deleted", and names anyone not moved.
     "On the spot" is read as "at Apply": a look-up's results still change nothing until they are applied (section 10).
     Not covered yet: a Claude or imported squad looks nobody up, so its leavers are Delete rows that say no source
-    knows where they went. *Where:* `idWipe`, `batchFromData`, `itemHTML`, `revLeft`, `ACT.revKeepLeft`, `applyNote`,
+    knows where they went. And a player the source spells differently ("Philipp Mwene" in the option file, "Phillipp
+    Mwene" in Wikipedia's list) is still a Delete row and a New row, as before this rule: players are matched inside a
+    team by the same name only. *Where:* `idWipe`, `batchFromData`, `itemHTML`, `revLeft`, `ACT.revKeepLeft`, `applyNote`,
     `applyBatchRun` (app-claude.js); `liveLeavers`, `runLiveTeam` (app-buckets.js); `undoEntries` (app-team-files.js);
     the *Apply all* question (app-comp-add.js).
     - *It never merges two clubs on the name alone.* A new club is the project's club of that name only when their

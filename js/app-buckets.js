@@ -74,7 +74,8 @@ async function runLiveTeam(j,signal){const season=j.season||S.settings.season;co
    at the club now; a player it no longer lists was only a "Remove" row. Before the batch goes to Process and Review, each
    such player of a club is looked up as Health check's "Find his current team" does, Claude left out: in eFootball by its own
    number for him (efPid, else his game ID), where the record counts only when the name on it is his (efNameHis), then in the
-   Transfermarkt data by name, age and nationality, where one club left decides. The row then says which source answered:
+   Transfermarkt data by name, age and nationality, where one club left decides and only this season's data counts. The row
+   then says which source answered:
      his new club is in the project      → the row becomes a Transfer to that club: his own record moves, game ID and all
      that club lists him already, or an
      update waiting for it adds him      → the row stays an offer to delete this entry, and says so (it.to.teamId)
@@ -101,11 +102,15 @@ async function liveLeavers(b,signal){
   if(gids.length){try{const idx=await efIndex(signal),ef=await efPlayersByIds(gids,signal,{soft:true});
       L.forEach(o=>{const r=ef.get(efOf(o.x.p));if(!r||!+r.team||!efNameHis(r.name,o.x.p.name))return;const club=efTeamName(idx,r.team);if(club)place(o,club,r.team,'ef','eFootball',r.id)})}
     catch(e){if(e.name==='AbortError')throw e;aiLog('  Could not connect to eFootball: '+e.message)}}
-  // 2. Transfermarkt, by name: one club left after his age (and nationality, when it narrows) decides
-  const rest=L.filter(o=>!got.has(o.it));
+  // 2. Transfermarkt, by name: one club left after his age (and nationality, when it narrows) decides. Only when its data
+  // for that club is this season's: its data set lags (rule book, "Which source supersedes which"), and last season's club
+  // of a player is as likely the club he came from as the one he went to (Sheraldo Becker, 2026-12-11: at 1.FSV MAINZ 05 in
+  // the October 2026 option file, at CA Osasuna in Transfermarkt's 2025/26 data). An older answer decides nothing.
+  const rest=L.filter(o=>!got.has(o.it));let old=0;
   if(rest.length){try{const tm=await tmPlayersByNames(rest.map(o=>o.x.p.name),signal);
       rest.forEach(o=>{const p=o.x.p;let fit=tmAgeFits(tm.get(p.name),+p.age?[+p.age]:[]);const nat=fit.filter(c=>p.nat&&c.nat&&norm(c.nat)===norm(p.nat));if(nat.length)fit=nat;
-        const hits=tmByClub(fit);if(hits.length===1)place(o,hits[0].club.name,hits[0].club.id,'tm','Transfermarkt')})}
+        const hits=tmByClub(fit);if(hits.length!==1)return;if(+hits[0].club.season>=seasonYear())place(o,hits[0].club.name,hits[0].club.id,'tm','Transfermarkt');else old++});
+      if(old)aiLog('  Transfermarkt has '+old+' of them only in last season\'s data: not used')}
     catch(e){if(e.name==='AbortError')throw e;aiLog('  Could not connect to Transfermarkt: '+e.message)}}
   aiLog('  '+([moved?moved+' moved to a team of your project (a Transfer row each)':'',away?away+' at a club that is not in your project':''].filter(Boolean).join(', ')||'No source says where they went'));
   return moved}

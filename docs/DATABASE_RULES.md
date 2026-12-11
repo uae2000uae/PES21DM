@@ -473,7 +473,8 @@ file no competition), so it cannot be changed. The rules that follow:
    kept at apply: at most 40 players in a team (a transfer into a full team is tried again after the batch's
    departures, and otherwise not made: the item stays in the batch, marked `full`); never two entries of one name in
    a team; a club and its national team never exchange a record (a copy joins, as before). A team's Live update job
-   looks up where each club player it no longer lists went (`liveLeavers`): a `remove` item becomes a `move` to a team
+   looks up where each club player it no longer lists went (`liveLeavers`: eFootball by its own number for him with
+   the name checked, then Transfermarkt by name, only from this season's data): a `remove` item becomes a `move` to a team
    of the project (`why` names the source), or keeps `op: remove` with `to` = `{club, src}` (not in the project) or
    `{club, teamId, src}` (that team has him already). A `remove` item of a club is shown as an offer to delete, ticked,
    with one command to untick them all.

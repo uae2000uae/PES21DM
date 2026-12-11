@@ -417,7 +417,7 @@ ACT.revDiscardAll=async()=>{const bs=Object.values(S.pending);if(!await ask('Dis
 // user, 2026-11-25): a change the game would not take (a ✕ in What can change, for the game's own team at a code or for the
 // competition) is left out and counted in `fixed`; the rest of the batch goes in.
 // what an apply did with players who changed or left their team, for its message: [moved, deleted, not moved (team full)]
-const applyNote=r=>{const m=r.moved||0,d=r.left||0,F=r.full||[];return (m||d?': '+[m?m+' player'+(m===1?'':'s')+' transferred with '+(m===1?'his':'their')+' game ID'+(m===1?'':'s'):'',d?d+' player'+(d===1?'':'s')+' who left deleted':''].filter(Boolean).join(', '):'')
+const applyNote=r=>{const m=r.moved||0,d=r.left||0,F=r.full||[],x=r.noId||0;return (m||d?': '+[m?m+' player'+(m===1?'':'s')+' transferred'+(x?(x===m?', with no game ID yet':', '+(m-x)+' with '+(m-x===1?'his game ID':'their game IDs')+' and '+x+' with none yet'):' with '+(m===1?'his':'their')+' game ID'+(m===1?'':'s')):'',d?d+' player'+(d===1?'':'s')+' who left deleted':''].filter(Boolean).join(', '):'')
   +(F.length?'. Not moved: '+F.slice(0,4).join(', ')+(F.length>4?' and '+(F.length-4)+' more':'')+'. The new team already has '+SQUAD_MAX+' players, the most the game allows, so '+(F.length===1?'he stays where he is and his transfer waits':'they stay where they are and their transfers wait')+' in Process and Review':'')};
 const RULE_FIELD_T={name:'tnames',emblem:'temblems'},RULE_FIELD_C={name:'name',short:'name',emblem:'logo'};
 // RULES kept at apply (audit of 2026-11-25; data-safety guarantees 1, 2 and 8, DATABASE_RULES 4.6):
@@ -436,7 +436,7 @@ const RULE_FIELD_T={name:'tnames',emblem:'temblems'},RULE_FIELD_C={name:'name',s
 //    finds no place is not made, he stays where he is, and the row stays waiting (it.full) with the reason.
 //  - he is never listed twice: when the new team already has a player of his name, nothing moves.
 function applyBatch(b){return histLabel('Applied: '+(b.title||'batch'),'Review',()=>applyBatchRun(b))}
-function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,skipped=0,fixed=0,err=null,moved=0,left=0;const wait=[],full=[];
+function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,skipped=0,fixed=0,err=null,moved=0,left=0,noId=0;const wait=[],full=[];
   // a change that waits for your answer (revHeld, app-comp-add.js) is never applied, ticked or not: it stays in the batch
   const held=new Set(typeof revHeldItems==='function'?revHeldItems(b):[]);
   const movedElsewhere=pid=>Object.values(S.pending).some(o=>o!==b&&(o.items||[]).some(i=>i.accept&&i.kind==='player'&&i.op==='move'&&i.playerId===pid));
@@ -480,7 +480,7 @@ function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,ski
         if(from===t||t.players.some(x=>x.id!==f0.id&&norm(x.name)===norm(f0.name))){skipped++;continue}// already there, or listed there under another entry
         if(t.players.length>=SQUAD_MAX){if(!late)wait.push(it);else{n--;it.full=true;full.push(f0.name+' (to '+t.name+')')}continue}
         from.players=from.players.filter(x=>x.id!==it.playerId);fieldsOn.forEach(f=>setP(f0,f.k,clone(f.to)));
-        normPlayer(f0);t.players.push(f0);
+        normPlayer(f0);t.players.push(f0);if(!(f0.ted&&+f0.ted.pid)&&!validGameId(f0.gameId))noId++;
         // his shirt number is taken at the new team: he gets a free one there (worked out as Health check's Give numbers does, for him only)
         if(f0.number&&t.players.some(x=>x!==f0&&+x.number===+f0.number)){f0.number='';try{const tmp={players:t.players.map(x=>clone(x))};renumber(tmp);const m=tmp.players.find(x=>x.id===f0.id);if(m&&m.number&&!t.players.some(x=>+x.number===+m.number))f0.number=m.number}catch(e){}}
         delete it.full;moved++;touched.add(from.id);touched.add(t.id)}}
@@ -492,12 +492,12 @@ function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,ski
     touched.forEach(id=>{const t=S.teams[id];if(t&&t.compId&&!S.comps[t.compId])t.compId=''});
     touchedC.forEach(id=>{const c=S.comps[id];if(c&&Array.isArray(c.teams)){const k=c.teams.filter(x=>S.teams[x]);if(k.length!==c.teams.length){c.teams=k;saveComp(c)}}});
     touched.forEach(id=>S.teams[id]&&saveTeam(S.teams[id]))}
-  if(err){toast('"'+(b.title||'A batch')+'" stopped part-way: '+(err.message||err)+'. What it had changed is saved, and it stays in Process and Review to apply again.','err');return{n,skipped:skipped+fixed,fixed,err,moved,left,full}}
+  if(err){toast('"'+(b.title||'A batch')+'" stopped part-way: '+(err.message||err)+'. What it had changed is saved, and it stays in Process and Review to apply again.','err');return{n,skipped:skipped+fixed,fixed,err,moved,left,full,noId}}
   // what waits for an answer, and transfers a full team had no place for, stay in the batch
   {const keep=b.items.filter(it=>held.has(it)||(it.full&&it.accept&&it.op==='move'));if(keep.length){b.items=keep;saveBatch(b)}else{delete S.pending[b.id];Store.del('pending',b.id)}}ensureWorldCup();
   // teams that took a place: each takes over the players at its code (reads team files, so after the apply)
   {const L=S.ui.takeAfter;S.ui.takeAfter=null;if(L&&L.length&&typeof pcTeamTake==='function')(async()=>{for(const id of L){try{if(S.teams[id])await pcTeamTake(S.teams[id])}catch(e){console.error(e)}}rerender()})()}
-  return{n,skipped:skipped+fixed,fixed,moved,left,full}}
+  return{n,skipped:skipped+fixed,fixed,moved,left,full,noId}}
 
 /* ================= Compare & versions ================= */
 VIEWS.compare=()=>{
