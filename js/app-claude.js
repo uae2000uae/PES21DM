@@ -278,6 +278,15 @@ ACT.aiKit=async()=>{const o=S.ui.kit;const t=S.teams[o.teamId];if(!t)return;cons
 function withProg(fn){return async function(...a){progPush(1);try{return await fn.apply(this,a)}finally{progPop()}}}
 draftTeam=withProg(draftTeam);runPlayerRatings=withProg(runPlayerRatings);buildCompAI=withProg(buildCompAI);
 /* ================= Review queue ================= */
+/* RULE (the user, 2026-12-11: "players who get marked as transferred in process and review after live update must be
+   transferred on spot if their new team exists, or offered to be deleted. now the app just removes the IDs"). A source's
+   record of a player carries no game ID (eFootball's number is kept apart, efPid), so comparing it with the studio's player
+   gave "Game ID 122035 → nothing" and "team-file entry → nothing" as two of the changes of his Transfer (or Update) row, and
+   applying took both away. A change that would empty a player's game ID or his team-file entry is never made: not built into
+   a batch (batchFromData), not shown, and not applied from a batch that was already waiting (applyBatchRun). */
+const ID_KEEP=new Set(['gameId','ted']);
+const idWipe=f=>ID_KEEP.has(f.k)&&(f.to==null||f.to===''||f.to===0);
+const SQUAD_MAX=40;// the most players a team has in the game (rule book: At most 40 players per team)
 function batchFromData(inc,{title,source,removeMissing,teamScope,allowWc}){
   // a footballer has one record at his club and a separate one in his national team, so players are matched across
   // clubs only: a national team's squad matches its own players and nobody else's, and clubs never match national players
@@ -312,7 +321,7 @@ function batchFromData(inc,{title,source,removeMissing,teamScope,allowWc}){
       if(!cur){if(allIds.has(p.id))p.id=uid(); // a new record of its own, never sharing another team's player id
         items.push({id:uid(),kind:'player',op:'add',teamId:ex.id,name:p.name,obj:p,accept:true});return}
       seen.add(cur.p.id);const target=Object.assign(clone(p),{id:cur.p.id});
-      const f=diffObj(cur.p,target,PLAYER_PATHS).map(x=>Object.assign(x,{accept:true}));
+      const f=diffObj(cur.p,target,PLAYER_PATHS).filter(x=>!idWipe(x)).map(x=>Object.assign(x,{accept:true}));
       if(cur.t.id!==ex.id&&isNationalTeam(cur.t)!==national){items.push({id:uid(),kind:'player',op:'add',teamId:ex.id,name:p.name,obj:Object.assign(clone(p),{id:uid()}),accept:true});return}
       if(cur.t.id!==ex.id)items.push({id:uid(),kind:'player',op:'move',playerId:cur.p.id,fromTeam:cur.t.id,teamId:ex.id,name:cur.p.name,fields:f,accept:true});
       else if(f.length)items.push({id:uid(),kind:'player',op:'update',playerId:cur.p.id,teamId:ex.id,name:cur.p.name,fields:f,accept:true});
@@ -355,30 +364,41 @@ VIEWS.review=()=>{
 function batchHTML(b){
   const HL=typeof revHeldItems==='function'?revHeldItems(b):[],hs=new Set(HL);const n=b.items.length,on=b.items.filter(i=>i.accept&&!hs.has(i)).length;const groups={};
   b.items.forEach((it,i)=>{const g=it.kind==='comp'?'Competitions':(S.teams[it.teamId]?S.teams[it.teamId].name:it.op==='add'&&it.kind==='team'?'New teams':'Other');(groups[g]=groups[g]||[]).push([it,i])});
-  const counts={};b.items.forEach(i=>counts[i.op]=(counts[i.op]||0)+1);
-  return `<div class="card" style="margin-bottom:16px"><div class="row"><div><div style="font:700 20px var(--font-display)">${esc(b.title)}</div><div class="small muted">${esc(b.source)} · ${fmtDate(b.createdAt)} · ${Object.entries(counts).map(([k,v])=>`${v} ${OPLBL[k][1].toLowerCase()}`).join(' · ')}</div></div><span class="spacer"></span>
+  const counts={};b.items.forEach(i=>{const k=revLeft(i)?'Delete':OPLBL[i.op][1];counts[k]=(counts[k]||0)+1});
+  return `<div class="card" style="margin-bottom:16px"><div class="row"><div><div style="font:700 20px var(--font-display)">${esc(b.title)}</div><div class="small muted">${esc(b.source)} · ${fmtDate(b.createdAt)} · ${Object.entries(counts).map(([k,v])=>`${v} ${k.toLowerCase()}`).join(' · ')}</div></div><span class="spacer"></span>
    <button class="sm" data-act="revAll" data-b="${b.id}" data-v="1">Tick all</button><button class="sm" data-act="revAll" data-b="${b.id}" data-v="0">Untick all</button>
    <button class="sm danger" data-act="revDiscard" data-b="${b.id}">Discard</button><button class="primary" data-act="revApply" data-b="${b.id}" ${on?'':'disabled'}${HL.length?` title="${HL.length} change${HL.length===1?' waits':'s wait'} for your answer and ${HL.length===1?'is':'are'} not applied until you choose"`:''}>Apply ${on} of ${n}</button></div>
    ${HL.length?`<div class="warnbox small" style="margin-top:10px"><b>${HL.length} change${HL.length===1?' waits':'s wait'} for your answer.</b> ${HL.length===1?'It is':'They are'} not applied, by Apply or by Apply all, until you choose; the rest of the batch can be applied now, and ${HL.length===1?'it stays':'they stay'} here.</div>`:''}
+   ${(L=>L.length?`<div class="warnbox small" style="margin-top:10px"><div class="row"><div><b>${L.length} player${L.length===1?'':'s'} left ${L.length===1?'his team and has':'their teams and have'} no team of your project to move to.</b> Applying deletes ${L.length===1?'him':'them'} from your project (the change history can undo it). To keep ${L.length===1?'him':'any of them'} at the old team, untick ${L.length===1?'his':'the'} row.</div><span class="spacer"></span><button class="sm" data-act="revKeepLeft" data-b="${b.id}">Keep ${L.length===1?'him':'all '+L.length}</button></div></div>`:'')(b.items.filter(it=>it.accept&&!hs.has(it)&&revLeft(it)))}
    ${b.notes&&b.notes.length?`<div class="infobox small" style="margin-top:10px"><b>Notes:</b><br>${b.notes.map(linkify).join('<br>')}</div>`:''}
    ${Object.entries(groups).map(([g,list])=>`<details ${revIsOpen(b.id,g)?'open':''} data-rk="${esc(b.id+'|'+g)}" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">${esc(g)} <span class="muted small">(${list.length})</span></summary><div class="grid" style="gap:8px;margin-top:8px">${list.slice(0,revCap(b.id,g)).map(([it,i])=>itemHTML(b,it,i)).join('')}${revMoreBtn(b,g,list.length)}</div></details>`).join('')}</div>`;
 }
 function itemHTML(b,it,i){
-  const [cls,lbl]=OPLBL[it.op];let body='';
+  let [cls,lbl]=OPLBL[it.op];let body='';
   if(it.op==='add'&&it.kind==='player'){const p=it.obj;body=`<span class="small">${posHTML(p.pos)} ${esc(p.age)} yrs · ${esc(p.nat)} · OVR ${statHTML(ovr(p))}</span>`}
   else if(it.op==='add'&&it.kind==='team'){const t=it.obj;body=`<div class="small">${(t.players||[]).length} players · ${esc(compName(t.compId))} · ${esc(t.manager&&t.manager.name||'')}</div>`+((t.players||[]).length?`<div class="small muted" style="margin-top:4px">${t.players.slice(0,40).map(p=>esc(p.name)+' '+ovr(p)).join(' · ')}</div>`:'')}
   else if(it.op==='add'&&it.kind==='comp'){body=`<span class="small">${esc(it.obj.country)} · ${esc(it.obj.type)}</span>`}
-  else if(it.op==='remove'){const f=findPlayer(it.playerId);body=f?`<span class="small">${posHTML(f.p.pos)} OVR ${statHTML(ovr(f.p))} · not in the new team</span>`:''}
+  else if(it.op==='remove'){const f=findPlayer(it.playerId),t=S.teams[it.teamId],tn=esc(t?t.name:'his team');
+    // a club's leaver is an offer to delete him (the user, 2026-12-11): the row says where he went, when a source says, and what ticked and unticked do
+    if(f&&revLeft(it)){lbl='Delete';const to=it.to||{},T=to.teamId&&S.teams[to.teamId];
+      body=`<span class="small">${posHTML(f.p.pos)} OVR ${statHTML(ovr(f.p))} · left ${tn}. ${T?(to.coming?`An update of <b>${esc(T.name)}</b>, waiting here, adds him there, so this entry of him is deleted.`:`He is already in <b>${esc(T.name)}</b>'s squad, so this entry of him is deleted.`):to.club?`${esc(to.src||'A source')} lists him at <b>${esc(to.club)}</b>, which is not in your project.`:'No source says where he went.'} Ticked: he is deleted from your project. Unticked: he stays at ${tn}.</span>`}
+    else body=f?`<span class="small">${posHTML(f.p.pos)} OVR ${statHTML(ovr(f.p))} · not in the new squad</span>`:''}
   if(it.op==='codeoff'){const t=S.teams[it.teamId],c=S.comps[it.compId];const has=t&&+t.gameId===+it.code&&!t.noCode;
     body=`<span class="small">${has?`Not listed in ${esc(c?c.name:'its competition')} this season, and it still holds game ID <b>${esc(it.code)}</b>. Applying takes the ID off (untick to keep the team in the game)${it.toTeam?', and <b>'+esc(it.toName||'the new team')+'</b>, which is in this season\'s list with no ID, takes it and takes over the players at it':': the code becomes a free code of the league for a team that joined'}. The team and its players stay in the studio, out of the game and of every export, and can be given a code again on Game codes.`:'It no longer holds game ID '+esc(it.code)+': nothing to do.'}</span>`}
-  if(it.op==='move'){const fr=S.teams[it.fromTeam],to=S.teams[it.teamId];body=fr&&to&&isNationalTeam(fr)!==isNationalTeam(to)?`<span class="small">Stays at ${esc(fr.name)}; a copy joins ${esc(to.name)}</span>`:`<span class="small">${esc(fr?fr.name:'?')} → ${esc(to?to.name:'?')}</span>`}
-  const fields=(it.fields||[]).map((f,fi)=>{const num=NUMERIC.has(f.k);const scalar=typeof f.to!=='object'||f.to===null;const d=num&&isFinite(+f.from)&&isFinite(+f.to)&&f.from!==''?(+f.to)-(+f.from):null;
+  if(it.op==='move'){const fr=S.teams[it.fromTeam],to=S.teams[it.teamId];const f=findPlayer(it.playerId),gid=f&&(+(f.p.ted&&f.p.ted.pid)||(validGameId(f.p.gameId)?+f.p.gameId:0));
+    body=fr&&to&&isNationalTeam(fr)!==isNationalTeam(to)?`<span class="small">Stays at ${esc(fr.name)}; a copy joins ${esc(to.name)}</span>`
+      :`<span class="small">${esc(fr?fr.name:'?')} → ${esc(to?to.name:'?')}${it.why?' · '+esc(it.why):''}${gid?' · keeps his game ID '+gid:''}</span>${it.full&&to&&(to.players||[]).length>=SQUAD_MAX?`<div class="small warnbox" style="margin-top:6px">Not moved: <b>${esc(to.name)}</b> already has ${SQUAD_MAX} players, the most the game allows. He stays at ${esc(fr?fr.name:'his team')}; apply again once ${esc(to.name)} has a free place.</div>`:''}`}
+  const fields=(it.fields||[]).map((f,fi)=>{if(it.kind==='player'&&idWipe(f))return '';const num=NUMERIC.has(f.k);const scalar=typeof f.to!=='object'||f.to===null;const d=num&&isFinite(+f.from)&&isFinite(+f.to)&&f.from!==''?(+f.to)-(+f.from):null;
     return `<div class="fld"><input type="checkbox" data-act="revField" data-b="${b.id}" data-i="${i}" data-f="${fi}" ${f.accept?'checked':''} aria-label="Apply ${esc(LABEL[f.k]||f.k)}"><span class="muted">${esc(LABEL[f.k]||f.k)}</span><span>${f.k.startsWith('attrs.')?statHTML(f.from):fmtVal(f.k,f.from)}</span><span class="muted">→</span>
     <span class="row" style="gap:6px;flex-wrap:nowrap">${scalar&&!['compId','emblem','managerPhoto'].includes(f.k)?`<input type="${num?'number':'text'}" value="${esc(f.to??'')}" data-ch="revVal" data-b="${b.id}" data-i="${i}" data-f="${fi}" style="max-width:${num?'70px':'220px'}">`:fmtVal(f.k,f.to)}${d?`<span class="${d>0?'up':'down'} small">${d>0?'+':''}${d}</span>`:''}</span></div>`}).join('');
   const hw=typeof revHeld==='function'?revHeld(b,it):null;
   return `<div class="rev-item ${it.accept?'':'off'}"><div class="row"><input type="checkbox" data-act="revItem" data-b="${b.id}" data-i="${i}" ${it.accept&&!hw?'checked':''}${hw?' disabled title="Waits for your answer"':''} aria-label="Apply this change">${hw?'<span class="tag t-mov">Needs your answer</span>':''}<span class="tag ${cls}">${lbl}</span><b>${esc(it.name)}</b>${body}
-   ${it.fields&&it.fields.length?`<span class="spacer"></span><span class="small muted">${it.fields.filter(f=>f.accept).length}/${it.fields.length} fields</span>`:''}</div>${hw?`<div class="small" style="margin-top:6px">${typeof revHeldHTML==='function'?revHeldHTML(b,it,i,hw):''}</div>`:''}${fields?`<div style="margin-top:6px">${fields}</div>`:''}</div>`;
+   ${it.fields&&it.fields.length?`<span class="spacer"></span><span class="small muted">${it.fields.filter(f=>f.accept&&!(it.kind==='player'&&idWipe(f))).length}/${it.fields.filter(f=>!(it.kind==='player'&&idWipe(f))).length} fields</span>`:''}</div>${hw?`<div class="small" style="margin-top:6px">${typeof revHeldHTML==='function'?revHeldHTML(b,it,i,hw):''}</div>`:''}${fields?`<div style="margin-top:6px">${fields}</div>`:''}</div>`;
 }
+// a player the update no longer lists at his club, still at that club: the row that offers to delete him
+const revLeft=it=>{if(!it||it.kind!=='player'||it.op!=='remove')return false;const t=S.teams[it.teamId];return !!t&&!isNationalTeam(t)&&(t.players||[]).some(p=>p.id===it.playerId)};
+ACT.revKeepLeft=el=>{const b=S.pending[el.dataset.b];if(!b)return;let n=0;b.items.forEach(it=>{if(it.accept&&revLeft(it)){it.accept=false;n++}});saveBatch(b);
+  toast(n?n+' player'+(n===1?' stays at his team':'s stay at their teams')+': '+(n===1?'his row is':'their rows are')+' unticked':'No row here offers to delete a player',n?'ok':'');rerender()};
 ACT.revItem=el=>{const b=S.pending[el.dataset.b];const it=b.items[+el.dataset.i];if(typeof revHeld==='function'&&revHeld(b,it)){toast('This change waits for your answer: choose first','err');rerender();return}it.accept=!it.accept;saveBatch(b);rerender()};
 ACT.revField=el=>{const b=S.pending[el.dataset.b];const f=b.items[+el.dataset.i].fields[+el.dataset.f];f.accept=!f.accept;saveBatch(b);rerender()};
 ACT.revAll=el=>{const b=S.pending[el.dataset.b];const v=el.dataset.v==='1';b.items.forEach(i=>{i.accept=v;(i.fields||[]).forEach(f=>f.accept=v)});saveBatch(b);rerender()};
@@ -387,7 +407,7 @@ ACT.revDiscard=async el=>{const b=S.pending[el.dataset.b];if(!await ask('Discard
 // the button fills as it goes (the user, 2026-11-29: "apply the visual effect of the progress to apply button in process and
 // review page"): the snapshot, then the batch, then placing new clubs (the wrapper in app-comp-add.js finishes it)
 ACT.revApply=async el=>{const b=S.pending[el.dataset.b];await actProg(0,4);await takeSnapshot('Before: '+b.title,true);await actProg(1,4);const r=applyBatch(b);await actProg(2,4);
-  toast('Applied '+(r.n-r.skipped)+' change'+(r.n-r.skipped===1?'':'s')+(r.skipped-r.fixed?' ('+(r.skipped-r.fixed)+' already applied or no longer valid, skipped)':'')+(r.fixed?'. '+r.fixed+' left out: the game keeps its own there (Game codes, What can change)':''),'ok');rerender()};
+  toast('Applied '+(r.n-r.skipped)+' change'+(r.n-r.skipped===1?'':'s')+applyNote(r)+(r.skipped-r.fixed?' ('+(r.skipped-r.fixed)+' already applied or no longer valid, skipped)':'')+(r.fixed?'. '+r.fixed+' left out: the game keeps its own there (Game codes, What can change)':''),'ok');rerender()};
 ACT.revApplyAll=async()=>{const bs=Object.values(S.pending).sort((a,b)=>a.createdAt-b.createdAt);const n=bs.reduce((a,b)=>a+b.items.filter(i=>i.accept).length,0);
   if(!await ask('Apply all batches',`Apply the ticked changes in all ${bs.length} batches (${n} changes)? One snapshot is saved first so you can restore it.`,'Apply all'))return;
   await takeSnapshot('Before applying '+bs.length+' batches',true);let t=0,sk=0,fx=0;bs.forEach(b=>{const r=applyBatch(b);t+=r.n;sk+=r.skipped;fx+=r.fixed||0});
@@ -396,6 +416,9 @@ ACT.revDiscardAll=async()=>{const bs=Object.values(S.pending);if(!await ask('Dis
 // Every import, Live Update and Claude update is applied here, so this is where they ask the relay (gameRule, app-boot.js; the
 // user, 2026-11-25): a change the game would not take (a ✕ in What can change, for the game's own team at a code or for the
 // competition) is left out and counted in `fixed`; the rest of the batch goes in.
+// what an apply did with players who changed or left their team, for its message: [moved, deleted, not moved (team full)]
+const applyNote=r=>{const m=r.moved||0,d=r.left||0,F=r.full||[];return (m||d?': '+[m?m+' player'+(m===1?'':'s')+' transferred with '+(m===1?'his':'their')+' game ID'+(m===1?'':'s'):'',d?d+' player'+(d===1?'':'s')+' who left deleted':''].filter(Boolean).join(', '):'')
+  +(F.length?'. Not moved: '+F.slice(0,4).join(', ')+(F.length>4?' and '+(F.length-4)+' more':'')+'. The new team already has '+SQUAD_MAX+' players, the most the game allows, so '+(F.length===1?'he stays where he is and his transfer waits':'they stay where they are and their transfers wait')+' in Process and Review':'')};
 const RULE_FIELD_T={name:'tnames',emblem:'temblems'},RULE_FIELD_C={name:'name',short:'name',emblem:'logo'};
 // RULES kept at apply (audit of 2026-11-25; data-safety guarantees 1, 2 and 8, DATABASE_RULES 4.6):
 //  - a code never moves here: a gameId/gameSlot change on a team or competition that has one is left out (codes move on Game
@@ -405,8 +428,15 @@ const RULE_FIELD_T={name:'tnames',emblem:'temblems'},RULE_FIELD_C={name:'name',s
 //  - links stay whole: a cup's team list keeps only teams that exist, a team's competition must exist.
 //  - filling an existing team or competition asks the relay too (teamRuleLock / compRuleLock).
 //  - one history entry per batch; teams changed are saved even if an item fails, and a failed batch stays waiting.
+// RULES of a transfer (the user, 2026-12-11; rule book "A transferred player is moved with his ID, a leaver is offered to delete"):
+//  - the player's own record moves: studio id, game ID, team-file entry, given-ID marks. The old club no longer lists him, so the
+//    export writes him in the new club's file from the record he has (teamPlayersFor), and the game moves him.
+//  - a change that would empty his game ID or team-file entry is never applied (idWipe), for a transfer or an update.
+//  - a team has at most 40 players: transfers into a full team are tried again after the batch's departures; one that still
+//    finds no place is not made, he stays where he is, and the row stays waiting (it.full) with the reason.
+//  - he is never listed twice: when the new team already has a player of his name, nothing moves.
 function applyBatch(b){return histLabel('Applied: '+(b.title||'batch'),'Review',()=>applyBatchRun(b))}
-function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,skipped=0,fixed=0,err=null;
+function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,skipped=0,fixed=0,err=null,moved=0,left=0;const wait=[],full=[];
   // a change that waits for your answer (revHeld, app-comp-add.js) is never applied, ticked or not: it stays in the batch
   const held=new Set(typeof revHeldItems==='function'?revHeldItems(b):[]);
   const movedElsewhere=pid=>Object.values(S.pending).some(o=>o!==b&&(o.items||[]).some(i=>i.accept&&i.kind==='player'&&i.op==='move'&&i.playerId===pid));
@@ -414,8 +444,8 @@ function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,ski
   const CODE_F=new Set(['gameId','gameSlot']);
   try{
   const tl=(t,w)=>typeof teamRuleLock==='function'&&t?teamRuleLock(t,w):'',cl=(c,w)=>typeof compRuleLock==='function'&&c?compRuleLock(c,w):'';
-  for(const it of b.items){if(held.has(it)||!it.accept)continue;n++;
-    let fieldsOn=(it.fields||[]).filter(f=>f.accept);
+  const pass=(list,late)=>{for(const it of list){if(held.has(it)||!it.accept)continue;if(!late)n++;
+    let fieldsOn=(it.fields||[]).filter(f=>f.accept&&!(it.kind==='player'&&idWipe(f)));
     {const before=fieldsOn.length;
       if(it.kind==='comp'&&it.op==='update'){const c=S.comps[it.compId];fieldsOn=fieldsOn.filter(f=>!(RULE_FIELD_C[f.k]&&cl(c,RULE_FIELD_C[f.k]))&&!(c&&CODE_F.has(f.k)&&c[f.k]))}
       else if(it.kind==='team'&&it.op==='update'){const t=S.teams[it.teamId];fieldsOn=fieldsOn.filter(f=>!(RULE_FIELD_T[f.k]&&tl(t,RULE_FIELD_T[f.k]))&&!(t&&CODE_F.has(f.k)&&t[f.k]))}
@@ -444,21 +474,30 @@ function applyBatchRun(b){const touched=new Set(),touchedC=new Set();let n=0,ski
     else if(it.kind==='team'&&it.op==='update'){const t=S.teams[it.teamId];if(t){fieldsOn.forEach(f=>setP(t,f.k,clone(f.to)));touched.add(t.id)}else skipped++}
     else if(it.kind==='player'){const t=S.teams[it.teamId];if(!t){skipped++;continue}
       if(it.op==='add'){if(t.players.some(p=>norm(p.name)===norm(it.obj.name))){skipped++;continue}t.players.push(normPlayer(clone(it.obj)));touched.add(t.id)}
-      else if(it.op==='remove'){if(!t.players.some(p=>p.id===it.playerId)||movedElsewhere(it.playerId)){skipped++;continue}t.players=t.players.filter(p=>p.id!==it.playerId);touched.add(t.id)}
+      else if(it.op==='remove'){if(!t.players.some(p=>p.id===it.playerId)||movedElsewhere(it.playerId)){skipped++;continue}if(!isNationalTeam(t))left++;t.players=t.players.filter(p=>p.id!==it.playerId);touched.add(t.id)}
       else if(it.op==='update'){const p=t.players.find(x=>x.id===it.playerId);if(p){fieldsOn.forEach(f=>setP(p,f.k,clone(f.to)));normPlayer(p);touched.add(t.id)}else skipped++}
-      else if(it.op==='move'){const from=S.teams[it.fromTeam];const f0=from&&from.players.find(x=>x.id===it.playerId);if(!f0){const here=t.players.find(x=>x.id===it.playerId);if(here){fieldsOn.forEach(f=>setP(here,f.k,clone(f.to)));normPlayer(here);touched.add(t.id)}else skipped++;continue}if(f0&&isNationalTeam(from)!==isNationalTeam(t)){if(t.players.some(x=>norm(x.name)===norm(f0.name))){skipped++;continue}const c=Object.assign(clone(f0),{id:uid()});fieldsOn.forEach(f=>setP(c,f.k,clone(f.to)));normPlayer(c);t.players.push(c);touched.add(t.id);continue}
-        if(f0){from.players=from.players.filter(x=>x.id!==it.playerId);fieldsOn.forEach(f=>setP(f0,f.k,clone(f.to)));normPlayer(f0);t.players.push(f0);touched.add(from.id);touched.add(t.id)}}}
-  }}catch(e){err=e;console.error(e)}
+      else if(it.op==='move'){const from=S.teams[it.fromTeam];const f0=from&&from.players.find(x=>x.id===it.playerId);if(!late)delete it.full;if(!f0){const here=t.players.find(x=>x.id===it.playerId);if(here){fieldsOn.forEach(f=>setP(here,f.k,clone(f.to)));normPlayer(here);touched.add(t.id)}else skipped++;continue}if(f0&&isNationalTeam(from)!==isNationalTeam(t)){if(t.players.some(x=>norm(x.name)===norm(f0.name))){skipped++;continue}const c=Object.assign(clone(f0),{id:uid()});fieldsOn.forEach(f=>setP(c,f.k,clone(f.to)));normPlayer(c);t.players.push(c);touched.add(t.id);continue}
+        if(from===t||t.players.some(x=>x.id!==f0.id&&norm(x.name)===norm(f0.name))){skipped++;continue}// already there, or listed there under another entry
+        if(t.players.length>=SQUAD_MAX){if(!late)wait.push(it);else{n--;it.full=true;full.push(f0.name+' (to '+t.name+')')}continue}
+        from.players=from.players.filter(x=>x.id!==it.playerId);fieldsOn.forEach(f=>setP(f0,f.k,clone(f.to)));
+        normPlayer(f0);t.players.push(f0);
+        // his shirt number is taken at the new team: he gets a free one there (worked out as Health check's Give numbers does, for him only)
+        if(f0.number&&t.players.some(x=>x!==f0&&+x.number===+f0.number)){f0.number='';try{const tmp={players:t.players.map(x=>clone(x))};renumber(tmp);const m=tmp.players.find(x=>x.id===f0.id);if(m&&m.number&&!t.players.some(x=>+x.number===+m.number))f0.number=m.number}catch(e){}}
+        delete it.full;moved++;touched.add(from.id);touched.add(t.id)}}
+  }};
+  pass(b.items,false);if(wait.length)pass(wait,true);// transfers into a full team again, now that the players who left it are gone
+  }catch(e){err=e;console.error(e)}
   finally{
     // links stay whole: a team's competition exists, a cup's list holds only teams that exist
     touched.forEach(id=>{const t=S.teams[id];if(t&&t.compId&&!S.comps[t.compId])t.compId=''});
     touchedC.forEach(id=>{const c=S.comps[id];if(c&&Array.isArray(c.teams)){const k=c.teams.filter(x=>S.teams[x]);if(k.length!==c.teams.length){c.teams=k;saveComp(c)}}});
     touched.forEach(id=>S.teams[id]&&saveTeam(S.teams[id]))}
-  if(err){toast('"'+(b.title||'A batch')+'" stopped part-way: '+(err.message||err)+'. What it had changed is saved, and it stays in Process and Review to apply again.','err');return{n,skipped:skipped+fixed,fixed,err}}
-  if(held.size){b.items=b.items.filter(it=>held.has(it));saveBatch(b)}else{delete S.pending[b.id];Store.del('pending',b.id)}ensureWorldCup();
+  if(err){toast('"'+(b.title||'A batch')+'" stopped part-way: '+(err.message||err)+'. What it had changed is saved, and it stays in Process and Review to apply again.','err');return{n,skipped:skipped+fixed,fixed,err,moved,left,full}}
+  // what waits for an answer, and transfers a full team had no place for, stay in the batch
+  {const keep=b.items.filter(it=>held.has(it)||(it.full&&it.accept&&it.op==='move'));if(keep.length){b.items=keep;saveBatch(b)}else{delete S.pending[b.id];Store.del('pending',b.id)}}ensureWorldCup();
   // teams that took a place: each takes over the players at its code (reads team files, so after the apply)
   {const L=S.ui.takeAfter;S.ui.takeAfter=null;if(L&&L.length&&typeof pcTeamTake==='function')(async()=>{for(const id of L){try{if(S.teams[id])await pcTeamTake(S.teams[id])}catch(e){console.error(e)}}rerender()})()}
-  return{n,skipped:skipped+fixed,fixed}}
+  return{n,skipped:skipped+fixed,fixed,moved,left,full}}
 
 /* ================= Compare & versions ================= */
 VIEWS.compare=()=>{

@@ -965,6 +965,47 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
       on Game codes (`codeAssign`).
     - *It never loses a transferred player.* A player another waiting batch transfers is not removed by this batch,
       whatever order the batches are applied in.
+    - *It never takes a player's game ID away.* See the next rule.
+  - **A transferred player is moved with his ID; a player who left with nowhere to go is offered to delete**
+    (2026-12-11, the user: "players who get marked as transferred in process and review after live update must be
+    transferred on spot if their new team exists, or offered to be deleted. now the app just removes the IDs").
+    *What was wrong:* a source's record of a player carries no game ID (eFootball's number is kept apart, `efPid`), so
+    the comparison that builds a *Transfer* row (and an *Update* row matched by name) listed "Game ID → nothing" and
+    "team-file entry → nothing" among his changes, and applying emptied both: he arrived at his new team as a player
+    with no game ID. *Now:*
+    - **A change that would empty a player's game ID or his team-file entry is never made** (`idWipe`): it is not built
+      into a batch, not shown, and not applied from a batch that was already waiting. A real ID from a game file
+      (an imported team file) is still taken.
+    - **A Transfer moves the player's own record**: his details, game ID, team-file entry and given-ID marks go with
+      him, and the old club no longer lists him. That is the whole transfer: the export writes him in the new club's
+      file from the record he has (`teamPlayersFor`), and the game moves a player to the club whose file lists him. No
+      Health check step is left to do. A shirt number already taken at the new team is replaced by a free one there.
+    - **Where a player who left went is looked up before the batch reaches Process and Review** (`liveLeavers`, in the
+      team's Live update job; clubs only, never a national team's squad): eFootball by its own number for him, the name
+      on the record checked, then the Transfermarkt data by name, age and nationality, one club left deciding (the
+      order of *Find his current team*, Claude left out). **His new team is in the project:** the row becomes a
+      *Transfer* to it, naming the source. **It lists him already, or an update waiting for it adds him:** the row
+      stays an offer to delete this entry of him, and says so. **His new team is not in the project, or no source
+      says where he went:** the row is a **Delete** row that says which, and what ticked and unticked do ("Ticked: he
+      is deleted from your project. Unticked: he stays at <team>").
+    - **The delete is an offer the user answers in the batch.** Above the rows a notice counts those players and has
+      *Keep him* / *Keep all N* (`ACT.revKeepLeft`), which unticks them; *Apply all* names the count in its question.
+      The rows stay ticked to begin with, because a squad update replaces the squad and the new players take the
+      leavers' IDs (the rule of 2026-11-25 above); nothing is deleted before *Apply*.
+    - **A team has at most 40 players.** Transfers into a full team are tried again after the batch's own departures
+      (a full squad swapping three for three is fine). One that still finds no place is not made: he stays where he
+      is with his ID, the message names him, and his row stays waiting in Process and Review with the reason, to apply
+      again once the team has a free place.
+    - **He is never listed twice**: when the new team already has a player of his name, nothing moves.
+    - **Undo puts him back.** One history entry per batch as before; undoing it takes him out of the new team first
+      and then returns him to the old one (`undoEntries`). Taken in saving order, undoing a transfer lost the player.
+    - **The message says what happened in counts**: "Applied 19 changes: 15 players transferred with their game IDs, 4
+      players who left deleted", and names anyone not moved.
+    "On the spot" is read as "at Apply": a look-up's results still change nothing until they are applied (section 10).
+    Not covered yet: a Claude or imported squad looks nobody up, so its leavers are Delete rows that say no source
+    knows where they went. *Where:* `idWipe`, `batchFromData`, `itemHTML`, `revLeft`, `ACT.revKeepLeft`, `applyNote`,
+    `applyBatchRun` (app-claude.js); `liveLeavers`, `runLiveTeam` (app-buckets.js); `undoEntries` (app-team-files.js);
+    the *Apply all* question (app-comp-add.js).
     - *It never merges two clubs on the name alone.* A new club is the project's club of that name only when their
       countries don't say otherwise (`clubVerdict`) and you didn't answer No to "Same club?" (`it.notSame`).
     - *It never leaves a dead link.* A cup's team list keeps only teams that exist; a team whose competition doesn't exist

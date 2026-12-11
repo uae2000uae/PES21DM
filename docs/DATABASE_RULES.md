@@ -463,6 +463,22 @@ file no competition), so it cannot be changed. The rules that follow:
    only coded fixes (numbers, duplicates, IDs, short names, name shortening) apply on the spot.
 6. **Updates only add or change what the source covers.** A team a season leaves out is kept as it is, with its
    players and memberships. A missing-details fill writes only empty fields.
+   **An update never empties a player's game ID or team-file link** (11 December 2026). A source's record of a player
+   has neither, so a batch never carries "`gameId` → empty" or "`ted` → empty" for a player, and one that was already
+   waiting is applied without them (`idWipe`).
+   **A transfer moves the player record itself** (batch item `move`: `playerId`, `fromTeam`, `teamId`): the same
+   object leaves `fromTeam.players` and joins `teamId.players` with its studio id, `gameId`, `ted`, `codeSet` and
+   `codeWas` unchanged, so no second copy and no ID-less copy is made. `ted.team` still names the file his record is
+   in; the export writes him in the new club's file from that record (`teamPlayersFor`, counted as "moved"). Limits
+   kept at apply: at most 40 players in a team (a transfer into a full team is tried again after the batch's
+   departures, and otherwise not made: the item stays in the batch, marked `full`); never two entries of one name in
+   a team; a club and its national team never exchange a record (a copy joins, as before). A team's Live update job
+   looks up where each club player it no longer lists went (`liveLeavers`): a `remove` item becomes a `move` to a team
+   of the project (`why` names the source), or keeps `op: remove` with `to` = `{club, src}` (not in the project) or
+   `{club, teamId, src}` (that team has him already). A `remove` item of a club is shown as an offer to delete, ticked,
+   with one command to untick them all.
+   **Undoing a transfer** undoes the "added" entry at the new team before the "removed" entry at the old one,
+   whatever order the two teams were saved in (`undoEntries`); in saving order the player was lost.
 7. **The site's baseline is one option file, the same for everyone.** The owner uploads it to the site's packages
    (`optionfiles/` in the bucket) and chooses it (`optionfile.baseline()`, `set_baseline`; else the newest site package).
    Every visitor and account reads the site's packages (read-only, no sign-in needed) and an empty project starts from
@@ -772,6 +788,14 @@ When this document was written, the code broke some of the rules. These are now 
 | 12 | The squad order table was copied from the option file's file unchanged. A squad that grew past the places it listed showed its new places as empty "---" rows in the game (West Bromwich Albion, 21 → 26). | The table is written again on every build and lists every filled place (§6.7c). Confirmed in the game: all 26 showed, and a 31st player at Coquimbo Unido. | `TED.build` |
 | 13 | A player with any number in his ID field counted as "has an ID". | Only an ID a game file holds under his name counts; a source's number or a studio placeholder is no game ID. | `pcHasId`, `pcOwnRec`, `pcRealId` |
 | 14 | A club's player the game had only in a national team's file was left out of the export. | He is written from that shared record. | `natShareRec` in `teamPlayersFor` |
+
+## Fixes made against these rules (11 December 2026)
+
+| # | Was | Now | Where |
+|---|---|---|---|
+| 15 | A *Transfer* row of Process and Review (and an *Update* row matched by name) carried "game ID → empty" and "team-file entry → empty", because the source's record has neither: applying moved the player and emptied both. | Such a change is never built, shown or applied; the player moves with his ID and his team-file link. | `idWipe`, `batchFromData`, `applyBatchRun` |
+| 16 | Undoing a batch that transferred a player could lose him: the old team wanted him back while the new team still had him (left alone), then the new team let him go. | The "added" entry is undone before the "removed" one. | `undoEntries` |
+| 17 | A transfer into a team of 40 was made anyway (41 players; the export drops the rest). | It is tried again after the batch's departures and otherwise not made; the row waits. | `applyBatchRun` |
 
 Checked and kept as designed: a player's game ID (`p.gameId`, written to the game) and his team-file link (`p.ted.pid`, the
 record his data came from) can differ on purpose. The health check flags the difference per team ("linked to a different

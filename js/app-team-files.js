@@ -235,7 +235,11 @@ window.__onSaveTeam=t=>{try{histRecord(t)}catch(e){console.warn('history',e)}};
 function histDeleteTeam(t,links){S._saved[t.id]=null;const ctx=HIST.ctx||{label:'Delete team',src:'Edit'};HIST.buf.push(Object.assign({k:'tdel',tid:t.id,name:t.name,obj:clone(t),_l:ctx.label,_s:ctx.src},links||{}));clearTimeout(HIST.timer);HIST.timer=setTimeout(histFlush,900)}
 function undoEntries(entries,label){
   return histLabel('Undo: '+label,'Undo',()=>{const touched=new Set();let n=0,miss=0;
-    entries.slice().reverse().forEach(e=>{const t=S.teams[e.tid];
+    // A TRANSFER IS UNDONE WHOLE (2026-12-11): a player moved between two teams is one entry "added" at the new team and one
+    // "removed" at the old. He is put back only when he is nowhere in the project, so the added one is undone first, whatever
+    // order the two teams were saved in. Taken in saving order, he was still at the new team when the old one wanted him back
+    // (left alone), and then the new team let him go: undoing a transfer lost the player.
+    const rev=entries.slice().reverse();[...rev.filter(e=>e.k!=='prem'),...rev.filter(e=>e.k==='prem')].forEach(e=>{const t=S.teams[e.tid];
       if(e.k==='tf'&&t){if(canon(getP(t,e.f))===canon(e.to)){setP(t,e.f,clone(e.from));touched.add(t.id);n++}else miss++}
       else if(e.k==='pf'&&t){const p=t.players.find(x=>x.id===e.pid);if(p&&canon(getP(p,e.f))===canon(e.to)){setP(p,e.f,clone(e.from));normPlayer(p);touched.add(t.id);n++}else miss++}
       else if(e.k==='padd'&&t){const before=t.players.length;t.players=t.players.filter(x=>x.id!==e.pid);if(t.players.length<before){touched.add(t.id);n++}else miss++}

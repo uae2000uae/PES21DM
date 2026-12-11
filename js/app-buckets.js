@@ -66,7 +66,49 @@ async function runLiveTeam(j,signal){const season=j.season||S.settings.season;co
   if(fill.left.length||(!squad&&needs.has('squad')&&!asked))aiLog('  '+base.name+': what the free sources did not have is listed in Process and Review under Ask Claude');
   if(!squad&&!fill.k&&!players){aiLog('  '+base.name+': nothing new found');return}
   const by=[...new Set(got)];
-  finishBatch(batchFromData({teams:{[inc.id]:inc},comps:{}},{title:(by.join(' + ')||'Live update')+': '+inc.name,source:by[0]||'free sources',removeMissing:squad,teamScope:[inc.id]}))}
+  const b=batchFromData({teams:{[inc.id]:inc},comps:{}},{title:(by.join(' + ')||'Live update')+': '+inc.name,source:by[0]||'free sources',removeMissing:squad,teamScope:[inc.id]});
+  if(squad&&saved){try{await liveLeavers(b,signal)}catch(e){if(e.name==='AbortError')throw e;console.error(e)}}
+  finishBatch(b)}
+/* WHERE THE PLAYERS WHO LEFT WENT (the user, 2026-12-11: "players who get marked as transferred in process and review after
+   live update must be transferred on spot if their new team exists, or offered to be deleted"). A squad update lists who is
+   at the club now; a player it no longer lists was only a "Remove" row. Before the batch goes to Process and Review, each
+   such player of a club is looked up as Health check's "Find his current team" does, Claude left out: in eFootball by its own
+   number for him (efPid, else his game ID), where the record counts only when the name on it is his (efNameHis), then in the
+   Transfermarkt data by name, age and nationality, where one club left decides. The row then says which source answered:
+     his new club is in the project      → the row becomes a Transfer to that club: his own record moves, game ID and all
+     that club lists him already, or an
+     update waiting for it adds him      → the row stays an offer to delete this entry, and says so (it.to.teamId)
+     his new club is not in the project  → the row is an offer to delete him, naming the club (it.to.club)
+     no source has an answer             → the row is an offer to delete him, and says no source knows where he went
+   National teams are left out: a player dropped from his country's squad has not changed club. Nothing is written here; the
+   rows are applied, or not, in Process and Review. */
+async function liveLeavers(b,signal){
+  const L=(b.items||[]).map(it=>({it,x:it.kind==='player'&&it.op==='remove'?findPlayer(it.playerId):null})).filter(o=>o.x&&o.x.t.id===o.it.teamId&&!isNationalTeam(o.x.t));
+  if(!L.length||!efAvailable()||!dpNow())return 0;
+  aiLog('  Looking up where '+L.length+' player'+(L.length===1?'':'s')+' who left went…');
+  const coming=T=>Object.values(S.pending).flatMap(o=>o.items||[]).concat(b.items).filter(i=>i.kind==='player'&&i.teamId===T.id&&(i.op==='add'||i.op==='move'));
+  let moved=0,away=0;const got=new Set();
+  // one answer for one player: the club a source names, and what that means for his row
+  const place=({it,x},club,id,kind,src,efId)=>{const p=x.p,T=dpSystemClub(club,id,kind);
+    if(T&&T.id===x.t.id)return;// the source still has him here: nothing is known about a new club
+    got.add(it);if(!T){it.to={club,src};away++;return}
+    const his=q=>!!q&&((efId&&+q.efPid===+efId)||norm(q.name)===norm(p.name)||samePlayer(q.name,p.name));
+    if((T.players||[]).some(his)){it.to={club:T.name,teamId:T.id,src};return}
+    if(coming(T).some(i=>i.playerId===p.id||his(i.obj)||norm(i.name)===norm(p.name))){it.to={club:T.name,teamId:T.id,src,coming:true};return}
+    Object.assign(it,{op:'move',fromTeam:x.t.id,teamId:T.id,fields:[],why:src+' lists him at '+T.name});moved++};
+  // 1. eFootball, by its own number for him (only when the name there is his: an option file's IDs mean nothing to eFootball)
+  const efOf=p=>+p.efPid||(validGameId(p.gameId)?+p.gameId:0),gids=[...new Set(L.map(o=>efOf(o.x.p)).filter(Boolean))];
+  if(gids.length){try{const idx=await efIndex(signal),ef=await efPlayersByIds(gids,signal,{soft:true});
+      L.forEach(o=>{const r=ef.get(efOf(o.x.p));if(!r||!+r.team||!efNameHis(r.name,o.x.p.name))return;const club=efTeamName(idx,r.team);if(club)place(o,club,r.team,'ef','eFootball',r.id)})}
+    catch(e){if(e.name==='AbortError')throw e;aiLog('  Could not connect to eFootball: '+e.message)}}
+  // 2. Transfermarkt, by name: one club left after his age (and nationality, when it narrows) decides
+  const rest=L.filter(o=>!got.has(o.it));
+  if(rest.length){try{const tm=await tmPlayersByNames(rest.map(o=>o.x.p.name),signal);
+      rest.forEach(o=>{const p=o.x.p;let fit=tmAgeFits(tm.get(p.name),+p.age?[+p.age]:[]);const nat=fit.filter(c=>p.nat&&c.nat&&norm(c.nat)===norm(p.nat));if(nat.length)fit=nat;
+        const hits=tmByClub(fit);if(hits.length===1)place(o,hits[0].club.name,hits[0].club.id,'tm','Transfermarkt')})}
+    catch(e){if(e.name==='AbortError')throw e;aiLog('  Could not connect to Transfermarkt: '+e.message)}}
+  aiLog('  '+([moved?moved+' moved to a team of your project (a Transfer row each)':'',away?away+' at a club that is not in your project':''].filter(Boolean).join(', ')||'No source says where they went'));
+  return moved}
 
 // ---- a list of players
 function livePlayersLeft(left,j){const by=new Map();left.forEach(x=>{(by.get(x.t.id)||by.set(x.t.id,{t:x.t,ps:[]}).get(x.t.id)).ps.push(x)});
