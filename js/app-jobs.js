@@ -455,12 +455,16 @@ document.addEventListener('change',e=>{const el=e.target;if(el.closest&&el.close
 // snapshots are left out on purpose: only the current data, images, team-file templates, review queue, jobs and history move
 const XFER_COLS=['teams','comps','images','settings','pending','teds','jobs','history'];
 const XFER_FILE='project-transfer.zip';
+// The files only the player code book names (a player given a code keeps his record in the file of a team since deleted or
+// replaced): a backup or transfer without them leaves those players with no record, and the export leaves them out (found on
+// 12 December 2026: 37 players of four Roshn teams, after a backup was loaded). Option-file refs are read from the package.
+const bookRefs=()=>[...new Set(Object.values((S.settings.codeBook||{}).player||{}).map(e=>e&&e.ref).filter(r=>r&&!/^o:/.test(r)))];
 function xferDocs(){const d={teams:Object.values(S.teams),comps:Object.values(S.comps),images:Object.values(S.images),pending:Object.values(S.pending),
   teds:Object.values(S.teds||{}),jobs:Object.values(S.jobs||{}).filter(j=>j.status!=='done'),history:Object.values(S.history||{})};
   const st=Object.assign({},clone(S.settings),{id:'main'});delete st.baseline;d.settings=[st];return d}
 ACT.xferExport=async()=>{if(typeof JSZip==='undefined'){toast('ZIP library not loaded','err');return}
   try{if(typeof histFlush==='function')await histFlush()}catch(e){}
-  const docs=xferDocs();const refs=[...new Set([...docs.images.map(i=>i.ref),...docs.teds.map(t=>t.ref)].filter(Boolean))];
+  const docs=xferDocs();const refs=[...new Set([...docs.images.map(i=>i.ref),...docs.teds.map(t=>t.ref),...bookRefs()].filter(Boolean))];
   const z=new JSZip();const files={};let miss=0;const signal=startAI(refs.length+1);S.ui.ai.label='Collecting images…';
   try{let done=0;for(const grp of chunk(refs,6)){if(signal.aborted)throw new Error('Stopped');await Promise.all(grp.map(async ref=>{try{const b=await Store.getBlob(ref);if(!b){miss++;return}
         const ext=/svg/.test(b.type)?'svg':/jpe?g/.test(b.type)?'jpg':/webp/.test(b.type)?'webp':/png/.test(b.type)?'png':'bin';const name='blobs/'+ref.replace(/[^a-z0-9]/gi,'_')+'.'+ext;
@@ -585,7 +589,7 @@ const bkSig=()=>{let m=0;teamsArr().forEach(t=>{if(t.updatedAt>m)m=t.updatedAt})
 async function localBackup(quiet){if(!LOCAL_SAVE||BK.busy||typeof JSZip==='undefined')return false;if(!teamsArr().length)return false;BK.busy=true;BK.err='';const sig=bkSig();
   try{try{if(typeof histFlush==='function')await histFlush()}catch(e){}
     const docs=xferDocs();const st=docs.settings[0];const bid=S.settings.baseline;const snap=bid&&S.snaps[bid]?clone(S.snaps[bid]):null;if(snap){st.baseline=bid;docs.snaps=[snap]}
-    const refs=[...new Set([...docs.images.map(i=>i.ref),...docs.teds.map(t=>t.ref),snap&&snap.ref].filter(r=>r&&!isOfRef(r)))];const z=new JSZip();const files={};let miss=0;
+    const refs=[...new Set([...docs.images.map(i=>i.ref),...docs.teds.map(t=>t.ref),...bookRefs(),snap&&snap.ref].filter(r=>r&&!isOfRef(r)))];const z=new JSZip();const files={};let miss=0;
     for(const grp of chunk(refs,6))await Promise.all(grp.map(async ref=>{try{const b=await Store.getBlob(ref);if(!b){miss++;return}const name='blobs/'+ref.replace(/[^a-z0-9]/gi,'_');z.file(name,b);files[ref]={file:name,type:b.type||'application/octet-stream'}}catch(e){miss++}}));
     if(snap&&!files[snap.ref]&&S.snapData[bid]){const name='blobs/baseline_snapshot';z.file(name,JSON.stringify(S.snapData[bid]));snap.ref='inline:baseline';files[snap.ref]={file:name,type:'text/plain'}}
     z.file('project.json',JSON.stringify({app:'pes21-option-studio',kind:'full-transfer',version:1,exportedAt:Date.now(),season:S.settings.season,counts:{teams:docs.teams.length,players:allPlayers().length,images:docs.images.length},collections:docs,files}));

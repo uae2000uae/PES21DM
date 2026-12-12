@@ -426,7 +426,7 @@ function recsOf(key,b64){if(GF_RECS.has(key))return GF_RECS.get(key);const d=TED
   for(let i=0;i<TED.MAXP;i++){const o=TED.PSTART+i*TED.PLEN;const pid=TED.readNum(d,o,4);if(!pid)continue;const rec=d.subarray(o,o+TED.PLEN);
     const x={pid,slot:i,rec:TED.b64(rec),name:TED.readStr(rec,54,61)};byPid.set(pid,x);list.push(x)}
   const r={byPid,list};GF_RECS.set(key,r);return r}
-async function pcBookRec(pid,skipRef){const e=((S.settings.codeBook||{}).player||{})[pid];if(!e||!e.ref||e.ref===skipRef)return null;try{return recsOf(e.ref,await tedTemplateBytes({ref:e.ref})).byPid.get(pid)||null}catch(x){GF_READ_FAILS++;return null}}
+async function pcBookRec(pid,skipRef){const e=((S.settings.codeBook||{}).player||{})[pid];if(!e||!e.ref||e.ref===skipRef)return null;try{return recsOf(e.ref,await tedTemplateBytes({ref:e.ref})).byPid.get(pid)||null}catch(x){/* a file the project no longer holds is an answer, not a failed read: no game file has him, as the export says (the user, 12 December 2026). Counting it as a failed read left the whole team unchecked, so the Health check said nothing */if(!(/^l:/.test(e.ref)&&/template missing/.test((x&&x.message)||'')))GF_READ_FAILS++;return null}}
 // Only a real game file counts: a team file the studio generated for a club without one holds made-up players under
 // made-up IDs. The game has none of them, and refuses a team file that lists one.
 async function recFromAnyFile(pid,teamId){const o=Object.values(S.teds).find(t=>t.tedTeamId===teamId&&!t.generated)||null;if(o){const r=recsOf(o.ref,await tedTemplateBytes(o)).byPid.get(pid);if(r)return r}
@@ -467,6 +467,7 @@ async function teamPlayersFor(t,src,b64){const real0=recsOf(src.key,b64);// a re
 // record are read (one team file each), in the background, only while Health check or Game codes is open, and again only
 // when the squad changes.
 const NOFILE=new Map();let NOFILE_RUN=null;let PCV=0;// PCV: counts every change to what is known about player codes
+ACT.nfRetry=()=>{NOFILE_FAIL.clear();rerender()};
 const nfOn=()=>/^#(health|codes)/.test(location.hash||'');
 // a generated team file is rewritten under a new reference whenever its team is saved, so it counts as "generated", not by its reference
 const nfKey=t=>{const r=S.teds[t.id]||{};return (t.players||[]).map(p=>(p.id||'')+':'+((p.ted&&p.ted.pid)||'')+':'+((p.ted&&p.ted.team)||'')+':'+p.name).join(',')+'|'+(r.generated?'generated':r.ref||'')+'|'+(t.gameId||'')};

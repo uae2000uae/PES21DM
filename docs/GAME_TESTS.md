@@ -53,6 +53,9 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 58 | Which way does the game lay a kit sheet's collar piece round the neck? | Answered 11 December 2026 (CRYSTAL PALACE): bottom row at the neck, middle at the back, ends meeting at the front |
 | 59 | Where does a strip keep the display of its markings: name print on or off, chest number on or off, shorts number left, right or off? | Answered 12 December 2026 (five game exports of FULHAM FC): name print byte 39 bit 6, chest number byte 39 bit 7, shorts number byte 88 bits 5 and 6 of the strip's record. Shorts number: 0 off, 1 left, 2 right (the user: export C showed "Right"). Open: a file written by the studio with them changed has not been imported |
 | 60 | Does a strip with no picture show the game's own kit in the colours the studio writes, and where does the record keep the shirt's Base Design and Design 1 to 4? | Open |
+| 61 | The full export of 12 December 2026 on the console: why were two team files refused, and what do the user's other notes come from? | Answered 12 December 2026: the full export in the new layout "worked perfectly"; two teams of the option file stay in the Roshn league (62) |
+| 62 | Can a file hide or remove a team from a league, or only replace it? | Open |
+| 63 | Why was JOBAZAVAR's file refused on code 4110, and does a pool code take only a file that leaves its strips to the game? | Open |
 
 ---
 
@@ -1769,5 +1772,288 @@ the studio cannot write a pattern yet and the starting file's stay.
 | Part one: the shirt right, shorts or socks not | Their offsets (read off the option file only) are wrong: found from an export, as in part two. |
 | Part one: the old picture, or a refused file | The picture name is not all that pastes an image: the kit header before it is cleared too (`clearImgs` 'kit:n'). |
 | Part two: one field changes per export | Those are the offsets: the Kits tab gets Base Design and Design 1 to 4, and a kit's pattern is written from them. |
+
+**Result:**
+
+## 61. The full export of 12 December 2026 on the console: the two refused files and the user's notes
+
+**Why it matters.** It is the first full export the studio wrote that was imported whole (`WEPES_full_2026-12-12_0218`,
+kept in `D:\PES21-local-test\exports\`: 649 team files, 53 competition files; the console was on `WEPES.zip`). Every
+note is something the studio must explain before the next full export.
+
+**The user's report** (their note to themselves, 12 December 2026, "PES 21DM notes (Dec 12, updated)", in their words):
+1. "Saudi competitions: the emblems did not load."
+2. "File 1232: it says the file has fewer than the minimum number of players."
+3. "File 128 (FC Barcelona): it was prohibited."
+4. "Premier League and Sky Bet Championship: they lost their emblems."
+5. "La Liga, La Liga EA Sports and La Liga Hypermotion: they lost their emblems."
+6. "Roshn Saudi League: it lost its emblem."
+7. "Al Hilal: it only shows in the AFC Champions League, and it has a player with no name."
+8. "Chiang Rai United: many players show dashes instead of names."
+9. "Roshn Saudi League: no teams were imported, so the league is empty."
+10. "All competitions that were added to the game have lost their emblems."
+11. "Roshn Saudi League teams' emblems (crests) show up in the MLS league, with no team names and no players."
+12. Added in the chat the same day: "most of the teams of those who were previously imported to the system now restored
+    the default crest."
+
+**Read off the files (12 December 2026; none of this is a game result).**
+- *File 128.* The studio's FC BARCELONA held code 2357 (the option file's own file, `spa1_barcelona.ted`) until
+  02:13 that night, when Game codes gave it code 128 and moved it to Other Teams (Europe) ("Game codes: code 128 to FC
+  BARCELONA"). The exported file names 128 in every place a team file names its code, and its 26 players are the
+  option file's. Code 128 is the game's own Bayer Leverkusen. `WEPES.zip` has no file on 128, nor on 127 (FC Bayern
+  München), 100, 101, 108 and eleven more codes of clubs the game holds a licence for, and carries those clubs on other
+  codes (BAYER 04 LEVERKUSEN on 2068, BAYERN MUNICH on 4938). The studio offered 128 because `nameFixed(128)` is 0: it
+  judges a fixed code by the option file's file for it, and there is none. Why the game refused is not known: tests 58
+  to 60 had licensed teams accept files.
+- *File 1232.* The exported file is the option file's own, byte for byte (`oeu_sdonetsk.ted`): 22 players, 13 of them
+  on created-player IDs (2147483713 to 2147483725), 9 on the game's IDs. No other file of the export holds one of the
+  13. Not an answer: YOUNG BOYS (8 created, 14 others), ANTWERP (5 and 14) and SPORTING BRAGA (3 and 15) are the only
+  other teams with such IDs, STADE DE REIMS has 15 players in all, and CHIANGRAI UNITED (35 players, none on a game ID)
+  was accepted with dashes (note 8).
+- *Two files for one code, same export.* LE MANS FC (code 127 in the studio) and JOBAZAVAR (4110) went out in folders
+  and under file names of those codes, with their old codes 4240 and 4040 written inside, beside FC SHERIFF's 4240 and
+  CHARLOTTE's 4040. The game read two files for each of those codes. Both had been given their code by the health
+  check's *One team code, two different teams* at 00:52. Building either file in the studio afterwards wrote the new
+  code; why the export did not is not traced.
+
+**Still to ask the console**
+| Question | What it settles |
+|---|---|
+| Did 1950 YOUNG BOYS, 5191 ANTWERP, 1974 SPORTING BRAGA and 1330 STADE DE REIMS import? | Whether created-player IDs, or a squad under 16, is what the minimum counts |
+| Did `oeu_sdonetsk.ted` import when `WEPES.zip` was first installed, and was *Apply player and squad data* on this time? | Whether the refusal is the file's or the console's state |
+| A file of the same club (BAYER 04 LEVERKUSEN's) on 128, then another club's | Whether 128 takes no file at all, or only its own club's |
+
+**The user's answers (12 December 2026)** to the three questions above, the first two rows of the table: "yes for all".
+YOUNG BOYS, ANTWERP, SPORTING BRAGA and STADE DE REIMS imported, *Apply player and squad data* was on, and SHAKHTAR
+DONETSK's file imported when `WEPES.zip` was first installed. So created-player IDs and a squad of 15 are not what the
+game refused, and the file itself is importable: the refusal of 1232 comes from the state of the game at that import.
+Not found. Codes 127 and 128 are no longer offered ("just stop the system from offering"; `GAME_REFUSES`, app-boot.js).
+
+**The shorter list** (the user, 12 December 2026: "ignore the rest of the email notes. here is a shorter list"):
+- "Chiang Rai United: many players show dashes instead of names."
+- "Roshn Saudi League: no teams were imported, the league is either default or the old one."
+- "All competitions that were added to the game have lost their emblems."
+- "Roshn Saudi League teams' emblems (crests) show up in the MLS league, with no team names and no players."
+- "many teams crests has switched to different teams. i.e. the icons is now Toronto, and the legends is Philadelphia
+  Union."
+
+**Read off the files for the shorter list (none of this is a game result).**
+- CHIANGRAI UNITED (70931): the studio wrote the file again; all 35 players are on IDs of the 0x4… range, none on one
+  of the game's own IDs, and no other team of `WEPES.zip` holds them.
+- The 18 Roshn teams are written on the 18 codes `WEPES.zip` uses for its BRI Super League (200, 2398 to 2409, 2690 to
+  2698), with Saudi crests stored under the Indonesian crests' image names (Arema FC.png and so on, 256 px where the
+  option file's are 1080 or 2048 px). No other file of the export lists one of their players, and the export check
+  finds nothing wrong in the 18 files. AL AHLI SAUDI, AL HILAL, AL NASSR and AL TAAWOUN are also in the export on their
+  AFC codes (66885, 67025, 68113, 68116).
+- Competition files: 50 of 53 are the option file's own, byte for byte, with their logos, also byte for byte. The three
+  Saudi ones differ: 52 names "Logo BRI Super League.png" (a 256 px picture in place of the option file's 1080 px
+  one); 55 and 97 name "LogoPiala Indonesia.jpeg" and "LogoPialapresiden.jpeg", which neither the export nor
+  `WEPES.zip` has.
+- Crests: every team file that names a crest (194) has its picture in the export, and 174 of those pictures are the
+  option file's own bytes. THE ICONS and THE LEGENDS went out as the option file's own files, naming
+  Legends2LOGPesuni.png and Legends1LOGPesuni.png. Each team file also carries a crest number (bytes 88 and 89): THE
+  ICONS 23, THE LEGENDS 24, TORONTO 54, PHILADELPHIA UNION 72, the MLS files 16 to 72, the Roshn files 83 to 194. A
+  crest showing on another team fits the game going by a number that no longer points at the same picture; whether the
+  game goes by the number or the name is not known.
+
+**The images were deleted first** (the user, 12 December 2026, asked whether the game's existing images were deleted
+before this import: "Yes, deleted first"). So every picture got a new place in the game's store at this import.
+Read off the files after that answer:
+- The crest number in a team file is the picture's place in the store of the game that exported the file: in
+  `WEPES.zip` the numbers start again in each part (part 5 has 0 to 20 in the alphabetical order of its crest names,
+  part 1 has 0, 1 and 15), so 29 numbers are carried by two or three teams of the export (54: RB SALZBURG, TORONTO).
+  A game export showed the game writing its own number there (question 59's FULHAM files: 13 became 107).
+- No single order of the export's 194 crests (by code, by crest name, by team name, by file name) puts TORONTO at 23
+  and PHILADELPHIA UNION at 24, the numbers THE ICONS and THE LEGENDS carry. TORONTO (2497) and PHILADELPHIA UNION
+  (2498) are next to each other only by team code, which is the order of their folders in the export.
+- Tests 81 to 84 (1 December) fit the same picture: a file given another club's crest number and name showed "a third
+  club's" crest.
+Not settled: whether a team file's crest is found by its name only when the picture is already in the game at the
+moment the file is imported, and by the stale number otherwise. It turns on the order of this import (pictures first,
+teams first, or together), which is asked.
+
+**How the import was done** (the user, 12 December 2026): "we don't import pictures at all, all pictures come along
+with every file that has it recorded in its code. all pictures were actually imported. so i think the number does
+matter. maybe we should not put a number and let the game fill that for us. let's test this theory." And of the Roshn
+teams: "how come none of them showed, although they all were imported?"
+
+**The export against `WEPES.zip`, file by file (12 December 2026; read off the files).**
+- *Same file, different result.* 50 competition files of the export are the option file's own, byte for byte, with the
+  same logo pictures, and those competitions lost their logos. Nothing differs but the game's picture store, emptied
+  before the import. A competition file carries a logo number too (two bytes at 106: 0 to 57 in `WEPES.zip`, each
+  competition its own), as a team file carries a crest number at 88. This is the strongest sign that the game goes by
+  the number: `WEPES.zip` is imported part by part in its maker's order, so its numbers come out right; the export was
+  imported in another order.
+- *The 18 Roshn files.* Each is written on a code of the option file's BRI Super League (200, 2398 to 2400, 2402 to
+  2409, 2690 to 2693, 2697, 2698), names its own code in every place, has a name, a short name, 22 to 29 players and a
+  whole squad order table, and passes the export check. 222 of their 469 players are on the IDs the Indonesian clubs'
+  players held at the same code, 43 on IDs of another `WEPES.zip` team, 161 on game IDs no `WEPES.zip` file holds, 43
+  on 0x4… IDs. Nothing in the files says why they would not show.
+- *Left behind in that league:* PERSITA TANGERANG (2401) and MADURA UNITED (2689) have no file in the export; other
+  files take 15 and 32 of their players.
+- *Not in the export at all:* codes 2357 (FC BARCELONA's own code), 2401, 2689 and 4035 (GUARANÍ, which loses 13
+  players to other files).
+- *The three Saudi competition files* are the option file's Indonesian ones with the name changed: 52 keeps the logo
+  name "Logo BRI Super League.png", 55 and 97 keep "LogoPiala Indonesia.jpeg" and "LogoPialapresiden.jpeg", which
+  are in neither package. The Roshn package's own files name Roshn Saudi League.png, SaudiKC.png and SaudiSC.png.
+- CHIANGRAI UNITED: the same 35 players on the same IDs as the option file's file, all of the 0x4… range.
+
+**Test to build (the user's theory): a crest with no number.** One team whose crest is wrong now, three files, each
+imported alone with its crest picture beside it: (a) the file as exported; (b) the crest number set to 0; (c) the crest
+number set to 0xFFFF with the name kept. Then the game's own export of that team after each, to read the number the game
+wrote. Not built yet: the local studio has no project loaded.
+
+**What the 18 Roshn places show** (the user, 12 December 2026, asked whether Edit → Teams shows Indonesian names,
+Saudi names or blank there): "Indonesian teams and players, with missed up crests from all over the world." So the 18
+files changed neither the names nor the players of those teams, although the import reported them as imported.
+
+**Test package: `D:\PES21-local-test\final-exports\game-tests-2026-12-12-crest-number\WEPES`** (built 12 December
+2026 from the files of the full export, each with the pictures it names beside it; the export check finds nothing to
+fix). Import one file at a time, *Apply player and squad data* on, in this order, and look after each.
+
+| File | What it is | Look at | It tells us |
+|---|---|---|---|
+| `a_T1_2497_as_exported.ted` | TORONTO, as the full export wrote it (crest number 54) | TORONTO's crest | Right: a file imported alone finds its crest, so the order of a big import is the cause. Wrong: the number is used as it stands |
+| `b_T2_2498_number_0.ted` | PHILADELPHIA UNION, crest number set to 0, name kept | Its crest | Right where T1 is wrong: the studio writes 0. The same as T1: the number in the file does not matter |
+| `c_T3_2499_no_number.ted` | PORTLAND TIMBERS, crest number set to "none" (0xFFFF), name kept | Its crest | Right: "none" lets the game fill it in, the user's theory. The game's own crest: "none" means no crest, whatever the name |
+| `d_R1_2398_al_hilal.ted` | AL HILAL on code 2398, as the full export wrote it | Edit → Teams, the place of BHAYANGKARA LAMPUNG FC: name, players, crest | Becomes AL HILAL: one file works, so the full import lost the 18 for another reason (order, or a later file). Stays Indonesian: the file itself is not applied |
+| `e_C1_52_roshn.ced` | The league's competition file, as exported, with its logo picture | The league's name and logo | Whether a competition file alone brings its name and logo |
+
+After T1, T2 and T3: export TORONTO, PHILADELPHIA UNION and PORTLAND TIMBERS from the game (Export Team), so the number
+the game wrote at bytes 88 and 89 can be read.
+
+**T1, T2, T3 (the user, 12 December 2026): "all shoe their crest right. but i didn't check them before".** TORONTO
+(number 54 as exported), PHILADELPHIA UNION (number 0) and PORTLAND TIMBERS (number "none", 0xFFFF, name kept) each
+show their own crest after being imported one at a time with the picture beside the file. What the three crests showed
+before is not known. So for a file imported on its own the number in the file does not decide the crest: the game finds
+the picture by the name, also when the number says "none". The mix-up of the full import is therefore not in any one
+file's number; what is left is the import of many files at once. R1 and C1: not reported yet.
+
+**R1 (the user, 12 December 2026, asked whether AL HILAL replaced BHAYANGKARA LAMPUNG FC after
+`d_R1_2398_al_hilal.ted`): "Yes, Al Hilal shows".** One Roshn file imported on its own is applied. The same file in the
+full import left the Indonesian team in place, so the 18 were lost by the import of many files at once, not by the
+files. Next: the 18 Roshn files and the league's competition file together, as the full export laid them out
+(`D:\PES21-local-test\final-exports\game-tests-2026-12-12-roshn-18\WEPES`, the export's own "52 Roshn Saudi
+League" folder, nothing changed): all 18 Saudi teams show → the loss needs the other 631 files; some or none → the
+count or the order within one league is enough to lose them.
+
+**The full import was one go** (the user, 12 December 2026, asked whether all the files were ticked and imported
+together: "Yes, all at once"; and: "i think the folder structure in the wepes.zip is important").
+`WEPES.zip` is seven numbered folders, each imported by itself:
+
+| Part | Team files | Competition files | Pictures | Size |
+|---|---|---|---|---|
+| 1 | 222 | 50 | 204 | 138 MB |
+| 2 | 52 | 0 | 103 | 167 MB |
+| 3 | 35 | 0 | 24 | 20 MB |
+| 4 | 63 | 0 | 140 | 125 MB |
+| 5 | 191 | 0 | 633 | 1,066 MB |
+| 6 | 56 | 3 | 332 | 361 MB |
+| 7 | 60 | 0 | 460 | 953 MB |
+
+The full export went in as one import of 649 team files, 53 competition files and about 1,400 pictures (1.9 GB): more
+team files than any part by three times, and more than twice the pictures of the largest. Every competition file but
+the three Indonesian ones is in part 1, before any team. Which of the counts the game cannot take in one import is not
+known; the 18-file Roshn test is the first step.
+
+**The old-code bug is found and fixed (12 December 2026).** A team given another code by the health check's *One team
+code, two different teams* has its option-file file read at the new code from then on (`settings.ofFileCode`), so the
+export took the file's code to be the new one and did not write it, while the bytes still named the old code.
+LE MANS FC and JOBAZAVAR went out naming 4240 and 4040. The export now writes the code the team holds into every
+rebuilt file and never copies such a file as it is (`ofPlan`: `teamId:code`, `reCoded`). Checked in the local studio:
+JOBAZAVAR's file names 4110 in all places, CHARLOTTE's 4040, TORONTO's 2497.
+
+**The user's correction and the new layout (12 December 2026).** "the first level of numbered folder is important,
+wepes.zip file works when it's imported all at once. there is no way to import folders one by one in the game, all files
+show as a list without structure, but the order it reads them most probably come from the folders order." So the seven
+parts are not seven imports (the note above is wrong on that), and the size of one import is not the difference between
+`WEPES.zip` and the export. What differs is the folders: the export had no numbered level, and had `images/<type>/` and
+`Logo/` folders. The export now writes `WEPES/<1 to 7>/<competition>/<team>/` with every picture beside the file that
+names it (`ofFolderParts`). Checked in the local studio on the loaded backup: the same 2,085 files as before (647 team
+files, 53 competition files), no file lost, every competition folder in one numbered folder; team files per folder 204,
+61, 32, 59, 188, 52, 51.
+
+Two things still differ from `WEPES.zip` and could matter if the next import fails: a league's competition file sits
+in its league's folder (`WEPES.zip` has 50 of the 53 in `1/00. Competitions`, read before any team), and the folder
+names inside a numbered folder are the studio's ("<code> <name>"), so their order within it is not the option file's.
+
+**Open test: the full export in the new layout, images deleted first, imported in one go.** Look at: the 18 Roshn teams,
+the competitions' logos, the crests of THE ICONS, THE LEGENDS and the MLS teams, CHIANGRAI UNITED's names.
+
+**Result:** 12 December 2026, the user, after exporting the full option file in the new layout (numbered folders above the competitions, pictures beside the file that names them) and importing it in one go: "the import worked perfectly. no issues with any team, except two teams from Indonesian remained in Roshn league". So the layout of that export imports, and the Roshn teams show. Which of the two changes mattered (the numbered folders, or pictures beside their file) was not tested separately. The two Indonesian teams are PERSITA TANGERANG (code 2401) and MADURA UNITED (code 2689): the league the project plays the Roshn Saudi League in has 20 codes in the game, the project holds 18, and the export writes no file for a code no team holds (question 62).
+
+**Later the same day, the user:** "JOBAZAVAR failed to import the last time." The game's message was not given. So "no issues with any team" does not cover JOBAZAVAR (code 4110); what the files show is in question 63.
+
+## 62. Can a file hide or remove a team from a league, or only replace it?
+
+**Why it matters.** After the full import of 12 December 2026 the user saw two Indonesian teams still in the Roshn Saudi
+League (PERSITA TANGERANG on code 2401, MADURA UNITED on 2689) and asked for a way to hide them: "check hidden.ted files in
+the original wepes.zip to know how and to provide a button for that". A league in the game is a fixed set of team codes;
+the project holds 18 of that league's 20, and the export writes no file for a code no team holds, so the game keeps the
+team the option file put there.
+
+*What the option file shows (read from the files, not a game result).* WEPES.zip has one such file,
+`WEPES/3/28. AFC Champions League/Ted/HiddenAFC.ted`. It is an ordinary team file: code 70931, name CHIANGRAI UNITED, 35
+players each with a record and a name, the squad list complete, no crest or kit names (like every AFC file of the package).
+Compared byte by byte with the other 678 team files, nothing in its team data is set in a way no other file has. So no
+"hidden" mark was found, and the studio offers no Hide button. The other option files in `D:\PES21-local-test\optionfiles`
+have no file with "hid" in its name.
+
+*Depends on it:* Health check → Competition details → *Teams that don't belong in their league* (`hcLeftPlaces`, `hcLeftHTML`),
+which only offers Game codes (replace the team).
+
+**Test** (not built yet)
+1. In the game, before anything else: is CHIANGRAI UNITED listed in the AFC Champions League team list, and in Edit → Teams?
+   That says whether "Hidden" in the file name describes something the game does with code 70931.
+2. A team file for code 2401 with a placeholder name and the squad the game already has there, imported alone: does the
+   league list show the placeholder, and can the place be left out of a league season?
+
+| The game shows | What it means for the app |
+|---|---|
+| Chiangrai United is not selectable anywhere although its file imported | Code 70931 is a place the game itself hides; hiding is a property of the code, not of a file. No Hide button. |
+| Chiangrai United is listed like any team | "Hidden" is only the maker's file name. No Hide button; replacing the team stays the only way. |
+| A placeholder file changes what the league list shows | The Health check row gets *Write a placeholder team*, which is a replacement, named as one. |
+
+**Result:**
+
+## 63. Why was JOBAZAVAR's file refused on code 4110?
+
+**Why it matters.** JOBAZAVAR holds 4110 (the game's own OESTE, Other Teams (Latin America)) since the health check's
+*One team code, two different teams* moved it off 4040. `WEPES.zip` has no file for 4110, so the studio builds
+JOBAZAVAR's file from its own option-file file, written for 4040, an MLS code. The user, 12 December 2026:
+"JOBAZAVAR failed to import the last time." The message is not known.
+*Depends on it:* "A team file keeps its starting file's squad order layout and byte 14816" (rule book), `TED.build`,
+`teamFileInfo`, `genTeamFile`; `poolContWhy` (question 52 took the refusal of PERSIB BANDUNG on 4110 as the continent).
+
+**What the files show (a reading, not a game result).**
+- The exported `4110.ted` is sound: code 4110 in all three places, 23 players, each with a record and a squad place.
+- 22 of its players are on IDs `WEPES.zip` has at MADURA UNITED (2689) and PERSITA TANGERANG (2401), which the export
+  writes no file for. That is not the reason: 28 other teams of the same export list players of those two and of
+  GUARANÍ (AL ITTIHAD 5, GUANGZHOU EVERGRANDE 7, KØBENHAVN 4…) and came in, and a file takes a player from his old club
+  (tests 1 to 5, 11, 56).
+- Byte 14816 on every file that went to 4110:
+
+| File | Byte 14816 | The game |
+|---|---|---|
+| The game's own `Oeste.ted` | 1 | its own export; the restore came in |
+| `a2_L1` and `b2_L2`, O'HIGGINS, without and with players | 1 | accepted |
+| `a1_P1`, PERSIB BANDUNG, no players | 0 | refused, "prohibited" |
+| JOBAZAVAR, full export of 12 December | 0 | failed (the user) |
+
+  So the three results fit "4110 takes a file that leaves its main strips to the game (byte 1), as OESTE's does", the
+  rule of test 44. They do not all fit the continent: JOBAZAVAR is a team of the same pool. PERSIB BANDUNG's refusal
+  fits both.
+
+**Test**
+1. Tell the message the game gave for JOBAZAVAR.
+2. Two files on 4110, each alone, *Apply player and squad data* on: `a_4110_byte1.ted` (JOBAZAVAR's exported file with
+   byte 14816 set to 1, nothing else changed) and `b_4110_byte0.ted` (the exported file as it was). Restore with
+   `zz_restore_4110.ted` (the game's own OESTE).
+
+| The game shows | What it means for the app |
+|---|---|
+| a accepted, b refused | A file takes its code's byte 14816. With no option-file file for a code, the studio needs the game's own file for it (or writes byte 1 on a pool code the game holds), and question 52's continent answer is tested again with byte 1. |
+| both refused | Not the byte. The message decides: "players who cannot be imported" points at the squad, "prohibited" at the team. |
+| both accepted | The failure was of that import, not of the file; import the full export again and look at 4110. |
 
 **Result:**

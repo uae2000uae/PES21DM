@@ -196,14 +196,25 @@ Any new command that gives player IDs or frees them goes through the same check 
   game ID, the `.ced`'s own name); used by the health check's "Teams in the game", the team and competition forms, the
   league arrangement guide and the Update Sheet. Teams the option file lacks are new clubs with their own team files, not a problem.
 - **Every export uses one folder layout** (the user, 2026-11-23: "not only partial export, everywhere in the system"). Inside
-  `WEPES/` there is a folder per competition, `<competition code> <name>/`, holding its competition file and `Logo/`. Inside that,
-  there is a folder per team, `<team code> <name>/`, holding its team file(s) and `images/` with `emblems/`, `kits/`, `manager/`,
+  `WEPES/` there is a folder per competition, `<competition code> <name>/`, holding its competition file and its logo. Inside that,
+  there is a folder per team, `<team code> <name>/`, holding its team file(s) and every picture that file names, beside it
   `stadium/` and `sponsors/`.
   - A team is written once, under its league; a national team goes under the World Cup.
   - Files for people go in `_Read me/`, beside `WEPES/`: notes, the Update Sheet, data, `CHANGES.txt` and extras.
   - **No empty folder is ever made**: a folder exists only when a file goes in it.
   - File names never change, because the game links files by the names inside team and competition files.
-  - Export Option File writes every team and competition by its code in this layout too (no parts: with one file per
+  - **The option file's own first-level folders sit above the competitions, and pictures sit beside the file that names
+    them** (the user, 12 December 2026: "the first level of numbered folder is important... the order it reads them most
+    probably come from the folders order. let's just add one more folder layer on top (in wepes folder) of the leagues
+    level and put the leagues into each folder as per the wepes.zip file. remove the image type folders and keep all images
+    in the same folder as the .ted and .ced files"). So `WEPES/<1 to 7>/<competition>/<team>/`. A league's folder goes in
+    the folder most of its teams' codes have their option-file file in; a competition with no team folder goes where the
+    option file has its competition file; one the option file has neither for goes in the last folder, and the plan's
+    notes name it. An option file with no folder level above its files gives no extra level. No `images/<type>/` and no
+    `Logo/` in a game export. **This is a test, not a tested fact about the game** (`docs/GAME_TESTS.md` 61): the full
+    export of 12 December, imported in one go, lost crests, logos and the 18 Roshn teams, while `WEPES.zip` imports whole.
+    *Where:* `ofFolderParts`, `ofRefPart`, `ofPlan`.
+  - Export Option File writes every team and competition by its code in this layout too (one file per code; before 12 December 2026 without the numbered folders: with one file per
     code, import order decides nothing).
   - Partial Export writes this layout too, with the same names: it is Export Option File's plan of the teams and
     competitions picked (no stages or batches since 2026-12-03; see the rule below).
@@ -1697,6 +1708,23 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     and the row says when one is waiting. A league or pool with no free code is shown in *Move to…* and cannot be
     chosen. *Same club? Yes* in Process and Review makes the list name the project's team.
     An earlier season's list is shown on the card and not used by the health check.
+  - **A team can move to any editable league or pool of its own continent, and Game codes offers every free code of
+    them** (the user, 12 December 2026: "it should offer all free codes in all editable leagues and pools in the continent.
+    we established yesterday that we can move around teams in all editable leagues. i showed you in a video all the groups
+    of each continent that any team can move within"; 11 December, of the game's Edit: "i can only swap teams between
+    leagues within the same continent"). *Give a code* lists the codes of the team's own league first, then, league by
+    league, the free codes of the other leagues and pools of its continent (`codeContFree`); taking one of those moves
+    the team there (`teamMoveTo`: filed under that league, on that code). Left out: a code whose team the game keeps under
+    its own name, national teams' codes, a code the game refuses. No league or pool of another continent is offered
+    anywhere (`poolContWhy` covers leagues too; the groups are `LEAGUE_CONT_SRC`). A club whose continent the studio
+    cannot tell is not stopped and is offered no other league's codes: set its country. The groups are from the user's
+    words and the league list; a club's file on a league code of another continent was not itself imported as a test.
+    **Every place on Game codes that gives a team a code follows it** (the user, the same day: "make sure the game code
+    page follows this rule"): *Give a code*, *Files with no Codes*, the *Who gets this code* list of a free code on *Game
+    Codes*, and *Free codes*. Each offers a team the codes of its own league and the free codes of its continent's other
+    leagues and pools, marks a code that moves the team ("moves here from …"), runs the move with `teamMoveTo`, and
+    never lists a code of another continent. A code another team holds is offered only within its own league.
+    (`codeTeamOk`, `codeMoveKey`, `codeMoveOpts`, `codeContFree`, app-boot.js.)
   - **A team gets into a pool by being written on one of the pool's codes, and only a club of the pool's continent.**
     A file on a code the pool already has replaces the team on it. **A pool can grow** (the user, 12 December 2026: "the
     pool can grow. i already said that. i saw Asia pool go up to 10 teams. i think the maximum is 32"): how a team is
@@ -2148,6 +2176,50 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   white on a dark one; this holds for every kit filled from its colours. Colours you set on the Kits tab are left as
   set. Not yet seen in the game (`docs/GAME_TESTS.md` 60). *Where:* `TED.build` (`newStrips`), `TED.kitSeed`,
   `TED.contrast63`, `TED.lum63`, `ofPlan`.
+- **The shirt colour written on a kit sheet is set as the strip's base colour by itself, as the shorts colour is** (the
+  user, 12 December 2026: "Al Ittihad have kits with written color codes but none of the values got updated"; AL
+  ITTIHAD's sheets were read, 7/7/7 and 59/25/6, and only the shorts had been set, the shirt colour being a button under
+  the kit). Once per kit picture (`k.baseFor`), in the kit-reading task; never over a base colour you set (`k.baseAuto`
+  is the value it put there), not where the game keeps the team's strips, not for a cup copy, not when the reading is
+  unsure. The 1st strip's base colour is team colour 1 and the 3rd's team colour 2, so those follow. The collar number
+  is still only kept with the kit: where the file holds it is not known (`docs/GAME_TESTS.md` 33, 60). *Where:*
+  `kgBaseAuto` (app-team-detail.js), `kcDue`, `JOB_RUN.kitCodes` (app-kit-codes.js).
+- **Every kit card with a picture has *Read kit info*, after *Open in kit designer*** (the user, 12 December 2026:
+  "give me a button after open in kit designer to read kit info for each kit"): it reads that kit's picture again and
+  applies it (the numbers kept with the kit, the strip's base colour and shorts), the same as *Read the sheet again*
+  under the numbers. *Where:* `ACT.kcAgain` (app-kit-codes.js), the kit card in app-pages.js.
+- **Tools for every team has *Read kit data from the images*** (the user, 12 December 2026: "in 'Tools for every team'
+  add a command to read kits data from the images"): asked first, it marks every kit picture of every team to be read
+  again and starts the one kit-reading task (settings written on the sheet, and the shorts colour for the kit's strip).
+  Numbers typed by hand and a shorts colour you set stay. Also in quick find. *Where:* `ACT.kcAll` (app-kit-codes.js),
+  `toolsHTML` (app-health.js).
+- **A rebuilt team file always names the code its team holds** (12 December 2026). The export writes the team's code
+  into every place a file names it, whatever the source record says the file's code is, and a file read at another code
+  than the one inside it (`settings.ofFileCode`, the health check's *One team code, two different teams*) is never
+  copied as it is. **Why:** the full export of 12 December wrote LE MANS FC and JOBAZAVAR in the folders of their new
+  codes with 4240 and 4040 still inside, beside FC SHERIFF's and CHARLOTTE's files (`docs/GAME_TESTS.md` 61).
+  *Where:* `ofPlan` (`teamId:code`, `reCoded`).
+- **Codes 127 and 128 are never offered** (the user, 12 December 2026: "just stop the system from offering"). 128, the
+  game's Bayer Leverkusen, refused FC BARCELONA's file ("prohibited", `docs/GAME_TESTS.md` 61); 127, FC Bayern München,
+  is the same kind: `WEPES.zip` has a file on neither and carries both clubs on other codes. They count as codes the
+  game has no place for (`notInGame`): not free, not offered by Game codes, the health check or the pools, tagged
+  "takes no file" on Game codes, and a team holding one is not exported until it has another code. Other codes the
+  option file leaves empty are not judged: 4110 took O'HIGGINS's file and refused two others (`docs/GAME_TESTS.md` 52, 63: open). *Where:* `GAME_REFUSES`, `notInGame`, `placeSets`
+  (app-boot.js).
+- **Tools for every team has *Generate missing kits*** (the user, 12 December 2026: "also add generate missing kits"):
+  asked first with the counts, a snapshot taken, every team without an Outfield 1st, Outfield 2nd, Goalkeeper's 1st or
+  Outfield 3rd kit gets it with no picture, so it goes out as the game's own kit from the strip's values (the rule
+  above; a 3rd is made from the 1st strip). Colours: the 1st in team colour 1 with colour 2 as trim and shorts, the 2nd
+  the other way round, the 3rd in team colour 2, the goalkeeper's dark, the number colour standing out from the shirt;
+  team colours are the team file's where it can be read. Cup copies are left out, and so is a team whose file leaves its strips to the game (read first; the game keeps its kits); a kit a team has is never changed;
+  one history entry, so Ctrl+Z undoes it. *Where:* `ACT.kmAll`, `kmKit`, `kmMissing` (app-kit-codes.js), `toolsHTML`.
+- **Ctrl+Z anywhere undoes the last action, with a note** (the user, 12 December 2026: "add a general anywhere-command
+  Ctl+Z to undo the last action in the app", "with a note"). It puts back the newest change of the change history that
+  is not itself an undo and has not been undone, at once, and a note names what was undone and how many values; pressed
+  again it undoes the one before, and the history marks the entry "undone". Not while typing in a field (the field's
+  own undo) nor with a popup open. It undoes what the history records, changes to teams and their players; a value
+  edited again since is left alone. Also in quick find. *Where:* `ACT.undoLast`, `undoEntries`, `historyHTML`
+  (app-team-files.js), `QF_ACTIONS`.
 - **The studio draws crests and logos only.** A team or competition without a crest or logo gets one drawn from its
   colours and short name (national teams: the flag), generated images are
   marked so a real one found later replaces them. **No placeholder manager photo, stadium or sponsor board is drawn or
@@ -2233,6 +2305,51 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   "Open" button** (2026-11-23, the user): the title opens its subject (team page, competition, player); `hcRow` takes any
   "Open…" button out of the actions and puts its action on the title, or uses `o.subject`. Where there is nothing to
   open (a deleted team's file, one of the game's own competitions), the title is plain text.
+- **What the export notes, the Health check finds first, in its own place and with a fix** (12 December 2026, the user: "i
+  don't see why the system can recognize issues right before export while health check is meant to be doing that and offer
+  fixes for them"). The export's notes are not copied into a group of their own (tried and undone the same day): every kind
+  of note has a check in the Health check, in the group the issue belongs to. Players left out because no game file has
+  them: *Game IDs → Transferred players* (`noFileFind`); names and crests the game keeps: *Team details → Names and crests
+  the game keeps* (`ruleKept`, fix `ruleGiveBack`); a broken squad written again: *Cases of "---" → Team files the export writes again* (Information, nothing to press); a team with no code:
+  *Files not in the game*. Add the Health check's row whenever `ofPlan` or `TED.build` gains a note. **A check that could
+  not finish says so**: a team whose file did not load is listed under *Teams that could not be checked* with *Check again*,
+  never passed over. **A file the project no longer holds is an answer, not a failed read** (`pcBookRec`): a code-book
+  entry pointing at a deleted local file means no game file has that player. Why: on 12 December 2026 the export left 37
+  players of four Roshn teams out while the Health check listed nothing, because each missing file counted as a failed read
+  and the whole team stayed unchecked. The export's dry run (the Export page's preview) builds no team file, so it does not
+  write these notes either; only the Health check and the real export do.
+- **A team or competition meant for the game that has no ID is a Should fix** (12 December 2026, the user, of FC Barcelona
+  and Le Mans FC: "this is a should fix"; the sub-group's name is the user's: "teams intended for the game with no ID").
+  *Game IDs → Teams intended for the game with no ID*, by the same test the export uses for its note (`hcNoCodeLost`: not
+  kept out of the game; a team with players whose squad is not kept by a rule). The ones kept out of the game stay
+  Information under *Files not in the game → Without a code*. Merging the two lists was tried and undone the same day
+  ("undo").
+- **Similarly named teams says what differs** (12 December 2026, the user: "many teams are copies from each other now but the
+  health check does not recognize that"). A pair that is not identical has a line "They differ in: …" (`simDiffs`), led by
+  "The same squad." when the two list the same players by name. A nationality only one club of the pair has filled is not a
+  difference (the user, the same day: "Yes, ignore it"); two different nationalities are. *Identical info* is `simDiffs`
+  finding nothing (`simSame`), so the tag and the line cannot disagree. Fields that say which picture a kit's colours were read
+  from (`shortsFor`, `baseFor`, `baseAuto`) are links like `img`: never compared and never copied (`SIM_KITKEEP`). Any new
+  kit or player field that is a link or bookkeeping goes in `SIM_KITKEEP` / `SIM_PKEEP` when it is added.
+- **The Health check lists the teams the game keeps in a league of the project** (12 December 2026, the user: "the health
+  check is supposed to know what team does not belong to the league it sets in"). A league in the game is a fixed set of
+  codes; a code of the league that no team of the project holds gets no file, so the game keeps the team the option file
+  put there (PERSITA TANGERANG and MADURA UNITED in the Roshn Saudi League after the import of 12 December 2026).
+  *Competition details → Teams that don't belong in their league*, Should fix, one row per code the option file has a file
+  for; a code with no option-file file is the game's own team of that league and is not listed. The "Other Teams" pools are left out (the user, the same day: "ignore teams in 'other' pools"). **No Hide or Delete is
+  offered**: no file is known to hide a team (GAME_TESTS 62; HiddenAFC.ted is an ordinary team file), so the only fix is
+  giving the code to a team on Game codes. (`hcLeftPlaces`, `hcLeftHTML`, app-health.js.)
+- **The full export in the 12 December 2026 layout imports** (GAME_TESTS 61, the user: "the import worked perfectly. no
+  issues with any team"): numbered folders above the competitions, pictures beside the file that names them, imported in
+  one go. The layout rule above is now a tested fact.
+- **A backup or transfer packs every file the player code book names** (12 December 2026; `bookRefs`, app-jobs.js), not
+  only the images and the team files in use. Why: a player given a code keeps his record in the file of a team since deleted
+  or replaced; the local backup left four such files out, so after it was loaded 37 players of four Roshn teams had no
+  record and the export left them out.
+- **One issue per sub-group, its note right under the sub-group title** (12 December 2026, the user: "keep the note under the
+  sub group title and remove this useless row. if the sub group hosts different issues make another subgroup for them").
+  A section of its own (`x:` key) gets a sub-group of its own whose title is the section's title, so no second title row
+  is drawn between the sub-group title and the note; a new kind of issue is never added to an existing sub-group.
 - **Health check layout** (2026-11-21, the user, from the health check editor; a further round is planned). Problems are
   shown by problem only (no "By team" view), in fixed groups → sub-groups, never sorted by count: *Team size* (too many, too
   few, goalkeeper) · *Game IDs* (teams; players; same name) · *Player details* (players no game file has; missing details;
@@ -2946,6 +3063,34 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   *Where:* `kcBare`, `kcBareList`, `kcBareHTML`, `ACT.kcLive`, `ACT.kcLiveAll` (app-kit-codes.js); `kitSlotsOpen`,
   `IMG_KITS` (mode `codes`, app-bucket-images.js); `liveFill` (`kitsCodes`, app-buckets.js); `X['x:kitcodes']`,
   `HC_LAYOUT` (app-health.js).
+- **A kit with nothing written on its sheet can take its colours from the picture** (the user, 12 December 2026: "add a
+  feature for kits that do not have a written color code to collect the color codes from the image"). The shirt colour
+  is the commonest colour of the shirt's front and back on the sheet, the shorts colour the commonest of the two shorts
+  pieces (`KIT_UV`), on the game's 0 to 63 scale. Only on a command, never by itself, in three places (the user, the
+  same day: "in health check, only make it read the remaining. for all teams, make it read 124 (all that don't have)
+  or All the kits. for each kit view, a button only for that kit"):
+  - *Health check → Kits → Kit sheets with no settings*: only the kits still listed (`kcBare`), per team and *Take
+    colours from the remaining N kits* in the header (asks first).
+  - *Tools for every team → Take kit colours from the pictures* (and quick find): asks which, *Only the kits with no
+    colours* or *All the kits*. All replaces colours written on a sheet with measured ones; numbers typed by hand stay.
+  - The kit's own view (the team's Kits tab and the Kit designer): *Take the colours from the picture*, that kit only,
+    whatever it holds.
+  They are kept as the kit's settings marked as measured (`codes.pic` = the picture) and the kit card says so. The
+  collar number cannot be measured: one the kit has stays. Reading the sheet again keeps them while the picture is the
+  same and nothing is written on it; a new picture clears them. From there they are used as written ones are: the
+  strip's base colour and shorts follow (`kgBaseAuto`, `kgShortsAuto`), so the team's file is written again. One undo
+  step. Whether the game shows these colours as the kit maker would have set them is not tested. *Where:* `kcPicCol`,
+  `kcPicRead`, `kcPicOk`, `kcPicList`, `kcPicTake`, `ACT.kcPic`, `ACT.kcPicTeam`, `ACT.kcPicAll`, `ACT.kcPicTools`,
+  `ACT.kcPicGo` (app-kit-codes.js).
+- **The Kit designer holds every command of a kit, in this order** (the user, 12 December 2026: "make kit designer page
+  has all the options and commands needed to design the kit or modify it. also rearrange the page"). Top: Team and Kit,
+  the kit's picture with *Picture: choose or upload*, *Remove the picture*, *Read kit info*, *Add a kit*, *Open <team>*.
+  Left, what you see: *Preview* (the player), *Artwork* (the sheet, added images, *Save and replace*, *Export PNG*),
+  *Front and back*. Right, what you set: *The strip in the game* (the same box as the team's Kits tab: base colour,
+  shorts, socks, font colours, what shows), *Kit sheet settings* (shirt, shorts, collar; *Read the sheet again*, *Take
+  the colours from the picture*), then *Design from colours* (pattern and colours, only while the artwork is drawn from
+  them; otherwise *Name, numbers and collar*). A command added to the team's Kits tab is added here too. The designer's
+  team is the open team (`S.ui.teamId`), since those commands act on it. *Where:* `kitTab` (app-pages.js).
 - **A kit downloaded by Live update arrives with its settings read** (2026-12-08, the user: "downloading kits from live
   update doesn't seem to run the settings reading process"). The download reads the sheet the way the kit sheet check
   reads a stored one (`kcCodes`: the lettering, then the text reader, on the sheet at 2048 px), keeps the settings with

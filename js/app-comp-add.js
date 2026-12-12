@@ -404,7 +404,7 @@ function simNamePairs(){const ok=S.settings.simNameOk||{};const T=teamsArr().fil
 function simNameHTML(L){if(!L.length)return '<p class="why">No two teams have similar names, apart from pairs you marked as different clubs or pairs from two different countries.</p>';
   const det=t=>`${esc(t.country||(clubCountry(t)?clubCountry(t).replace(/\b[a-z]/g,m=>m.toUpperCase()):'country not known'))} · ${esc(compName(t.compId)||'no competition')}${+t.gameId?' · code '+t.gameId:''} · ${(t.players||[]).length} players`;
   return `<p class="why">Names that are the same once "Al", "FC", "SC", "Club" and country words are left out: one club twice, or two clubs of different countries (the UAE and Saudi Arabia share several names). Give each its country on its page (Team info → Country) and a pair from two countries settles itself; mark a pair "Different clubs" to hide it. One club twice: <b>Copy from …</b> writes the newer club's team data onto the other (name, short name, country, stadium name, manager, formation, playstyle, colours, kit colours, notes, and the players' details); every code stays the other club's own (game ID, league, team file, kit codes, pictures), and both are kept. The players come without game IDs: the other club's old players go, their IDs are free again, and the copied players are listed as needing one. Once the two hold the same team data, the row says <b>Identical info</b> in place of the buttons. <b>Delete …</b> deletes the older one instead. Pairs you mark as different clubs are listed in Settings → Hidden and remembered.</p>
-   <div class="hc-rows">${L.map(x=>hcRow('info',`<button type="button" class="hc-link" data-act="openTeam" data-id="${x.a.id}" title="Open ${esc(x.a.name)}">${esc(x.a.name)}</button> <span class="small muted">and</span> <button type="button" class="hc-link" data-act="openTeam" data-id="${x.b.id}" title="Open ${esc(x.b.name)}">${esc(x.b.name)}</button> ${x.same?'<span class="tag t-mov">same country</span>':'<span class="tag t-upd">country not known</span>'}`,`${esc(x.a.name)}: ${det(x.a)}<br>${esc(x.b.name)}: ${det(x.b)}`,
+   <div class="hc-rows">${L.map(x=>hcRow('info',`<button type="button" class="hc-link" data-act="openTeam" data-id="${x.a.id}" title="Open ${esc(x.a.name)}">${esc(x.a.name)}</button> <span class="small muted">and</span> <button type="button" class="hc-link" data-act="openTeam" data-id="${x.b.id}" title="Open ${esc(x.b.name)}">${esc(x.b.name)}</button> ${x.same?'<span class="tag t-mov">same country</span>':'<span class="tag t-upd">country not known</span>'}`,`${esc(x.a.name)}: ${det(x.a)}<br>${esc(x.b.name)}: ${det(x.b)}${(()=>{if(+x.a.gameId&&+x.a.gameId===+x.b.gameId)return '';const d=simDiffs(x.a,x.b);return d.length?'<br>'+(d.sameSquad?'<b>The same squad.</b> ':'')+'They differ in: '+esc(d.slice(0,6).join(', '))+(d.length>6?' and '+(d.length-6)+' more':''):''})()}`,
      `<span style="display:grid;gap:4px;justify-items:end"><span><button class="sm ghost" data-act="simDiff" data-k="${simKey(x.a,x.b)}">Different clubs</button></span>${simCopyBtns(x.a,x.b)}</span>`)).join('')}</div>`}// "Copy onto the other" (the user, 2026-11-22): one club written on top of the other under the other's own IDs, the newer onto the
 // older recommended. Not for a pair that holds the same code (one file), nor onto a cup copy.
 const simNewer=(a,b)=>(+b.updatedAt||0)>(+a.updatedAt||0)?b:a;
@@ -426,12 +426,22 @@ const simNewer=(a,b)=>(+b.updatedAt||0)>(+a.updatedAt||0)?b:a;
 const SIM_PKEEP=new Set(['id','ted','gameId','codeSet','codeWas','codeOff','updatedAt','createdAt']);
 const simVal=v=>v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length)?'':JSON.stringify(v);
 const simRec=(o,keep)=>{const r={};Object.keys(o||{}).forEach(k=>{if(!keep.has(k)&&simVal(o[k])!=='')r[k]=simVal(o[k])});return r};
-function simSame(a,b){if(clubCountry(a)!==clubCountry(b))return false;
-  for(const k of SIM_COPY){if(k==='country')continue;if(simVal(a[k])!==simVal(b[k]))return false}
-  const kb=new Map((b.kits||[]).map(k=>[k.slot,k]));for(const k of a.kits||[]){const o=kb.get(k.slot);if(!o)continue;if(JSON.stringify(simKit(k))!==JSON.stringify(simKit(o)))return false}
-  const pa=(a.players||[]).map(p=>JSON.stringify(simRec(p,SIM_PKEEP))),pb=(b.players||[]).map(p=>JSON.stringify(simRec(p,SIM_PKEEP)));
-  if(pa.length!==pb.length)return false;const m=new Map();pa.forEach(x=>m.set(x,(m.get(x)||0)+1));
-  for(const x of pb){const n=m.get(x);if(!n)return false;m.set(x,n-1)}return true}
+// what differs between two clubs of a pair, in plain words, [] when they hold the same team data (the user, 12 December 2026:
+// "many teams are copies from each other now but the health check does not recognize that"): the row says it, so a copy that
+// differs in one detail is seen as the copy it is. sameSquad: the two list the same players by name.
+const SIM_LBL={name:'name',short:'short name',stadium:'stadium name',manager:'manager',formation:'formation',playstyle:'playstyle',colors:'team colours',notes:'notes'};
+const SIM_PLBL={nat:'nationality',age:'age',height:'height',weight:'weight',pos:'position',number:'shirt number',shirtName:'shirt name',foot:'foot',attrs:'ratings',skills:'skills',comStyles:'COM styles',playables:'playable positions',style:'playing style'};
+function simDiffs(a,b){const out=[];if(clubCountry(a)!==clubCountry(b))out.push('country');
+  for(const k of SIM_COPY){if(k==='country')continue;if(simVal(a[k])!==simVal(b[k]))out.push(SIM_LBL[k]||k)}
+  {const kb=new Map((b.kits||[]).map(k=>[k.slot,k]));const sl=(a.kits||[]).filter(k=>{const o=kb.get(k.slot);return o&&JSON.stringify(simKit(k))!==JSON.stringify(simKit(o))}).map(k=>k.slot);if(sl.length)out.push('kit colours ('+sl.join(', ')+')')}
+  const A=a.players||[],B=b.players||[];const nm=L=>L.map(p=>norm(p.name)).sort().join('|');const sameSquad=A.length===B.length&&nm(A)===nm(B);
+  if(!sameSquad)out.push('squad ('+A.length+' and '+B.length+' players'+(A.length===B.length?', not the same names':'')+')');
+  else{const left=B.slice(),by=new Map();A.forEach(p=>{const i=left.findIndex(q=>norm(q.name)===norm(p.name));if(i<0)return;const q=left.splice(i,1)[0],x=simRec(p,SIM_PKEEP),y=simRec(q,SIM_PKEEP);
+      new Set([...Object.keys(x),...Object.keys(y)]).forEach(k=>{if(x[k]===y[k])return;/* a nationality only one of the two has filled is not a difference (the user, 12 December 2026); two different nationalities are */if(k==='nat'&&(x[k]===undefined||y[k]===undefined))return;by.set(k,(by.get(k)||0)+1)})});
+    by.forEach((n,k)=>out.push((SIM_PLBL[k]||k)+' of '+n+' player'+(n===1?'':'s')))}
+  out.sameSquad=sameSquad;return out}
+// one test for the tag and for the row's "They differ in" line, so the two cannot disagree
+const simSame=(a,b)=>!simDiffs(a,b).length;
 function simCopyBtns(a,b){if(+a.gameId&&+a.gameId===+b.gameId)return '';if(simSame(a,b))return `<span class="tag t-add" title="${esc(a.name+' and '+b.name+' hold the same team data; only their codes and pictures differ.')}">Identical info</span>`;const nw=simNewer(a,b),old=nw===a?b:a;const d=t=>t.updatedAt?' (changed '+fmtDate(t.updatedAt)+')':'';
   return `<span><button class="sm primary" data-act="simCopy" data-from="${nw.id}" data-to="${old.id}" title="${esc(nw.name+d(nw)+' is the latest: everything but the IDs is written onto '+old.name+d(old)+', which keeps its own IDs. Both clubs are kept.')}">Copy from ${esc(nw.name)}</button></span>
    <span>${typeof teamDelBtn==='function'?teamDelBtn(old,'simDel','sm danger','Delete '+old.name):`<button class="sm danger" data-act="simDel" data-id="${old.id}">Delete ${esc(old.name)}</button>`}</span>`}
@@ -442,7 +452,9 @@ function simCopyBtns(a,b){if(+a.gameId&&+a.gameId===+b.gameId)return '';if(simSa
    club's own: its game code and place, league, team file, source IDs, kit codes, pictures, and the players' IDs and records
    (a player both squads have keeps his; the others take the code's free records). Identical info compares the same parts. */
 const SIM_COPY=['name','short','country','stadium','manager','formation','playstyle','colors','notes'];
-const SIM_KITKEEP=new Set(['slot','img','codes','codesFor']);
+// shortsFor, baseFor, baseAuto say which picture a kit's shorts and base colours were read from: links to the picture, like img
+// (12 December 2026: they made every copied pair look different)
+const SIM_KITKEEP=new Set(['slot','img','codes','codesFor','shortsFor','baseFor','baseAuto']);
 const simKit=k=>{const r={};Object.keys(k||{}).forEach(x=>{if(!SIM_KITKEEP.has(x)&&simVal(k[x])!=='')r[x]=simVal(k[x])});return r};
 // every data point of a club but its IDs: its game ID and place, its team file, the source links and the record's own ID stay
 const SIM_KEEP=new Set(['id','gameId','gameSlot','codeSet','noCode','parked','sameAs','sameAsId','of','fileTeamId','efId','tmId','wpTitle','compId','players','updatedAt','createdAt']);

@@ -608,7 +608,7 @@ files."
    competition files, then images) and links them by the names inside them; folders don't matter to it, but the
    export uses one layout (rule 1a). The export is the main USB part with its parts and names. Credits, help
    images, league order and `CHANGES.txt` sit at the top, next to it.
-1a. **One folder layout for every export** (2026-11-23). In each numbered part: `<competition code> <name>/` (its competition
+1a. **One folder layout for every export** (2026-11-23; since 12 December 2026 a game export keeps the option file's own first-level folders above the competitions and writes every picture beside the file that names it, with no `images/<type>/` and no `Logo/`: rule book, "Every export uses one folder layout"). In each numbered part: `<competition code> <name>/` (its competition
    file, `Logo/`) → `<team code> <name>/` (its team file, `images/emblems|kits|manager|stadium|sponsors/`). Files for people (not
    game files or images, wherever they were) and `CHANGES.txt` go under `_Read me/`. An image or game file nobody's file names
    keeps its place under `WEPES/<part>/Other/`.

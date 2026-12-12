@@ -308,6 +308,8 @@ function teamKit(t,slot){if(slot!=='3rd')return newKit(slot);const c=teamCol2(t)
 function newKit(slot,shirt='#ffffff',shorts='#ffffff',socks){return{slot,img:'',shirt,shorts,socks:socks||shorts,second:'#ffffff',numberColor:shirt.toLowerCase()==='#ffffff'?'#111111':'#ffffff',collar:'Crew neck',sponsor:'',design:null}}
 function newComp(o={}){return Object.assign({id:uid(),name:'New competition',short:'',gameSlot:'',country:'',type:'League',season:S.settings.season,emblem:''},o)}
 /* ----- Export folders (the user, 2026-11-23: everywhere in the system) -----
+   Since 12 December 2026 a game export (ofPlan) puts the option file's own first-level folders above the competitions and every
+   picture beside the file that names it (no images/<type>/, no Logo/); the update file keeps the layout described here.
    Every export lays its files out the same way: a folder per competition, "<competition code> <name>", holding its competition
    file and Logo/, and in it a folder per team, "<team code> <name>", holding its team file and images/<type>/ (emblems, kits,
    manager, stadium, sponsors). The game links files only by the names inside team and competition files, so folders are for

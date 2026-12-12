@@ -286,11 +286,24 @@ function undoEntries(entries,label){
 ACT.undoAction=async el=>{const a=S.history[el.dataset.id];if(!a)return;if(!await ask('Undo change',`Undo <b>${esc(a.label)}</b> (${a.entries.length} changes)? Values edited since then are left alone.`,'Undo'))return;
   const r=undoEntries(a.entries,a.label);toast('Undid '+r.n+' change'+(r.n===1?'':'s')+(r.miss?' · '+r.miss+' skipped (changed again since)':''),'ok');rerender()};
 ACT.undoEntry=el=>{const a=S.history[el.dataset.id];const e=a&&a.entries[+el.dataset.i];if(!e)return;const r=undoEntries([e],a.label);toast(r.n?'Undone':'That value has changed since, so it was left alone',r.n?'ok':'');closeModal();rerender()};
+/* Ctrl+Z anywhere (Cmd+Z on a Mac) undoes the last action, with a note (the user, 12 December 2026: "add a general
+   anywhere-command Ctl+Z to undo the last action in the app", "with a note"): the newest entry of the change history that is
+   not itself an undo and has not been undone, put back at once as its Undo button does, and a note says what was undone.
+   Pressed again it undoes the one before. Not while typing in a field (there Ctrl+Z is the field's own undo) and not while a
+   popup is open. Only what the change history records can be undone: changes to teams and their players. */
+ACT.undoLast=()=>{clearTimeout(HIST.timer);histFlush();const a=Object.values(S.history).filter(x=>x.src!=='Undo'&&!x.undone).sort((x,y)=>y.at-x.at)[0];
+  if(!a){toast('Nothing to undo: the change history has no change left to undo. It records changes to teams and players.','');return}
+  const r=undoEntries(a.entries,a.label);a.undone=Date.now();Store.put('history',a);clearTimeout(HIST.timer);histFlush();
+  toast(r.n?'Undone: '+a.label+' ('+r.n+' change'+(r.n===1?'':'s')+(r.miss?', '+r.miss+' left alone: changed again since':'')+'). Ctrl+Z again undoes the change before it; all of them are in Compare & versions.'
+    :'Not undone: '+a.label+'. Its values have changed again since, so they were left alone.',r.n?'ok':'');rerender()};
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;const el=e.target||{};
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName||'')||el.isContentEditable)return;const m=document.getElementById('modal');if(m&&!m.hidden)return;
+  e.preventDefault();ACT.undoLast()});
 function historyHTML(limit=25){const all=Object.values(S.history).sort((a,b)=>b.at-a.at).slice(0,limit);
   if(!all.length)return'<p class="muted small">Changes appear here as you edit, import or apply batches.</p>';
   return `<div class="tw" style="max-height:360px"><table><thead><tr><th>When</th><th>Change</th><th>Source</th><th class="num">Items</th><th></th></tr></thead><tbody>${all.map(a=>{const kinds={};a.entries.forEach(e=>kinds[e.k]=(kinds[e.k]||0)+1);
     const summ=[kinds.padd&&kinds.padd+' added',kinds.prem&&kinds.prem+' removed',kinds.pf&&kinds.pf+' player fields',kinds.tf&&kinds.tf+' team fields',kinds.tadd&&kinds.tadd+' new teams',kinds.tdel&&kinds.tdel+' deleted teams'].filter(Boolean).join(' · ');
-    return `<tr><td class="small">${fmtDate(a.at)}</td><td><b>${esc(a.label)}</b><div class="small muted">${esc(summ)}</div></td><td class="small">${esc(a.src||'')}</td><td class="num">${a.entries.length}</td><td><button class="sm" data-act="undoAction" data-id="${a.id}">Undo</button></td></tr>`}).join('')}</tbody></table></div>`}
+    return `<tr><td class="small">${fmtDate(a.at)}</td><td><b>${esc(a.label)}</b>${a.undone?' <span class="tag t-mov">undone</span>':''}<div class="small muted">${esc(summ)}</div></td><td class="small">${esc(a.src||'')}</td><td class="num">${a.entries.length}</td><td><button class="sm" data-act="undoAction" data-id="${a.id}">Undo</button></td></tr>`}).join('')}</tbody></table></div>`}
 function playerHistory(pid){const out=[];Object.values(S.history).forEach(a=>a.entries.forEach((e,i)=>{if(e.pid===pid)out.push({a,e,i})}));return out.sort((x,y)=>x.a.at-y.a.at)}
 function sparkline(vals){if(vals.length<2)return'';const w=180,h=36,mn=Math.min(...vals)-1,mx=Math.max(...vals)+1;const pts=vals.map((v,i)=>[(i/(vals.length-1))*w,h-((v-mn)/(mx-mn))*h]);
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="Overall over time"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map(p=>p.map(x=>x.toFixed(1)).join(',')).join(' ')}"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="var(--gold)"/></svg>`}

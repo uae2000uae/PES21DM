@@ -217,11 +217,29 @@ const ofInGameOnly=()=>true;// no option any more: a file with no confirmed game
 const ofPlaceReady=()=>!!(PES21_TEAMS&&PES21_TEAMS.length)&&!codeOptBase().loading;
 // opt.only = {teams: Set of team ids, comps: Set of competition ids}: Partial Export (pxPlan) plans just those, by the same rules,
 // so their files, names and folders are exactly what Export Option File writes for them; it then lists no code as removed.
+/* The option file's own first-level folders (WEPES.zip: 1 to 7) are written again, one level above the leagues (the user,
+   12 December 2026: the game lists files without folders, "but the order it reads them most probably come from the folders
+   order"; docs/GAME_TESTS.md 61, still a test). A league's folder goes in the folder most of its teams' codes have their
+   option-file file in; a competition with no team folder goes where its competition file is; one the option file has
+   neither for goes in the last folder. An option file with no folder level above its files gives no extra level. */
+const ofRefPart=ref=>{const s=String(ref||'').split('|').pop().split('/');return s.length>=3?s[1]:''};
+function ofFolderParts(R,pkId){const at=(M,code)=>{const a=M&&M.get(+code),e=a&&a.find(x=>x.src===pkId);return e?ofRefPart(e.ref):''};
+  const all=new Set(),votes=new Map(),nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+  if(R&&pkId){R.T.forEach(a=>a.forEach(e=>{if(e.src===pkId&&ofRefPart(e.ref))all.add(ofRefPart(e.ref))}));R.C.forEach(a=>a.forEach(e=>{if(e.src===pkId&&ofRefPart(e.ref))all.add(ofRefPart(e.ref))}))}
+  const list=[...all].sort(nat);if(!list.length)return{of:()=>'',guessed:[]};
+  teamsArr().forEach(t=>{if(t.sameAs||t.noCode||!+t.gameId)return;const p=at(R.T,t.gameId);if(!p)return;const f=compFolder(teamDirComp(t));const v=votes.get(f)||votes.set(f,{}).get(f);v[p]=(v[p]||0)+1});
+  const memo=new Map(),guessed=[];
+  return{guessed,of(folder,comp){if(memo.has(folder))return memo.get(folder);const v=votes.get(folder);let p='';
+    if(v)p=Object.keys(v).sort((a,b)=>v[b]-v[a]||nat(a,b))[0];
+    if(!p&&comp)p=at(R.C,+comp.gameId||+(comp.ced&&comp.ced.compId));
+    if(!p){p=list[list.length-1];guessed.push(folder)}
+    memo.set(folder,p+'/');return p+'/'}}}
 async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const pk=S.settings.ofPkg,only=opt.only||null;if(!pk&&!only)throw new Error('no option file in this project');
   await ensureGameFiles();await pes21Teams().catch(()=>{});
   await ofTeamFilesWarm(teamsArr().filter(t=>teamFileNotCodes(t)).map(t=>+t.gameId));// moved option-file clubs: their new code's file
   // team files whose squad the game can't show whole are written again, never copied (Health check → Squads the game can't show whole)
-  const BAD=await ofRead().then(R=>ofBadCodes(R)).catch(()=>new Set());
+  const R0=await ofRead().catch(()=>null);let BAD=new Set();try{if(R0)BAD=ofBadCodes(R0)}catch(e){}
+  const PARTS=ofFolderParts(R0,pk&&pk.id);
   const full=mode==='full',inst=ofInstalledState(),kitPx=S.settings.kitExport==='1024'?1024:0,W='WEPES/';
   const files=[],notes=[],changed=[],marks={teams:{},comps:{},images:{},names:{}},seen=new Set(),imgBy=new Map();
   const skip={off:[],noFile:[],noCode:[],notGame:[],game:[]};const inOnly=ofInGameOnly(),pReady=ofPlaceReady();
@@ -247,7 +265,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     if(inOnly&&pReady&&!codePlaced('team',t0)){skip.notGame.push(t.name+' (code '+t.gameId+')');continue}
     const src=teamFileInfo(t);if(!src){skip.noFile.push(t.name);continue}
     const code=+t.gameId;if(!codePlaced('team',t))notes.push(t.name+': code '+code+' is not a team the game has, so the game skips its file on import. Give it a game team\'s code on Game codes');
-    const dir=W+compFolder(teamDirComp(t))+'/'+teamFolder(t)+'/',idir=k=>dir+'images/'+IMG_FOLDER[k]+'/';const tag=teamTag(t)||pesName(t.short||t.name);
+    const cdir=compFolder(teamDirComp(t));const dir=W+PARTS.of(cdir,teamDirComp(t))+cdir+'/'+teamFolder(t)+'/',idir=()=>dir;/* every picture beside the team file that names it (the user, 12 December 2026) */const tag=teamTag(t)||pesName(t.short||t.name);
     // the image names its file gives: its option file's, else the names the game has for this code, else new ones
     const own=(key,k)=>t.of&&t.of.names&&!codeMoved(t)?(key==='kit'?(t.of.names.kits||[])[k]:t.of.names[key])||'':'';
     const nameFor=(key,k,def)=>own(key,k)||((codeImgName(t,key,k)||{}).name)||def();// a new name only when none is known (by code: 5b)
@@ -258,9 +276,12 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     for(let i=0;i<3;i++){const id=spOf(t)[i];if(S.images[id]){const key='sp'+(i+1);names[key]=nameFor(key,0,()=>ofImgCode(id,'sponsor'));await imgOut(id,idir('sponsor'),names[key],'sponsor',{owner:t.name,team:t.id,hold})}}
     // an untouched club of the option file goes out as its own file, byte for byte: no kit is drawn for it, and a squad the
     // option file has broken or players on IDs only it has are left as the game already has them (the user, 2026-12-03)
-    const keepFile=ofUntouched(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
+    // a file read at another code than the one written inside it (Health check, One team code, two different teams: settings.ofFileCode)
+    // is never copied as it is: its bytes still name the old code (LE MANS FC and JOBAZAVAR went out naming 4240 and 4040, 12 December 2026)
+    const reCoded=!!(S.teds[t.id]&&(S.settings.ofFileCode||{})[S.teds[t.id].ref]);
+    const keepFile=!reCoded&&ofUntouched(t)&&!codeMoved(t)&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
     // untouched but for its Detailed Settings: its own file with only those written over it (TED.detPatch), never a rebuild
-    const detOnly=!keepFile&&!!teamDetKey(t)&&ofUntouched(Object.assign({},t,{det:undefined}))&&!codeMoved(t)&&!!S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
+    const detOnly=!keepFile&&!reCoded&&!!teamDetKey(t)&&ofUntouched(Object.assign({},t,{det:undefined}))&&!codeMoved(t)&&!!S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+t.of.code===code&&+S.teds[t.id].tedTeamId===code;
     for(const k of t.kits||[]){const i=OF_KIT_SLOT.indexOf(k.slot);if(i<0)continue;
       if(k.img){names.kits[i]=nameFor('kit',i,()=>ofImgCode(k.img,'kit'));await imgOut(k.img,idir('kit'),names.kits[i],'kit',{owner:t.name,team:t.id,hold})}
       else if(!own('kit',i)&&!keepFile&&!detOnly)names.noPic=(names.noPic||[]).concat(i)}// no picture: the game's own kit from the strip's values, nothing drawn (TED.kitSeed)
@@ -273,7 +294,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     if(!full&&was===sig)continue;changed.push(t);for(const f of hold)await f();const tst=full?(!t.of?'added':was===sig?'':'edited'):((inst?(inst.teams||{})[code]:t.of)?'edited':'added');
     const file=code+'.ted';// by its code only (5b)
     const same=keepFile
-      ||!!(t.ruleKeepSquad&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+S.teds[t.id].tedTeamId===code);// Players ✕: the option file's own file, as it is
+      ||!!(!reCoded&&t.ruleKeepSquad&&S.teds[t.id]&&isOfRef(S.teds[t.id].ref)&&+S.teds[t.id].tedTeamId===code);// Players ✕: the option file's own file, as it is
     if(ng&&!keepFile&&!detOnly)notes.push(t.name+': '+ng+' player'+(ng===1?' was':'s were')+' on an ID only an imported option file has (8 digits, or the ID of an empty placeholder record), which the game refuses (game tests 36 and 46): the file is written again, each of them under the game\'s own entry for him (his record in the option file, or a free ID he was given), and left out if there is none (Health check → Allocate free IDs)');
     if(BAD.has(code)&&!keepFile&&!detOnly)notes.push(t.name+': its team file is written again, so the game can show its whole squad (the option file has it broken: a player listed once, the squad list rebuilt, a place no file has an entry for left out)');
     if(same){put(dir+file,{ref:S.teds[t.id].ref,size:14820,why:'team file',kind:'ted',owner:t.name,team:t.id,code,st:tst});continue}
@@ -283,7 +304,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     const o=await TED.build(Object.assign({},t,{players:m.players}),{b64,teamId:src.teamId,scheme:src.scheme},{emblemFile:names.emblem||undefined,managerFile:names.manager||undefined,kitFiles:names.kits,
       stadiumFile:nat?undefined:(names.stadium===undefined?(t.of?undefined:''):names.stadium),sponsorFiles:[names.sp1,names.sp2,names.sp3].map(x=>x===undefined?(t.of?undefined:''):x),kitSeed:kitSeedable(t,src),newStrips:names.noPic||[],clearImgs:[...(names.noPic||[]).map(i=>'kitName:'+i),...Object.keys((t.of&&t.of.cleared)||{}),...(t.of?[]:[...(names.manager?[]:['manager']),...(names.emblem?[]:['emblemName'])])],
       coachId:src.kind==='generic'?await freeCoachFor(t):0,
-      teamId:+src.teamId!==code?code:(src.kind==='generic'?src.teamId:0),generic:src.kind==='generic',baseRec:S.settings.ofNewPlayers?m.baseRec:null,keepSquad:!m.players.length});
+      teamId:code,/* always: the code the team holds is written in every place a file names it, whatever the source says its code is */generic:src.kind==='generic',baseRec:S.settings.ofNewPlayers?m.baseRec:null,keepSquad:!m.players.length});
     if(o.warn.length)notes.push(t.name+': '+o.warn.slice(0,3).join('; ')+(o.warn.length>3?' (and '+(o.warn.length-3)+' more)':''));
     put(dir+file,{data:new Blob([o.bytes]),size:o.bytes.length,why:m.players.length?'team file':'team-info file (players kept in the game)',kind:'ted',owner:t.name,team:t.id,code,st:tst})}
   for(const c0 of compsArr()){if(only&&!only.comps.has(c0.id))continue;const c=c0;if(ofGameComp(c)){if(only)skip.game.push(c.name);continue}if(c.noCode){if(only||!c.parked)skip.noCode.push(c.name);continue}if(!c.of&&S.settings.ofExtra===false){skip.off.push(c.name);continue}
@@ -291,8 +312,8 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
     if(inOnly&&!compPlaced(c0)){skip.notGame.push(c.name+(+c.gameId?' (code '+c.gameId+')':' (no code)'));continue}
     const code=+c.gameId||+src.compId;
     {const why=cedProblem(src.b64,+src.compId!==code?code:0);if(why){notes.push(c.name+': competition file not written: '+why);continue}}
-    const dir=W+compFolder(c)+'/';const logo=c.emblem?((c.of&&c.of.names&&c.of.names.emblem&&!codeMoved(c)?c.of.names.emblem:'')||((codeImgName(c,'emblem',0)||{}).name)||ofImgCode(c.emblem,'comp')):'';
-    const chold=[];if(c.emblem)await imgOut(c.emblem,dir+'Logo/',logo,'comp',{owner:c.name,comp:c.id,hold:chold});
+    const dir=W+PARTS.of(compFolder(c),c)+compFolder(c)+'/';const logo=c.emblem?((c.of&&c.of.names&&c.of.names.emblem&&!codeMoved(c)?c.of.names.emblem:'')||((codeImgName(c,'emblem',0)||{}).name)||ofImgCode(c.emblem,'comp')):'';
+    const chold=[];if(c.emblem)await imgOut(c.emblem,dir,logo,'comp',{owner:c.name,comp:c.id,hold:chold});
     const sig=ofCSig(c,logo);marks.comps[code]=sig;marks.names['c'+code]=c.name;
     const was=inst?(inst.comps||{})[code]:(c.of&&c.of.hash===ofCompHash(c)&&!codeMoved(c)&&+c.of.code===code?sig:'');if(!full&&was===sig)continue;for(const f of chold)await f();/* its logo goes beside a competition file too: without it the logo was lost (GAME_TESTS 32, 3 and 7 December 2026) */const cst=full?(!c.of?'added':was===sig?'':'edited'):((inst?(inst.comps||{})[code]:c.of)?'edited':'added');
     const file=code+'.ced';// by its code only (5b)
@@ -305,6 +326,7 @@ async function ofPlan(mode,opt={}){const dry=!!opt.dry,EMPTY=new Blob([]);const 
   {const say=(L,why)=>{if(L.length)notes.unshift(L.length+' '+why+': '+L.slice(0,12).join(', ')+(L.length>12?' (and '+(L.length-12)+' more)':''))};
    say(skip.noFile,'teams or competitions have no game file, so nothing is written for them (import their file, or give them a code on Game codes)');
    say(skip.noCode,'teams or competitions have no code (Game codes), so they aren\'t exported');
+   if(PARTS.guessed.length)notes.push(PARTS.guessed.length+' competition folder'+(PARTS.guessed.length===1?'':'s')+' the option file has no place for went in its last folder: '+PARTS.guessed.slice(0,12).join(', ')+(PARTS.guessed.length>12?'…':''));
    say(skip.off,'teams or competitions the option file doesn\'t have are NOT exported, because "Also write new files created by you" is unticked (Export Option File → Options)');
    say(skip.game,'competitions are the game\'s own, with no competition file of their own, so nothing is written for them (their teams are written when you select them)');
    say(skip.notGame,'teams or competitions are not in the game (no confirmed game ID), so nothing is written for them; Game codes gives them one');
@@ -614,9 +636,9 @@ Selected: ${sc.teams.length} teams, ${sc.comps.length} competitions
 Files: ${teds.length} team files, ${ceds.length} competition files, ${imgs.length} images
 
 These are the files Export Option File (First install) writes for the selected teams and competitions, with the
-same names and folders: WEPES/<competition code> <competition>/<team code> <team>/, team files named by team code
+same names and folders: WEPES/<the option file's folder>/<competition code> <competition>/<team code> <team>/, team files named by team code
 (<code>.ted), competition files by competition code (<code>.ced), images under the names the team and competition
-files give them (images/emblems, kits, manager, stadium, sponsors; a competition's logo in Logo/).
+files give them, each beside the file that names it.
 
 Copy the WEPES folder to the ROOT of the USB drive (USB:/WEPES), then in PES 2021:
 Edit > Data Management > Import/Export > Import Team (tick "Overwrite image files of the same name" and "Apply player and squad data"),

@@ -72,7 +72,7 @@ Fonts load from Google Fonts when online. Offline, the page uses system fonts.
 
 ## Game files for the USB drive (.ted / .ced)
 
-Both exports, **Export Option File** and **Partial Export**, write real PES 2021 files, laid out the same way: `WEPES/<competition code> <competition>/<team code> <team>/`, with the team's images in `images/emblems|kits|manager|stadium|sponsors/` and a competition's logo in `Logo/`. The game links files only by the names inside them:
+Both exports, **Export Option File** and **Partial Export**, write real PES 2021 files, laid out the same way: `WEPES/<the option file's numbered folder>/<competition code> <competition>/<team code> <team>/`, with each team's pictures beside its team file and a competition's logo beside its competition file. The game links files only by the names inside them:
 - **Team files (`<team code>.ted`)** for *Import Team*: name, short name, stadium, squad, numbers and ratings, and the names of the crest, kits, manager photo, stadium image and sponsor boards.
 - **Competition files (`<competition code>.ced`)** for *Import Competition*: name and logo.
 
