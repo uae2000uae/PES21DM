@@ -807,3 +807,10 @@ When this document was written, the code broke some of the rules. These are now 
 Checked and kept as designed: a player's game ID (`p.gameId`, written to the game) and his team-file link (`p.ted.pid`, the
 record his data came from) can differ on purpose. The health check flags the difference per team ("linked to a different
 game record than his game ID") with *Use the game ID*.
+
+## League size chosen for the game
+
+`S.settings.leagueSize` holds the number of teams chosen for the three leagues the game lets be resized, by game league key
+(`pas-league`, `peu-league`, `pla-league`): 18, 16 or 14; a league with nothing kept is at 20. It changes no team or
+competition record. It decides which league a code counts in (`slotLeagueOf`): a code the league gave up at that size is
+a code of its pool. It is saved with the settings and goes into a backup with them.

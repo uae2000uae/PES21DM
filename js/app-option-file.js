@@ -47,7 +47,33 @@ const LEAGUE_NAME={'eredivisie':'Eredivisie','liga-nos':'Liga NOS','jupiler-pro-
 // the names these three had before 2026-11-22 (they were not the game's own): a project still on one takes the game's name when it opens
 const LEAGUE_OLD_NAME={'other-european-teams':'Others European','other-teams-latin-america':'Others America','other-teams-asia':'Other Asian teams'};
 {const _eb=extBoot;extBoot=async function(){await _eb();if(S._loadFailed)return;compsArr().forEach(c=>{if(c.gameLeague&&LEAGUE_OLD_NAME[c.gameLeague]===c.name){c.name=LEAGUE_NAME[c.gameLeague];saveComp(c)}})}}
-const slotLeagueOf=id=>{const L=PES21_TEAMS;if(!L||!+id)return '';const x=L.find(y=>y.id===+id);return x?x.league:''};
+// the league a code is in when every league is at its full size (the game's own list)
+const slotHomeOf=id=>{const L=PES21_TEAMS;if(!L||!+id)return '';const x=L.find(y=>y.id===+id);return x?x.league:''};
+/* The three leagues whose number of teams is chosen in the game: the PAS League (Roshn Saudi League), the PEU League (Bundesliga)
+   and the PLA League (MLS) (the user, 12 December 2026: "add the selection of number of teams needed for those 3 leagues. For user
+   to choose. The others automatically move to other Asia, other Europe, and other Latin America"; "roshn not russian"). A league
+   made smaller gives up fixed codes, two per step, to its continent's pool. out: the first to leave first. The PAS League's are
+   known from the game's Other Clubs (Asia) list after each size ("No need for game test. It is proven"); the other two leagues'
+   are not known yet (out is empty), so the studio keeps all their codes in the league at any size and says so.
+   The size chosen is kept in S.settings.leagueSize (key -> 20, 18, 16 or 14; nothing kept = 20, the game's own). */
+const LEAGUE_DROP={'pas-league':{max:20,min:14,pool:'other-teams-asia',out:[2409,2693,2407,2408,2401,2692]},
+  'peu-league':{max:20,min:14,pool:'other-european-teams',out:[]},'pla-league':{max:20,min:14,pool:'other-teams-latin-america',out:[]}};
+const leagueSizeOf=key=>{const D=LEAGUE_DROP[key];if(!D)return 0;const n=+((S.settings.leagueSize||{})[key]);return n>=D.min&&n<=D.max&&n%2===0?n:D.max};
+// the codes the league has given up at the size chosen
+const leagueGone=key=>{const D=LEAGUE_DROP[key];return D?D.out.slice(0,D.max-leagueSizeOf(key)):[]};
+// the league a code is in now: a code its league gave up is a code of the pool
+const slotLeagueOf=id=>{const k=slotHomeOf(id),D=k&&LEAGUE_DROP[k];return D&&D.out.length&&leagueSizeOf(k)<D.max&&leagueGone(k).includes(+id)?D.pool:k};
+// the league size at which the game moves this code to the pool (18, 16 or 14); 0 = it stays in the league at every size
+const codeDropAt=id=>{const k=slotHomeOf(id),D=k&&LEAGUE_DROP[k];if(!D)return 0;const i=D.out.indexOf(+id);return i<0?0:D.max-2*(Math.floor(i/2)+1)};
+// the order codes are given in: the ones that stay at every size first, then the last to leave, the first to leave last
+const codeGiveSort=(a,b)=>codeDropAt(a.id)-codeDropAt(b.id)||a.id-b.id;
+const codeDropNote=id=>{const n=codeDropAt(id);return !n?'':slotLeagueOf(id)!==slotHomeOf(id)?' · moved here from its league, set to '+leagueSizeOf(slotHomeOf(id))+' teams':' · leaves the league at '+n+' teams'};
+// the size that fits a league of n teams
+function leagueSizeFor(key,n){const D=LEAGUE_DROP[key];if(!D)return null;const size=Math.min(D.max,Math.max(D.min,n+n%2));return{size,gone:D.out.slice(0,D.max-size)}}
+// the choice of size, for Health check and Teams in competitions
+const leagueSizeSel=key=>{const D=LEAGUE_DROP[key];if(!D)return '';const cur=leagueSizeOf(key);let o='';for(let n=D.max;n>=D.min;n-=2)o+=`<option value="${n}"${n===cur?' selected':''}>${n} teams</option>`;return `<select data-ch="leagueSize" data-key="${key}" aria-label="Number of teams in the game">${o}</select>`};
+CH.leagueSize=el=>{const key=el.dataset.key,D=LEAGUE_DROP[key],n=+el.value;if(!D)return;const m=S.settings.leagueSize=Object.assign({},S.settings.leagueSize||{});if(n===D.max)delete m[key];else m[key]=n;saveSettings();
+  const g=leagueGone(key);toast(g.length?'Set to '+n+' teams: code'+(g.length===1?' ':'s ')+g.join(', ')+' now count as '+csLeagueName(D.pool):n<D.max&&!D.out.length?'Set to '+n+' teams. Which codes leave this league is not known yet, so all its codes stay listed in it':'Set to '+n+' teams');rerender()};
 // the competition of a game league: the one marked with it, else the competition file whose code stands for it, else a new one
 function slotComp(key,pkg){let c=compsArr().find(c=>c.gameLeague===key)||compsArr().find(c=>LEAGUE_OF_CODE[+(c.ced&&c.ced.compId||c.gameId)]===key&&!c.noCode);
   if(!c){const name=LEAGUE_NAME[key]||csLeagueName(key);c=newComp({name,type:'League'});c.name=name;if(pkg)c.of={pkg}}

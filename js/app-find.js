@@ -8,8 +8,7 @@ const QF_PAGES=()=>[...document.querySelectorAll('#rail a[data-v]')].map(a=>({v:
 // when: only offered where it can work; none: the message instead of running when there is nothing to do.
 const QF_ACTIONS=[
   {name:'Generate missing kits',words:'kit kits missing third 3rd generate create all teams',sub:'Health check · Tools for every team · asks first',act:'kmAll'},
-  {name:'Take kit colours from the pictures',words:'kit kits colour colours codes measure picture image shirt shorts no settings',sub:'Health check · Tools for every team · asks which kits',act:'kcPicTools'},
-  {name:'Read kit data from the images',words:'kit kits sheet colours collar shorts read images all teams',sub:'Health check · Tools for every team · asks first',act:'kcAll'},
+  {name:'Measure kit colours again',words:'kit kits colour colours shirt shorts socks measure read picture images all teams',sub:'Health check · Tools for every team · asks first',act:'kcAll'},
   {name:'Undo the last action',words:'undo back revert ctrl z mistake',sub:'Ctrl+Z anywhere · changes to teams and players',act:'undoLast'},
   {name:'Back up now',words:'backup save copy computer',sub:'Settings · Backup on this computer',act:'backupLocal',when:()=>!!LOCAL_SAVE&&teamsArr().length>0},
   {name:'Export Option File: First install',words:'export complete full zip usb game',sub:'Import / Export',href:'#optionfile',ui:{ofTab:'ofexp',ofExpSub:'full'}},

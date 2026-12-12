@@ -227,6 +227,12 @@ async function kgShortsAuto(t,k){const c=k.codes&&!k.codes.unsure&&detClean(k.co
   if(!F||tdLock(t,F,'tcolours'))return false;const s=F.strips.find(z=>z.k===OF_KIT_SLOT.indexOf(k.slot));if(!s)return false;
   const cur=((t.det||{}).shorts||{})[s.id];if(cur&&cur.join()!==k.shortsAuto)return false;
   const was=JSON.stringify(cur||null);kgSet(t,F,s.id,'shorts',c);k.shortsAuto=c.join();return was!==JSON.stringify(((t.det||{}).shorts||{})[s.id]||null)}
+// The socks colour measured on the kit's picture, set for the kit's strip by itself, as the shorts colour is (the user, 12 December
+// 2026: "the point is to make all available colors editable"). Never over a socks colour you set: k.socksAuto is what this put there.
+async function kgSocksAuto(t,k){const c=k.codes&&!k.codes.unsure&&detClean(k.codes.socks);if(!c||t.sameAs)return false;let F=null;try{F=await tdFile(t)}catch(e){}
+  if(!F||tdLock(t,F,'tcolours'))return false;const s=F.strips.find(z=>z.k===OF_KIT_SLOT.indexOf(k.slot));if(!s)return false;
+  const cur=((t.det||{}).socks||{})[s.id];if(cur&&cur.join()!==k.socksAuto)return false;
+  const was=JSON.stringify(cur||null);kgSet(t,F,s.id,'socks',c);k.socksAuto=c.join();return was!==JSON.stringify(((t.det||{}).socks||{})[s.id]||null)}
 /* The kit sheet's shirt colour, set as the base colour of the kit's strip by itself, as the shorts colour is (the user, 12
    December 2026: "Al Ittihad have kits with written color codes but none of the values got updated"; until then it was only
    a button under the kit). Never over a base colour you set: k.baseAuto is the value this put there. The 1st strip's base

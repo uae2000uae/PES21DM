@@ -59,12 +59,12 @@ const IMG_KITS={
     for(const s of slots){const f=K[s];if(!f)continue;
       const q=await fetch('api/kd/image?id='+enc(f.id),{signal});if(!q.ok)throw new Error('kit image '+q.status);const b=await q.blob();
       // the settings the maker wrote on the sheet for the game (kitCodes): kept with the kit
-      // read as the kit sheet check reads a stored sheet (kcCodes: the lettering, then the text reader, on the sheet at 2048 px), so the
+      // read as the kit sheet check reads a stored sheet (kcCodes: the lettering, then the picture's own colours, on the sheet at 2048 px), so the
       // kit arrives with its settings and is not left for the check. read stays false when the sheet could not be read here.
       let cd=null,read=false;try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=c.height=2048;c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,2048,2048);if(bm.close)bm.close();
         if(typeof kcCodesX==='function'){const r=await kcCodesX(c);cd=r.cd;read=r.full}else cd=kitCodes(c)}catch(e){}
       // asked for because the kit there carries no settings: a sheet with none written on it either is no gain, so the kit stays
-      if(mode==='codes'&&!(cd&&(cd.jersey||cd.shorts||cd.collar||cd.colours)))continue;
+      if(mode==='codes'&&!(cd&&!cd.pic&&(cd.jersey||cd.shorts||cd.collar||cd.colours)))continue;// measured colours (cd.pic) are no gain either: the kit's own picture gives those
       const im=await addImageFromBlob(b,'kit',x.name+' '+s+' kit (Kit Man Cal '+(f.season||o.team.season)+')');
       x.kits=x.kits||[];let k=x.kits.find(z=>z.slot===s);if(!k){k=teamKit(x,s);x.kits.push(k)}k.img=im.id;
       // the settings belong to the sheet: the new sheet's replace the old one's (settings typed by hand stay, as in the check)

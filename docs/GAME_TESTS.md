@@ -45,7 +45,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Answered (7 December 2026): its name, a number and bits 5 and 6 of byte 113; with all three it showed on three teams, and the backdrop colour came in as set |
 | 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
 | 52 | How does a team get into a pool, so an old team stays in the game when its league is replaced? | Answered 12 December 2026 for Asia: a club written on a pool code shows in that pool in the old team's place (PERSIB BANDUNG on 5174, Other Teams (Asia)), with or without players. A pool code took a club of its own continent and refused one of another (PERSIB BANDUNG on OESTE's 4110, 11 December). Open: the Latin side again with a club of a league the game does not fix; Other Teams (Europe) |
-| 53 | Can a league have fewer or more teams than the game gives it? | Partly answered 11 December 2026: the game's own competition files hold no size and no list of teams; Edit swaps teams between leagues of one continent without changing a size. Open: where a swap is kept |
+| 53 | Can a league have fewer or more teams than the game gives it? | Partly answered 11 December 2026 (and 12 December: the PAS League can be set to 20, 18, 16 or 14 teams in the game, question 64): the game's own competition files hold no size and no list of teams; Edit swaps teams between leagues of one continent without changing a size. Open: where a swap is kept |
 | 54 | Can a team file bring a new player on a new player ID? | Partly answered 11 December 2026: a created player goes to a list of created players and cannot be put in a team, so the game exports no such file. The lock on new IDs stays |
 | 55 | Can a team file bring a new team on a new team ID? | Answered 11 December 2026: no. The game has no option to create or copy a team, and files on codes it does not have (5661, 4039) are refused, with and without players |
 | 56 | What happens to a player whose ID is replaced with his eFootball ID? | Answered 11 December 2026: a number another player holds takes him from his club, so it is never written as an ID. A number no option-file team holds was accepted once (one player, by name); it does not open the lock |
@@ -56,6 +56,8 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 61 | The full export of 12 December 2026 on the console: why were two team files refused, and what do the user's other notes come from? | Answered 12 December 2026: the full export in the new layout "worked perfectly"; two teams of the option file stay in the Roshn league (62) |
 | 62 | Can a file hide or remove a team from a league, or only replace it? | Open |
 | 63 | Why was JOBAZAVAR's file refused on code 4110, and does a pool code take only a file that leaves its strips to the game? | Open |
+| 64 | Which codes does a league give up when it is made smaller in the game, and where do they go? | Answered 12 December 2026 for the PAS League (Roshn; the user: "It is proven"): two codes per step go to Other Teams (Asia), 2409 and 2693 at 18 teams, 2407 and 2408 at 16, 2401 and 2692 at 14. The codes are matched from the files, the names are the user's photo. Open: the PEU and PLA leagues |
+| 65 | Which codes do the Bundesliga's and the MLS's leagues give up when made smaller, and does any file hold a league's size? | Open |
 
 ---
 
@@ -1411,6 +1413,7 @@ on `WEPES.zip`). Export check: its one must-fix finding is two files for one cod
   Chinese Super League codes, none of the J1 or J2 codes, and 6 of the 20 PAS League codes, with teams that are not
   Asian (INTER MIAMI FC, CANADÁ, RD CONGO, HAITÍ, CURAZAO, CABO VERDE); the other 14 PAS League codes have no file.
   Which install showed 10 teams, and which teams they were, is what would explain it.
+- **How the pool grows is answered in question 64** (12 December 2026): making the league smaller in the game moves its codes into the pool, two per step. The guess below is kept as it was written.
 - Asked which teams made up the 10: "i don't remember, but a mix between Malaysian teams and roshn." One count from the
   files that gives 10 (a guess, not seen): the Roshn package over `WEPES.zip` writes 14 of the PAS League's 20 codes. The
   pool's own two (AL ITTIHAD, AL ETTIFAQ of `WEPES.zip`), the six BRI SUPER LEAGUE clubs it does not overwrite (AREMA FC
@@ -2055,5 +2058,90 @@ JOBAZAVAR's file from its own option-file file, written for 4040, an MLS code. T
 | a accepted, b refused | A file takes its code's byte 14816. With no option-file file for a code, the studio needs the game's own file for it (or writes byte 1 on a pool code the game holds), and question 52's continent answer is tested again with byte 1. |
 | both refused | Not the byte. The message decides: "players who cannot be imported" points at the squad, "prohibited" at the team. |
 | both accepted | The failure was of that import, not of the file; import the full export again and look at 4110. |
+
+**Result:**
+
+## 64. Which codes does a league give up when it is made smaller in the game, and where do they go?
+
+**Why it matters.** The league the project plays the Roshn Saudi League in (the PAS League) has 20 codes; the project has
+18 teams. The codes no team holds keep the option file's teams (question 62). If the game always moves the same codes out
+when the league is made smaller, the project's teams should hold the codes that stay and leave the others unheld.
+*Depends on it:* `LEAGUE_DROP`, `codeDropAt`, `codeGiveSort`, `leagueSizeFor` (app-option-file.js), `leagueFreeCodes`,
+`codeSuggest` (app-boot.js), `hcLeagueSizes` (app-health.js); rule book 5, "The codes a league gives up".
+
+**Result:** 12 December 2026, the user, with a photo of the game's Other Clubs (Asia) list: "those teams in this snapshot
+hold the IDs that the game will automatically select to move from the Asian League, which is Roshan, into the other Asia
+pool. Starting from the top to the bottom, in that order. The first two I already gave the IDs for when the league was 20
+teams which is the max. Then when I reduced the league draw size to 18 teams, the second couple came in. Then when I
+reduced it to 16, the next couple came in. Then when I reduced it to 14, which is the minimum, the last two came in."
+
+The list in the photo, top to bottom, and the code of each row:
+
+| Row | Name in the game | Code | In the pool from |
+|---|---|---|---|
+| 1 | PERSITA TANGERANG | 289 | 20 teams (the pool's own code) |
+| 2 | MADURA UNITED | 5174 | 20 teams (the pool's own code) |
+| 3 | AL ETTIFAQ | 2409 | 18 teams |
+| 4 | AL KHALEEJ | 2693 | 18 teams |
+| 5 | AL ITTIHAD | 2407 | 16 teams |
+| 6 | AL RAED | 2408 | 16 teams |
+| 7 | PERSITA TANGERANG (another crest) | 2401 | 14 teams |
+| 8 | AL KHOLOOD | 2692 | 14 teams |
+
+*How the codes were matched (read from files, not shown by the game).* The photo shows names, not codes. The three full
+exports of 12 December 2026 (`_0218`, `_1418`, `_1734`) agree on the league's codes; only the last has PERSITA TANGERANG
+and MADURA UNITED on the pool's two codes (the earlier two have the option file's AL ITTIHAD and AL ETTIFAQ there), which
+is what the photo's first two rows show. `WEPES_full_2026-12-12_1734` has PERSITA TANGERANG on 289, MADURA UNITED on 5174, AL ETTIFAQ on 2409, AL
+KHALEEJ on 2693, AL ITTIHAD on 2407, AL RAED on 2408 and AL KHOLOOD on 2692. It has no file on 2401 and 2689, where
+`WEPES.zip` has PERSITA TANGERANG and MADURA UNITED. The pool always holds its own two codes, so rows 1 and 2 are 289 and
+5174, and the second PERSITA TANGERANG (row 7) is the option file's team on 2401. MADURA UNITED on 2689 is then still in
+the league at 14 teams. Row 7 is the only row matched by elimination. The user, the same day, on rows 1 and 2: "the first two are the two already exist in other asia."
+
+So: the league can be set to 20, 18, 16 or 14 teams; each step of two moves two fixed codes to Other Teams (Asia); the
+pool grows by them (this is how it "went up to 10", question 52). The 14 codes that stay at every size: 200, 2398, 2399,
+2400, 2402, 2403, 2404, 2405, 2406, 2689, 2690, 2691, 2697, 2698.
+
+**The user, later the same day:** "No need for game test. It is proven. Just add the selection of number of teams needed for
+those 3 leagues. For user to choose. The others automatically move to other Asia, other Europe, and other Latin America."
+And, on which three: "roshn not russian". So the three are the Roshn Saudi League, the Bundesliga and the MLS, and the
+studio now has the choice (`leagueSizeSel`, `S.settings.leagueSize`).
+
+**Not seen in the game.** Whether the same codes leave whoever holds them (believed: the user calls them "the IDs that the game will
+automatically select"); the order inside a pair; whether a team that left comes back on the same code when the league is
+made larger again. The PEU League and the PLA League are question 65.
+
+## 65. Which codes do the Bundesliga's and the MLS's leagues give up when made smaller, and does any file hold a league's size?
+
+**Why it matters.** The user, 12 December 2026: "Also check if the draw size can be defined in Russian League and
+Bundesliga and MLS leagues, as those are the only three that you can change the draw size for." The studio knows the
+codes that leave for the PAS League only (question 64). Without the list for a league the studio gives its codes in
+number order, and a project with fewer teams than the league has codes may leave a team on a code that the game moves out.
+
+*What the files show (read 12 December 2026, not a game result).*
+- The Bundesliga is in the PEU League (competition code 50, 20 team codes, 20 teams in the project), the MLS in the PLA
+  League (code 51, 20 codes, 20 teams), the Roshn Saudi League in the PAS League (code 52, 20 codes, 18 teams). Those are
+  the game's three fictional leagues.
+- "Russian League" in the user's sentence is the Roshn league (the user, the same day: "roshn not russian").
+- No competition file holds a size. The files of codes 50, 51 and 52 differ from each other only in the code, the slot,
+  bytes 106 to 111, the name, the logo name and, for the MLS, bytes 84 and 88 (166, 167) and two name fields; none of
+  those values is 14, 16, 18 or 20 (the three leagues all have 20 codes, so a size field would be the same in all
+  three; none of the bytes that are the same reads as 20 either). No file exported from the game after a size change
+  has been compared. So, as far as the files show, the studio cannot write a league's size; it can only say which size to set.
+
+**Test** (in the game, no files needed)
+1. For the Bundesliga and the MLS: which sizes does the game offer?
+2. For each, with the league at its largest size, note the teams of the pool (Other Teams (Europe) for
+   the Bundesliga, Other Teams (Latin America) for the MLS). Make the league one step smaller, note the two teams that
+   appeared in the pool, and repeat down to the smallest size. A photo of the pool's list after each step is enough.
+3. Set the league back to its largest size: do the teams go back to the league?
+4. Does a file hold the size? In the game, export the Roshn Saudi League's competition file with the league at 14 teams and
+   again at 20, and send both: the studio compares them byte by byte.
+
+| The game shows | What it means for the app |
+|---|---|
+| The same kind of list as question 64 for a league | Its codes go into `LEAGUE_DROP`; codes are given in that order and Health check says which size to set. |
+| The two exported competition files differ in a value that follows the size | The studio can write the size: the competition form gets a size, and the export sets it. |
+| The two files are the same | The size lives in the game only; the studio keeps saying which size to set. |
+| The teams that leave differ from one try to the next | The codes are not fixed; `LEAGUE_DROP` is taken out and the studio only says which size to set. |
 
 **Result:**

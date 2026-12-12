@@ -454,7 +454,7 @@ function simCopyBtns(a,b){if(+a.gameId&&+a.gameId===+b.gameId)return '';if(simSa
 const SIM_COPY=['name','short','country','stadium','manager','formation','playstyle','colors','notes'];
 // shortsFor, baseFor, baseAuto say which picture a kit's shorts and base colours were read from: links to the picture, like img
 // (12 December 2026: they made every copied pair look different)
-const SIM_KITKEEP=new Set(['slot','img','codes','codesFor','shortsFor','baseFor','baseAuto']);
+const SIM_KITKEEP=new Set(['slot','img','codes','codesFor','colFor','shortsFor','socksFor','baseFor','baseAuto','shortsAuto','socksAuto']);
 const simKit=k=>{const r={};Object.keys(k||{}).forEach(x=>{if(!SIM_KITKEEP.has(x)&&simVal(k[x])!=='')r[x]=simVal(k[x])});return r};
 // every data point of a club but its IDs: its game ID and place, its team file, the source links and the record's own ID stay
 const SIM_KEEP=new Set(['id','gameId','gameSlot','codeSet','noCode','parked','sameAs','sameAsId','of','fileTeamId','efId','tmId','wpTitle','compId','players','updatedAt','createdAt']);

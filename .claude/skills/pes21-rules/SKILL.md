@@ -1728,7 +1728,7 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **A team gets into a pool by being written on one of the pool's codes, and only a club of the pool's continent.**
     A file on a code the pool already has replaces the team on it. **A pool can grow** (the user, 12 December 2026: "the
     pool can grow. i already said that. i saw Asia pool go up to 10 teams. i think the maximum is 32"): how a team is
-    added beyond the pool's own codes is not known, and no option file on disk does it (Other Teams (Asia) is two codes
+    added beyond the pool's own codes was not known then; it is the league being made smaller in the game (the next rule, GAME_TESTS 64). No option file on disk does it (Other Teams (Asia) is two codes
     in the game's list, 289 and 5174; `WEPES.zip` fills both, the OpGeneral file neither). **Why:** tested 12 December 2026 (`docs/GAME_TESTS.md` 52): PERSIB BANDUNG's file on 5174 showed in Other
     Teams (Asia) in AL ETTIFAQ's place, with its crest and kits, without and with its players (the pool stayed at two there, the file being on one of its two codes); `WEPES.zip` itself has AL
     ITTIHAD and AL ETTIFAQ on the pool's two codes. The same club's file on OESTE's code (Other Teams (Latin America))
@@ -2339,6 +2339,29 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   for; a code with no option-file file is the game's own team of that league and is not listed. The "Other Teams" pools are left out (the user, the same day: "ignore teams in 'other' pools"). **No Hide or Delete is
   offered**: no file is known to hide a team (GAME_TESTS 62; HiddenAFC.ted is an ordinary team file), so the only fix is
   giving the code to a team on Game codes. (`hcLeftPlaces`, `hcLeftHTML`, app-health.js.)
+- **The number of teams of the Roshn Saudi League, the Bundesliga and the MLS is chosen in the studio, and the codes a
+  league gives up count as its pool's** (the user, 12 December 2026: "add the selection of number of teams needed for those
+  3 leagues. For user to choose. The others automatically move to other Asia, other Europe, and other Latin America";
+  "roshn not russian"). These are the game's three leagues that can be set to 20, 18, 16 or 14 teams (PAS, PEU and PLA
+  League). The choice is on Health check → Competition details → *League size in the game* and on Teams in competitions,
+  and is kept in `S.settings.leagueSize` (nothing kept = 20). It records what the user sets in the game; no file carries it.
+  - **The PAS League (Roshn) gives up two fixed codes per step to Other Teams (Asia):** 2409 and 2693 at 18 teams, 2407 and
+    2408 at 16, 2401 and 2692 at 14 (the user: "No need for game test. It is proven"; the pool's own two codes, 289 and
+    5174, are "the two already exist in other asia"). At the size chosen, a code the league gave up is a code of the pool
+    everywhere (`slotLeagueOf`): it is not a free code of the league, it is offered as a pool code to a club of the pool's
+    continent, and it is not listed under *Teams that don't belong in their league*. `slotHomeOf` is the league at full size.
+  - **Those codes are given last** (the user: "those IDs will be the last to be given"): the 14 codes that stay first, then
+    2401 and 2692, then 2407 and 2408, and 2409 and 2693 last, wherever a code is listed, suggested or given by itself. A
+    team's own old code is not suggested when it leaves earlier than a free code of the league.
+  - **Health check says so:** the league's row is Should fix while the size chosen is not the one that fits the number of
+    teams (rounded up to an even number, 14 to 20), and every team on a code the league gave up is listed with *Give it a
+    code that stays* (the code that stays longest is suggested).
+  - **The Bundesliga's and the MLS's codes that leave are not known yet** (no list like the Asian one has been seen), so
+    their size can be chosen but all 20 codes stay listed in the league, and the row says so. Add their lists to
+    `LEAGUE_DROP` when the user gives them (GAME_TESTS 65).
+  *Where:* `LEAGUE_DROP`, `leagueSizeOf`, `leagueGone`, `slotLeagueOf`, `slotHomeOf`, `codeDropAt`, `codeGiveSort`,
+  `codeDropNote`, `leagueSizeFor`, `leagueSizeSel`, `CH.leagueSize` (app-option-file.js), `leagueFreeCodes`, `codeSuggest`
+  (app-boot.js), `hcLeagueSizes`, `hcLeagueSizeHTML`, `hcLeftPlaces` (app-health.js), `lgAddNote` (app-pages.js).
 - **The full export in the 12 December 2026 layout imports** (GAME_TESTS 61, the user: "the import worked perfectly. no
   issues with any team"): numbered folders above the competitions, pictures beside the file that names them, imported in
   one go. The layout rule above is now a tested fact.
@@ -3063,6 +3086,26 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   *Where:* `kcBare`, `kcBareList`, `kcBareHTML`, `ACT.kcLive`, `ACT.kcLiveAll` (app-kit-codes.js); `kitSlotsOpen`,
   `IMG_KITS` (mode `codes`, app-bucket-images.js); `liveFill` (`kitsCodes`, app-buckets.js); `X['x:kitcodes']`,
   `HC_LAYOUT` (app-health.js).
+- **Every kit's colours are measured from its picture and open to change; nothing is read as text** (the user, 12
+  December 2026: "replace the OCR with this. Remove the OCR completely. i don't need to Collar for now", then "i don't
+  need fixed numbers for kit colors coming from the option file. the point is to make all available colors editable" and
+  "make the color reader respond to all"). This replaces what the rules above and below say about Tesseract, Kit Man
+  Cal's lettering as the kit's numbers, colours "placed by order", "unsure" lists, a collar number read from a sheet,
+  and Live update looking for a sheet "with settings" (`kitsCodes` finds nothing now; its buttons are gone).
+  `vendor/tesseract` and `kcText` are removed.
+  - The kit job measures every kit picture: the commonest colour of the shirt (front and back), of the shorts and of the
+    socks (`KIT_UV`), 0 to 63 (`kcPicOf`, kept as `k.codes` with `codes.pic`). Every kit once (`k.colFor`), also one an
+    earlier reading gave numbers, and again when its picture changes. A collar number the kit holds stays.
+  - All three are editable on the kit card (*Colours of the kit*: Shirt, Shorts, Socks); numbers typed by hand
+    (`k.codesBy` 'hand') are never measured over by the job.
+  - The strip follows by itself: base colour from the shirt, shorts, socks (`kgBaseAuto`, `kgShortsAuto`,
+    `kgSocksAuto`), never over a colour you set, and not where the game keeps the team's strips.
+  - Health check → *Kits* → *Kits with no colours* lists a picture that gave none.
+  - *Tools for every team* has one command for it, *Measure kit colours again* (`ACT.kcAll`): the choice between "only
+    the kits with no colours" and "all the kits" was removed, since the job leaves none without (the user, the same
+    day: "the buttons mean the same thing").
+  *Where:* `kcCodesX`, `kcDue`, `JOB_RUN.kitCodes`, `kitSetupHTML` (app-kit-codes.js); `kgSocksAuto`
+  (app-team-detail.js).
 - **A kit with nothing written on its sheet can take its colours from the picture** (the user, 12 December 2026: "add a
   feature for kits that do not have a written color code to collect the color codes from the image"). The shirt colour
   is the commonest colour of the shirt's front and back on the sheet, the shorts colour the commonest of the two shorts
