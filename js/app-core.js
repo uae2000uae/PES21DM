@@ -297,6 +297,14 @@ function normPlayer(p){
 }
 function ovr(p){if(!p)return 0;if(p.ovrOverride!==''&&p.ovrOverride!=null)return +p.ovrOverride;const w=W[p.pos]||W.CMF;let s=0,n=0;for(const k in w){s+=w[k]*(+p.attrs[k]||0);n+=w[k]}return Math.round(s/n)}
 function newTeam(o={}){return Object.assign({id:uid(),name:'New team',short:'',country:'',compId:'',stadium:'',manager:{name:'',nat:'',age:''},formation:'4-3-3',playstyle:'Possession Game',colors:['#1f4fd1','#ffffff'],emblem:'',managerPhoto:'',kits:[newKit('1st','#1f4fd1','#ffffff'),newKit('2nd','#ffffff','#1f4fd1'),newKit('GK 1st','#1c1c1c','#1c1c1c')],players:[],notes:''},o)}
+// a kit made for a team: a new outfield 3rd kit starts in the team's second colour, shirt, shorts and socks, with the first
+// colour as its trim (the user, 12 December 2026: "when the system automatically generates a third outfield kit, let it use
+// the second team color"). The second colour: team colour 2 as changed in the studio, else the team file's when it has been
+// read, else the team's second club colour. In the game team colour 2 is the 3rd strip's base colour, so the two agree.
+function teamCol2(t,n){n=n||2;if(!t)return'';const h=c=>Array.isArray(c)&&c.length===3?'#'+c.map(v=>Math.round(v*255/63).toString(16).padStart(2,'0')).join(''):'';
+  let c=h(t.det&&t.det['c'+n]);if(!c&&typeof TD_FILE!=='undefined'){const f=TD_FILE.get(t.id);c=h(f&&f.f&&f.f['c'+n])}
+  if(!c){const x=t.colors&&t.colors[n-1];c=/^#[0-9a-f]{6}$/i.test(x||'')?x:''}return c}
+function teamKit(t,slot){if(slot!=='3rd')return newKit(slot);const c=teamCol2(t);if(!c)return newKit(slot);const k=newKit(slot,c,c);const c1=teamCol2(t,1);if(c1&&c1.toLowerCase()!==c.toLowerCase())k.second=c1;return k}
 function newKit(slot,shirt='#ffffff',shorts='#ffffff',socks){return{slot,img:'',shirt,shorts,socks:socks||shorts,second:'#ffffff',numberColor:shirt.toLowerCase()==='#ffffff'?'#111111':'#ffffff',collar:'Crew neck',sponsor:'',design:null}}
 function newComp(o={}){return Object.assign({id:uid(),name:'New competition',short:'',gameSlot:'',country:'',type:'League',season:S.settings.season,emblem:''},o)}
 /* ----- Export folders (the user, 2026-11-23: everywhere in the system) -----

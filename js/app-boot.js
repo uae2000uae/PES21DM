@@ -263,7 +263,7 @@ function msList(){if(!S.settings.ofPkg)return[];const rows=[];teamsArr().forEach
 function msApply(m){const t=clone(S.teams[m.t.id]);if(!t||!m.cand)return false;const nm=t.name+' '+msSlotLabel(m);
   if(m.kind==='emblem')t.emblem=orImg(m.cand,'emblem',nm);else if(m.kind==='manager')t.managerPhoto=orImg(m.cand,'manager',nm);else if(m.kind==='stadium')t.stadiumImg=orImg(m.cand,'stadium',nm);
   else if(m.kind==='sponsor'){const a=spOf(t);a[m.slot]=orImg(m.cand,'sponsor',nm);t.sponsorImgs=a}
-  else{t.kits=t.kits||[];let k=t.kits.find(z=>z.slot===m.slot);if(!k){k=newKit(m.slot);t.kits.push(k)}k.img=orImg(m.cand,'kit',nm)}saveTeam(t);return true}
+  else{t.kits=t.kits||[];let k=t.kits.find(z=>z.slot===m.slot);if(!k){k=teamKit(t,m.slot);t.kits.push(k)}k.img=orImg(m.cand,'kit',nm)}saveTeam(t);return true}
 function msHTML(M){if(!OF_RD.r)return '<p class="why">Reading the option file…</p>';
   const head=`<p class="why">Names a team file gives that the option file has no image for (left over from an earlier version: the game keeps imported images by name, so they show only for someone who still has them). Choose an image for the slot on the team's page (the export writes it under that name), or <b>Remove reference</b> blanks the dead name in the team file, so the slot shows the game's own image.</p>`;
   if(!M.length)return head+'<p class="why">None left.</p>';
@@ -367,7 +367,7 @@ function imgSlotImage(o,kind,k){if(!imgIsT(o))return o.emblem||'';if(kind==='emb
   if(kind==='kit'){const z=(o.kits||[]).find(z=>z.slot===OF_KIT_SLOT[k]);return z?z.img||'':''}return spOf(o)[+kind[2]-1]||''}
 function imgSlotSet(o,kind,k,id){if(!imgIsT(o)){o.emblem=id;saveComp(o);return}
   if(kind==='emblem')o.emblem=id;else if(kind==='manager')o.managerPhoto=id;else if(kind==='stadium')o.stadiumImg=id;
-  else if(kind==='kit'){o.kits=o.kits||[];let z=o.kits.find(z=>z.slot===OF_KIT_SLOT[k]);if(!z){z=newKit(OF_KIT_SLOT[k]);o.kits.push(z)}z.img=id}
+  else if(kind==='kit'){o.kits=o.kits||[];let z=o.kits.find(z=>z.slot===OF_KIT_SLOT[k]);if(!z){z=teamKit(o,OF_KIT_SLOT[k]);o.kits.push(z)}z.img=id}
   else{const s=spOf(o).slice();s[+kind[2]-1]=id;o.sponsorImgs=s}saveTeam(o)}
 const imgNameIn=(N,P,kind,k)=>{N=N||{};P=P||{};const nm=kind==='kit'?(N.kits||[])[k]:N[kind];const pt=kind==='kit'?(P.kits||[])[k]:/^sp\d$/.test(kind)?(P.sponsors||[])[+kind[2]-1]:P[kind];return nm?{name:nm,path:pt||''}:null};
 // the game name a file's image is written under: its own file's, one given on this page, or the one its code brings; null = none

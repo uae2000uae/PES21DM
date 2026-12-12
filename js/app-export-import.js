@@ -231,7 +231,7 @@ async function runKitCheck_(t,season,signal){
   const r=await aiJSON(`For eFootball PES 2021, give the ${season} kits of ${t.name}${t.country?' ('+t.country+')':''}. Reply with JSON only: {"stadium":"","colors":["#rrggbb","#rrggbb"],"kits":[{"slot":"1st","shirt":"#rrggbb","second":"#rrggbb","shorts":"#rrggbb","socks":"#rrggbb","numberColor":"#rrggbb","collar":"one of ${COLLARS.join(', ')}","sponsor":"main shirt sponsor"}],"knowledgeNote":"how current this is"}. Slots: ${KIT_SLOTS.join(', ')}. Use the most recent kits you know.`,signal);
   if(r.knowledgeNote)aiLog('  Note: '+r.knowledgeNote);
   const inc=clone(t);if(r.stadium)inc.stadium=r.stadium;if(Array.isArray(r.colors)&&r.colors.length>=2&&r.colors.every(isHex))inc.colors=r.colors.slice(0,2);
-  (Array.isArray(r.kits)?r.kits:[]).forEach(k=>{if(!KIT_SLOTS.includes(k.slot))return;let ex=inc.kits.find(x=>x.slot===k.slot);if(!ex){ex=newKit(k.slot);inc.kits.push(ex)}
+  (Array.isArray(r.kits)?r.kits:[]).forEach(k=>{if(!KIT_SLOTS.includes(k.slot))return;let ex=inc.kits.find(x=>x.slot===k.slot);if(!ex){ex=teamKit(inc,k.slot);inc.kits.push(ex)}
     ['shirt','second','shorts','socks','numberColor'].forEach(c=>{if(isHex(k[c]))ex[c]=k[c]});if(COLLARS.includes(k.collar))ex.collar=k.collar;if(k.sponsor)ex.sponsor=k.sponsor});
   finishBatch(batchFromData({teams:{[inc.id]:inc},comps:{}},{title:'Claude: '+t.name+' kits ('+season+')',source:'Claude',removeMissing:false,teamScope:[]}));
 }
@@ -318,7 +318,7 @@ function mergeIncoming(data){
     if(t.manager&&typeof t.manager==='object'){m.manager=m.manager||{};['name','nat'].forEach(f=>{if(has(t.manager[f]))m.manager[f]=String(t.manager[f])});if(isFinite(+t.manager.age)&&+t.manager.age>0)m.manager.age=+t.manager.age}
     if(has(t.compId))m.compId=findComp(t.compId);
     if(Array.isArray(t.colors)&&t.colors.length>=2&&t.colors.slice(0,2).every(isHex))m.colors=t.colors.slice(0,2);
-    if(Array.isArray(t.kits))t.kits.forEach(kk=>{if(!kk||!KIT_SLOTS.includes(kk.slot))return;let x=m.kits.find(y=>y.slot===kk.slot);if(!x){x=newKit(kk.slot);m.kits.push(x)}
+    if(Array.isArray(t.kits))t.kits.forEach(kk=>{if(!kk||!KIT_SLOTS.includes(kk.slot))return;let x=m.kits.find(y=>y.slot===kk.slot);if(!x){x=teamKit(m,kk.slot);m.kits.push(x)}
       ['shirt','second','shorts','socks','numberColor'].forEach(c=>{if(isHex(kk[c]))x[c]=kk[c]});if(COLLARS.includes(kk.collar))x.collar=kk.collar;if(has(kk.sponsor))x.sponsor=String(kk.sponsor);if(kk.img)x.img=kk.img});
     if(Array.isArray(t.players)){withPlayers.push(m.id);
       const nat=ex?isNationalTeam(ex):isNationalComp(S.comps[m.compId]);
@@ -640,7 +640,7 @@ async function impBuild(){
     stats.images++;
     if(k==='comp'){const c=S.comps[a];if(!c)continue;const x=incC[a]||clone(c);x.emblem=rec.id;incC[a]=x;continue}
     const tm=S.teams[a]||Object.values(virt).find(v=>v.id===a);if(!tm)continue;const x=inc[tm.id]||getInc(tm);
-    if(k==='emblem')x.emblem=rec.id;else if(k==='manager')x.managerPhoto=rec.id;else if(k==='stadium')x.stadiumImg=rec.id;else if(k==='sponsor'){const sp=spOf(x);sp[+b]=rec.id;x.sponsorImgs=sp}else{let kt=x.kits.find(z=>z.slot===b);if(!kt){kt=newKit(b);x.kits.push(kt)}kt.img=rec.id}}
+    if(k==='emblem')x.emblem=rec.id;else if(k==='manager')x.managerPhoto=rec.id;else if(k==='stadium')x.stadiumImg=rec.id;else if(k==='sponsor'){const sp=spOf(x);sp[+b]=rec.id;x.sponsorImgs=sp}else{let kt=x.kits.find(z=>z.slot===b);if(!kt){kt=teamKit(x,b);x.kits.push(kt)}kt.img=rec.id}}
   // drop untouched team copies so they don't show as empty updates
   Object.keys(inc).forEach(id=>{const x=inc[id];const src=S.teams[id];if(src&&!x.players.length&&!diffObj(src,x,TEAM_PATHS).length)delete inc[id]});
   const names=[...(st.teds||[]).filter(t=>t.on!==false).map(t=>t.name||t.file||'team file'),...st.tables.filter(t=>t.on).map(t=>t.name),...(imgs.length?[imgs.length+' images']:[])].join(', ');

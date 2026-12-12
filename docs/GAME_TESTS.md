@@ -52,6 +52,7 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 57 | Do a strip's font colours (name, squad number, chest number, shorts number) show in the game as the Kits tab sets them? | Answered 11 December 2026 (FULHAM FC): yes, all four; shorts and socks colours are stored but do not show under a pasted image. The chest number was hidden (Display off, as the option file has it): see 59 |
 | 58 | Which way does the game lay a kit sheet's collar piece round the neck? | Answered 11 December 2026 (CRYSTAL PALACE): bottom row at the neck, middle at the back, ends meeting at the front |
 | 59 | Where does a strip keep the display of its markings: name print on or off, chest number on or off, shorts number left, right or off? | Answered 12 December 2026 (five game exports of FULHAM FC): name print byte 39 bit 6, chest number byte 39 bit 7, shorts number byte 88 bits 5 and 6 of the strip's record. Shorts number: 0 off, 1 left, 2 right (the user: export C showed "Right"). Open: a file written by the studio with them changed has not been imported |
+| 60 | Does a strip with no picture show the game's own kit in the colours the studio writes, and where does the record keep the shirt's Base Design and Design 1 to 4? | Open |
 
 ---
 
@@ -1737,3 +1738,36 @@ Each pair differs in exactly one byte of the whole file, in the 1st strip's reco
 - The Kits tab got the three controls the same day (`TED.MARK`, `TED.stripMarks`, `TED.detWrite`, `kgmHTML`, `CH.kgMark`,
   `team.det.marks`). In the local studio, the four changes written onto export A's bytes give exactly the bytes of B, C, D
   and E. A file written by the studio with a switch changed has **not been imported yet**: do it with the next round.
+
+## 60. Does a strip with no picture show the game's own kit in the colours the studio writes, and where are the shirt's designs?
+
+**Why it matters.** Since 12 December 2026 a kit with no picture is no longer drawn as an image: the team file names no
+picture for it and the strip's base colour, shorts, socks and font colours are written (the user: "instead of generating a
+kit image, make the app generate a kit using the game variables"). Believed, not seen: that a strip with an empty picture
+name shows the game's kit in those colours (test 47, T12, showed a new 3rd strip with no picture as a plain shirt in the
+1st strip's colour), and that shorts and socks show once no image is pasted (57: "stored but not changed due to image being
+pasted"). Not known at all: where the record holds Base Design (the collar) and Design 1 to 4 with their colours (33), so
+the studio cannot write a pattern yet and the starting file's stay.
+*Depends on it:* rule book "A kit with no picture is the game's own kit"; `TED.kitSeed`, `TED.build`, `ofPlan`.
+
+**Test**
+1. Part one (a file from the studio): a team of a fictional league with its own strips, its 1st kit's picture removed and
+   shirt, shorts, socks and number colours set to four clearly different colours; export it (*Changes only*, *Save on
+   this computer*), with a restore file. Import it and look at Edit, Strip, Outfield Player's 1st.
+2. Part two (exports from the game, as for 59): on a team whose 1st strip has no pasted image, export the team five
+   times: as it is; Base Design changed to another number; Design 1 changed to another pattern; Design 1's colour
+   changed; Design 1 set to none. Write down each value set. The studio compares the files pair by pair.
+
+3. Part three (a 3rd strip made by the studio): a team with its own strips and no 3rd strip gets a 3rd kit with no
+   picture; the export copies the 1st strip's record into the fourth place with strip ID 2, in the 3rd kit's colours,
+   markings in a colour that stands out. Look at Edit, Strip: is there an Outfield Player's 3rd, in that colour, with
+   the 1st kit's design and readable markings? (Test 47, T12, took a new 3rd strip that came with a picture name.)
+
+| The game shows | What it means for the app |
+|---|---|
+| Part one: the kit in the four colours, no picture | The rule stands. |
+| Part one: the shirt right, shorts or socks not | Their offsets (read off the option file only) are wrong: found from an export, as in part two. |
+| Part one: the old picture, or a refused file | The picture name is not all that pastes an image: the kit header before it is cleared too (`clearImgs` 'kit:n'). |
+| Part two: one field changes per export | Those are the offsets: the Kits tab gets Base Design and Design 1 to 4, and a kit's pattern is written from them. |
+
+**Result:**

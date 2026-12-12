@@ -134,7 +134,7 @@ async function draftTeam(base,parts,season,signal,label){
   if(!S.teams[base.id]){inc.name=ti.name||inc.name;inc.short=(ti.short||shortName(inc.name)).toUpperCase().slice(0,3);inc.country=ti.country||inc.country}
   if(parts.has('manager')){if(ti.manager)inc.manager={name:ti.manager.name||'',nat:ti.manager.nat||'',age:+ti.manager.age||''};if(FORMATIONS.includes(ti.formation))inc.formation=ti.formation;if(PLAYSTYLES.includes(ti.playstyle))inc.playstyle=ti.playstyle}
   if(parts.has('kits')){if(ti.stadium)inc.stadium=ti.stadium;if(Array.isArray(ti.colors)&&ti.colors.every(isHex))inc.colors=ti.colors.slice(0,2);
-    if(Array.isArray(ti.kits))ti.kits.forEach(k=>{if(!KIT_SLOTS.includes(k.slot))return;cleanHexes(k);let ex=inc.kits.find(x=>x.slot===k.slot);if(!ex){ex=newKit(k.slot);inc.kits.push(ex)}Object.assign(ex,{shirt:k.shirt||ex.shirt,second:k.second||ex.second,shorts:k.shorts||ex.shorts,socks:k.socks||ex.socks,sponsor:k.sponsor||ex.sponsor})})}
+    if(Array.isArray(ti.kits))ti.kits.forEach(k=>{if(!KIT_SLOTS.includes(k.slot))return;cleanHexes(k);let ex=inc.kits.find(x=>x.slot===k.slot);if(!ex){ex=teamKit(inc,k.slot);inc.kits.push(ex)}Object.assign(ex,{shirt:k.shirt||ex.shirt,second:k.second||ex.second,shorts:k.shorts||ex.shorts,socks:k.socks||ex.socks,sponsor:k.sponsor||ex.sponsor})})}
   const roster=Array.isArray(r.players)?r.players.filter(p=>p&&p.name):[];
   aiLog('  '+roster.length+' players returned');
   const byName=new Map();(inc.players||[]).forEach(p=>byName.set(norm(p.name),p));

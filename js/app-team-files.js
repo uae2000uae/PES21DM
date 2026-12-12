@@ -125,6 +125,27 @@ TED.detail=d=>{const D=TED.DET,A=TED.ASSIGN,ids=Array.from({length:40},(_,i)=>TE
   return{code:TED.readNum(d,TED.TEAM,4),own:d[D.OWN]===0,c1:TED.rgb(d,D.C1),c2:TED.rgb(d,D.C2),back:TED.rgb(d,D.BACK),strips:TED.strips(d),
     rivals:[0,1,2].map(i=>{const v=TED.readNum(d,D.RIV+4*i,4);return v&&v<D.NONE?v:0}),banners:TED.banners(d),
     form:[...d.subarray(D.FORM,D.FORM+11)].map(v=>TED.POS[v]||''),sheet:[...d.subarray(D.SHEET,D.SHEET+40)].filter(v=>v<40).map(at),roles}};
+/* A kit with no picture is the game's own kit, made of the strip's values: no picture is drawn for it (the user, 12 December
+   2026: "instead of generating a kit image, make the app generate a kit using the game variables"). Where the team's file
+   is not its own (a template, or the file of a code it took over: kitSeedable), the strip's values are another club's, so
+   they start from the kit's colours: base colour = shirt, shorts, socks, and the four font colours = the number colour;
+   team colour 1 and 2 go with the 1st and 3rd strip's base colour. What Detailed Settings holds wins (TED.detMerge), and the
+   Kits tab shows the same values (tdSeed). The shirt's Base Design (collar) and Design 1 to 4 are not written: where the
+   record holds them is not known (docs/GAME_TESTS.md 33), so they stay the starting file's. */
+TED.hex63=h=>{const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h||''));return m?[1,2,3].map(i=>Math.round(parseInt(m[i],16)*63/255)):null};
+/* A marking must show on what it is printed on (the user, 12 December 2026: "make sure the colors of the markings contrast
+   with the kit color"): the kit's number colour when it stands out from the shirt (the shorts, for the shorts number), else
+   near black on a light kit and white on a dark one. only: the strip IDs to fill (a strip TED.build has just made). */
+TED.lum63=c=>(0.299*c[0]+0.587*c[1]+0.114*c[2])/63;
+TED.contrast63=(want,on)=>want&&Math.abs(TED.lum63(want)-TED.lum63(on))>=0.4?want:TED.lum63(on)>0.55?[4,4,4]:[63,63,63];
+TED.kitSeed=(team,strips,only)=>{const out={strips:{},shorts:{},socks:{},names:{},nums:{},chests:{},snums:{}};let any=false;
+  (strips||[]).forEach(s=>{if(only&&!only.has(s.id))return;const k=(team.kits||[]).find(z=>z.slot===OF_KIT_SLOT[s.k]);if(!k||k.img)return;const b=TED.hex63(k.shirt),sh=TED.hex63(k.shorts),so=TED.hex63(k.socks||k.shorts),n=TED.hex63(k.numberColor);
+    if(b){out.strips[s.id]=b;if(s.id===0)out.c1=b;if(s.id===2)out.c2=b;any=true}if(sh){out.shorts[s.id]=sh;any=true}if(so){out.socks[s.id]=so;any=true}
+    {const on=b||s.base,m=TED.contrast63(n,on);out.names[s.id]=m;out.nums[s.id]=m;out.chests[s.id]=m;out.snums[s.id]=TED.contrast63(n,sh||s.shorts);any=true}});
+  return any?out:null};
+TED.detMerge=(seed,det)=>{if(!seed)return det;const o=Object.assign({},seed,det||{});['strips','shorts','socks','names','nums','chests','snums'].forEach(k=>{o[k]=Object.assign({},seed[k],(det||{})[k])});
+  // a team colour set in Detailed Settings is also its strip's base colour
+  if(det&&det.c1&&!(det.strips||{})[0]&&o.strips[0])o.strips[0]=det.c1;if(det&&det.c2&&!(det.strips||{})[2]&&o.strips[2])o.strips[2]=det.c2;return o};
 const detClean=c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(63,Math.round(+v)||0))):null;
 // a banner as the game writes one: capitals, 15 letters
 const banClean=s=>String(s||'').normalize('NFD').replace(/[^\x20-\x7e]/g,'').toUpperCase().trim().slice(0,15);
@@ -324,7 +345,7 @@ async function impTedStep(ctx){const {st,o,replace,inc,getInc,stats}=ctx;const t
     if(mp&&mp.on!==false&&(replace||!incT.managerPhoto)){try{const rec=await addImageFromBlob(mp.blob,'manager',mp.name);incT.managerPhoto=rec.id;mp.on=false;stats.images++}catch(e){}}
     // a new team's kits named in its file come with it (an existing team's are matched to its kit slots on the list)
     if(!tm)for(let k=0;k<(P.team.kitFiles||[]).length;k++){const kf=P.team.kitFiles[k];const im=kf&&impNamed(kf,x.path);const slot=OF_KIT_SLOT[k];if(!im||!slot)continue;
-      try{const rec=await addImageFromBlob(im.blob,'kit',im.name);let kt=(incT.kits||[]).find(z=>z.slot===slot);if(!kt){kt=newKit(slot);(incT.kits=incT.kits||[]).push(kt)}kt.img=rec.id;im.on=false;stats.images++}catch(e){}}
+      try{const rec=await addImageFromBlob(im.blob,'kit',im.name);let kt=(incT.kits||[]).find(z=>z.slot===slot);if(!kt){kt=teamKit(incT,slot);(incT.kits=incT.kits||[]).push(kt)}kt.img=rec.id;im.on=false;stats.images++}catch(e){}}
     await null}
 }
 // images named inside the imported game files go to that team or competition

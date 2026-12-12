@@ -66,7 +66,7 @@ const IMG_KITS={
       // asked for because the kit there carries no settings: a sheet with none written on it either is no gain, so the kit stays
       if(mode==='codes'&&!(cd&&(cd.jersey||cd.shorts||cd.collar||cd.colours)))continue;
       const im=await addImageFromBlob(b,'kit',x.name+' '+s+' kit (Kit Man Cal '+(f.season||o.team.season)+')');
-      x.kits=x.kits||[];let k=x.kits.find(z=>z.slot===s);if(!k){k=newKit(s);x.kits.push(k)}k.img=im.id;
+      x.kits=x.kits||[];let k=x.kits.find(z=>z.slot===s);if(!k){k=teamKit(x,s);x.kits.push(k)}k.img=im.id;
       // the settings belong to the sheet: the new sheet's replace the old one's (settings typed by hand stay, as in the check)
       if(k.codesBy!=='hand'){if(cd)k.codes=cd;else if(read)delete k.codes}if(read)k.codesFor=im.id;else delete k.codesFor;
       aiLog('  '+x.name+' '+s+': '+(cd&&(cd.jersey||cd.shorts||cd.collar||cd.colours)?'settings read from the kit sheet':read?'no settings written on the kit sheet':'the kit sheet is read by the kit sheet check'));n++}

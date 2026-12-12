@@ -127,7 +127,7 @@ function askCombine(L){const season=S.settings.season,A=j=>Object.assign(j,{aske
   by('newcomp','intl').forEach(x=>jobs.push(...askJobs(x)));return jobs}
 // Claude's kits for a team, onto a copy of it (as the one-team kit check does)
 function askKitsInto(inc,r){if(r.stadium&&!inc.stadium)inc.stadium=r.stadium;if(Array.isArray(r.colors)&&r.colors.length>=2&&r.colors.every(isHex))inc.colors=r.colors.slice(0,2);let n=0;
-  (Array.isArray(r.kits)?r.kits:[]).forEach(k=>{if(!k||!KIT_SLOTS.includes(k.slot))return;let ex=(inc.kits=inc.kits||[]).find(x=>x.slot===k.slot);if(!ex){ex=newKit(k.slot);inc.kits.push(ex)}
+  (Array.isArray(r.kits)?r.kits:[]).forEach(k=>{if(!k||!KIT_SLOTS.includes(k.slot))return;let ex=(inc.kits=inc.kits||[]).find(x=>x.slot===k.slot);if(!ex){ex=teamKit(inc,k.slot);inc.kits.push(ex)}
     ['shirt','second','shorts','socks','numberColor'].forEach(c=>{if(isHex(k[c]))ex[c]=k[c]});if(COLLARS.includes(k.collar))ex.collar=k.collar;if(k.sponsor)ex.sponsor=k.sponsor;n++});return n}
 const askRows=r=>Array.isArray(r)?r:(r&&Array.isArray(r.teams)?r.teams:r&&Array.isArray(r.competitions)?r.competitions:[]);
 const askStop=signal=>{if(signal&&signal.aborted)throw new DOMException('Stopped','AbortError')};

@@ -336,7 +336,13 @@ Any new command that gives player IDs or frees them goes through the same check 
     that league whatever folder the maker filed them in, and the game can have one. The team not in use is offered **a
     free code of that league**; when none is free, **to be deleted**, or **to replace another team of the league**,
     which is deleted with its file. A file given another code is read at that code from then on, rebuilds included
-    (`settings.ofFileCode`, by the file's reference).
+    (`settings.ofFileCode`, by the file's reference). **The offers follow the pool rules** (the user, 12 December 2026:
+    "make sure it offers the right alternative based on the new rules"): when the code is a pool's and the file carries
+    a country of another continent, no code of that pool and no team of it to replace is offered, the row says the game
+    refuses it there, and it is offered a free code of its own continent's pool (*Send … to …*) or to be deleted; a
+    team whose league has no free code is offered its continent's pool too. A file's continent is its country number's
+    (the national team with that number in the option files); a number no national team has stops nothing
+    (`ofFileCont`, `ofContPool`).
   All ask first, take a snapshot and are in the history. The option file itself is never changed. *Where:* `ofTwoKind`,
   `ofTwoNewer`, `ofTwoSameHTML`, `ofTwoVerHTML`, `ofTwoDiffHTML`, `ACT.ofDupAll`, `ACT.ofOlderAll`, `ofOtherPlace`
   (app-health.js); `ofRead` (`mt`, `ofFileCode`); `optionfile.py` (manifest `mt`).
@@ -837,6 +843,12 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     playstyle, colours, notes, each kit's colours and design (by slot), and the players' details. Kept: game code and place,
     league, team file, source IDs, kit codes, pictures (no longer deleted), and the players' IDs and records (a player both
     squads have keeps his; the others take the code's free records). Identical info compares exactly the copied parts.
+    **The players are copied without game IDs** (the user, 12 December 2026: "players must be
+    copied without player IDs, old players IDs will have to be freed and their names will show needing new player IDs as
+    it should"): the other club's old players go, so the IDs they held are free again (no player holds them), and every
+    copied player has no game ID and no record, so he is listed under Players with no game ID; none is given an ID by
+    the copy, and none keeps an old player's by his name. This replaces "a player both squads have keeps his, the
+    others take the code's free records" wherever this rule book still says it.
     *Where:* `SIM_COPY`, `SIM_KITKEEP`, `simKit`, `simSame`, `ACT.simCopy`.
   - **RULE: a file that was not changed stays exactly as it is, in both exports** (2026-12-03, the user: "files that were not
     changed must stay as is in both exports. make this a rule."). Export Option File and Partial Export (one engine, `ofPlan`)
@@ -2084,8 +2096,43 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   shows the same table for what it adds to what the game has (as Changes only counts it); it confirms nothing, so it
   changes no count. *Where:* `SPACE_KINDS`, `ofSpace`, `imgSpaceRows`, `ofSpaceHTML`,
   `IN.imgFree`, `ofApplyInstall`.
-- **The studio draws crests, logos and kits only.** A team or competition without a crest or logo gets one drawn from its
-  colours and short name (national teams: the flag), and kits are drawn at export in the 2048 px layout; generated images are
+- **A partial option file in the package list has an *Import* button** (the user, 12 December 2026: "files marked as
+  partial in import option file tab should have import button to import it again"): it fetches the stored copy's files
+  and reads them into Add to Option file as if its ZIP had been dropped there; what is imported is still ticked and
+  applied there, so the button alone changes nothing. One whose ZIP could not be read has no button. *Where:*
+  `ACT.ofReimport`, `VIEWS.optionfile` (app-option-file.js).
+- **A new outfield 3rd kit starts in the team's second colour** (the user, 12 December 2026: "when the system
+  automatically generates a third outfield kit, let it use the second team color"): shirt, shorts and socks in it, the
+  first team colour as trim, so a 3rd kit with no picture starts from those colours ("A kit with no picture is the game's own kit"). The second colour is team colour 2
+  as changed in the studio, else the team file's (read first by *Add kit*; elsewhere only when already read), else the
+  team's second club colour. A kit that already exists, or one a source gives colours for, is not changed. *Where:*
+  `teamCol2`, `teamKit` (app-core.js), every place a kit is made for a team.
+- **A kit with no picture is the game's own kit, made of the strip's values: no picture is drawn for it** (the user, 12
+  December 2026: "instead of generating a kit image, make the app generate a kit using the game variables"). At export
+  such a kit gets no picture and no picture name (a name the starting file has there is cleared; the strip's own values
+  stay), so the game shows its own kit from the strip record. Its values are what the Kits tab shows: the file's, with
+  what you set there. Where the team's file is not its own (a template, a file the studio generated from one, or the
+  option file's file of a code the team took over), the values are another club's, so they start from the kit's
+  colours: base colour = shirt, shorts, socks, the four font colours = the number colour, team colour 1 and 2 with the
+  1st and 3rd strip's base colour; the Kits tab marks them "from the kit's colours" and what you set wins. **Not
+  written: the shirt's Base Design (collar) and Design 1 to 4**, which stay the starting file's, because where the
+  record holds them is not known (`docs/GAME_TESTS.md` 33 and 60). Not written either: a strip the file has no record for, other than a 3rd made from the 1st (next rule), and any strip of a file that leaves its strips to the game. Not yet seen in
+  the game (60). The kit designer still draws a kit from colours for its preview. *Where:* `TED.kitSeed`, `TED.detMerge`, `TED.hex63` (app-team-files.js),
+  `kitSeedable`, `TED.build` (`kitSeed`, `kitName:`) (app-game-files.js), `ofPlan` (`names.noPic`), `tdSeed`, `tdVal`,
+  `kgVal`, `kgSeeded` (app-team-detail.js).
+- **An outfield 3rd kit with no picture is made from the 1st strip** (the user, 12 December 2026: "use the 1st kit as a
+  template and change the variables that we know with the known color to create the 3rd. make sure the colors of the
+  markings contrast with the kit color"). When the file has no 3rd strip, the export copies the 1st strip's whole record
+  (so its design, collar and markings' layout are the 1st kit's), gives it strip ID 2 and a line in the team's list of
+  strips, clears the picture name, and writes what is known in the 3rd kit's colours: base colour (also team colour 2),
+  shorts, socks and the four font colours. Only in a file that carries its own strips, and only when a 1st strip is
+  there. **A marking's colour must stand out from what it is printed on**: the kit's number colour when its lightness
+  differs enough from the shirt's (the shorts', for the shorts number), else near black (4/4/4) on a light kit and
+  white on a dark one; this holds for every kit filled from its colours. Colours you set on the Kits tab are left as
+  set. Not yet seen in the game (`docs/GAME_TESTS.md` 60). *Where:* `TED.build` (`newStrips`), `TED.kitSeed`,
+  `TED.contrast63`, `TED.lum63`, `ofPlan`.
+- **The studio draws crests and logos only.** A team or competition without a crest or logo gets one drawn from its
+  colours and short name (national teams: the flag), generated images are
   marked so a real one found later replaces them. **No placeholder manager photo, stadium or sponsor board is drawn or
   exported:** the slot is left empty, so the game shows its own image and no space is used. *Why:* 2026-11-19, sponsor boards
   are the scarcest store (see above).

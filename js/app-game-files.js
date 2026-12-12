@@ -258,7 +258,8 @@ TED.build=async(team,tpl,opts={})=>{
   // references removed in the health check ("Images the team files name but the option file doesn't include"): the name is
   // blanked and the slot is marked as the game's own, the way the option file marks one (crest and stadium number 0xFFFF, a
   // blank kit header)
-  (opts.clearImgs||[]).forEach(k=>{const m=/^kit:(\d)$/.exec(k);
+  (opts.clearImgs||[]).forEach(k=>{{const n=/^kitName:(\d)$/.exec(k);if(n){const o=1766+132*+n[1];d.fill(0,o,o+TED.IMGLEN);return}}// a kit with no picture: the name only, the strip's own values stay
+    const m=/^kit:(\d)$/.exec(k);
     if(m){const o=1766+132*+m[1];d.fill(0,o,o+TED.IMGLEN);d.fill(0,o-20,o)}
     else if(k==='emblem'){d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN);TED.writeNum(d,T+8,2,0xFFFF);d[103]&=0x7F}// with its "own crest" mark (TED_MARK)
     else if(k==='manager'){d.fill(0,TED.IMG.manager,TED.IMG.manager+TED.IMGLEN);d[676]&=0xFB;TED.writeNum(d,674,2,0xFFFF)}
@@ -268,7 +269,19 @@ TED.build=async(team,tpl,opts={})=>{
     else if(k==='emblemName')d.fill(0,TED.IMG.emblem,TED.IMG.emblem+TED.IMGLEN)});// the stadium and sponsor names themselves are blanked by their own writer
   if(opts.emptySquad)for(let i=0;i<40;i++){const o=TED.PSTART+i*TED.PLEN;d.fill(0,o,o+TED.PLEN);TED.writeNum(d,A+4+i*4,4,0);TED.writeNum(d,A+164+i*2,2,0)}
   // Detailed Settings (team.det): colours, rival teams and banners, over what the starting file has; nothing else is touched
-  TED.detWrite(d,team.det);
+  /* An outfield 3rd kit with no picture and no strip in the file: its strip is made from the 1st strip's record (the user, 12
+     December 2026: "use the 1st kit as a template and change the variables that we know with the known color to create the
+     3rd"): the whole record but its picture name, strip ID 2, and a line in the team's list of strips, as a named picture
+     gets one (the TED.build wrapper in app-boot.js). Its colours are then the kit's (TED.kitSeed), whatever file it is. Only
+     in a file that carries its own strips. */
+  const made=new Set();
+  {const D=TED.DET,rec=k=>D.KIT+D.KITLEN*k,idOf=k=>{const v=TED.readNum(d,rec(k),4);return v?v%16384:-1};
+    if((opts.newStrips||[]).includes(3)&&d[D.OWN]===0&&idOf(3)<0&&![0,1,2,4].some(k=>idOf(k)===2)){const src=[0,1,2,4].find(k=>idOf(k)===0);
+      if(src!==undefined){const code=TED.readNum(d,T,4);d.set(d.subarray(rec(src)+4,rec(src)+D.KITNAME),rec(3)+4);d.fill(0,rec(3)+D.KITNAME,rec(3)+D.KITNAME+TED.IMGLEN);TED.writeNum(d,rec(3),4,code*16384+2);
+        const L=[...Array(10).keys()].map(i=>TED.readNum(d,D.LIST+4*i,4));
+        if(!L.some(v=>Math.floor(v/16384)!==D.NONE&&v%16384===2)){const i=L.findIndex(v=>Math.floor(v/16384)===D.NONE);if(i>=0)TED.writeNum(d,D.LIST+4*i,4,code*16384+2)}
+        made.add(2)}}}
+  {const seed=opts.kitSeed?TED.kitSeed(team,TED.strips(d)):made.size?TED.kitSeed(team,TED.strips(d),made):null;TED.detWrite(d,seed?TED.detMerge(seed,team.det):team.det)}
   if(opts.keepSquad||opts.emptySquad)return{bytes:await TED.encrypt(d,raw),warn,created};// no team in the studio: a team-info file, imported with player and squad data off
   const teamId=opts.teamId||tpl.teamId;const keep=[],incoming=[],pids=new Set();
   (team.players||[]).forEach(p=>{
@@ -390,6 +403,9 @@ function teamFileInfo(t){
   const g=builtinTeams().find(x=>x.teamId===GENERIC_TEAM_ID)||builtinTeams()[0];const gid=+t.gameId||0;
   if(gid&&g)return{kind:'generic',label:'generic template ('+g.file+') with game ID '+gid,teamId:gid,scheme:biScheme(g),key:'bi:'+g.teamId,load:async()=>g.b64};
   return null}
+// the team's file is not its own, so its strips' values are another club's: a template, a file the studio generated from
+// one, or the option file's file of a code the team took over (TED.kitSeed)
+const kitSeedable=(t,info)=>!!info&&(info.kind==='own'?!!info.generated:(!t.of||codeMoved(t)));
 function compFileInfo(c){
   if(c.ced&&c.ced.b64)return{kind:'own',label:(c.ced.generated?(c.ced.base==='of'?'made from the option file’s file for its slot ('+(c.ced.baseName||'')+')':'made from a built-in template'):'imported competition file')+(c.ced.file?' '+c.ced.file:''),compId:c.ced.compId,b64:c.ced.b64};
   const gid=+c.gameId||0;const L=builtinComps();

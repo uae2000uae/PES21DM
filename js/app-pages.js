@@ -339,7 +339,7 @@ function kitsTab(t){const own=OF_KIT_SLOT.filter((s,i)=>{const k=(t.kits||[]).fi
   <div class="row" style="margin-top:12px"><button data-act="addKit">Add kit</button></div>`;
 }
 document.addEventListener('change',e=>{const el=e.target;const f=el.closest&&el.closest('.kitf');if(!f||!el.dataset.k)return;const t=S.teams[S.ui.teamId];const k=t&&t.kits[+f.dataset.i];if(!k)return;k[el.dataset.k]=el.value;saveTeam(t)});
-ACT.addKit=()=>{const t=S.teams[S.ui.teamId];const used=t.kits.map(k=>k.slot);t.kits.push(newKit(KIT_SLOTS.find(s=>!used.includes(s))||'3rd'));saveTeam(t);rerender()};
+ACT.addKit=async()=>{const t=S.teams[S.ui.teamId];try{if(typeof tdFile==='function')await tdFile(t)}catch(e){}const used=t.kits.map(k=>k.slot);t.kits.push(teamKit(t,KIT_SLOTS.find(s=>!used.includes(s))||'3rd'));saveTeam(t);rerender()};
 ACT.delKit=el=>{const t=S.teams[S.ui.teamId];t.kits.splice(+el.dataset.i,1);saveTeam(t);rerender()};
 ACT.clearKitImg=el=>{const t=S.teams[S.ui.teamId];t.kits[+el.dataset.i].img='';saveTeam(t);rerender()};
 function imagesTab(t){

@@ -494,7 +494,7 @@ function orApply(p){if(!p||!p.ok)return false;const x=p.o.x;
   else if(p.kind==='manager')t.managerPhoto=orImg(p.path,'manager',t.name+' manager');
   else if(p.kind==='stadium')t.stadiumImg=orImg(p.path,'stadium',t.name+' stadium');
   else if(p.kind==='sponsor'){const a=spOf(t);a[p.slot]=orImg(p.path,'sponsor',t.name+' board '+(p.slot+1));t.sponsorImgs=a}
-  else if(p.kind==='kit'){t.kits=t.kits||[];let k=t.kits.find(z=>z.slot===p.slot);if(!k){k=newKit(p.slot);t.kits.push(k)}k.img=orImg(p.path,'kit',t.name+' '+p.slot)}else return false;
+  else if(p.kind==='kit'){t.kits=t.kits||[];let k=t.kits.find(z=>z.slot===p.slot);if(!k){k=teamKit(t,p.slot);t.kits.push(k)}k.img=orImg(p.path,'kit',t.name+' '+p.slot)}else return false;
   saveTeam(t);return true}
 const orFind=path=>{const L=orList();return L&&L.list.find(p=>p.path===path)};
 const orDone=()=>{if(S.ui.tocSt){delete S.ui.tocSt.full;delete S.ui.tocSt.changes}S.ui.ofEst=null;rerender()};
