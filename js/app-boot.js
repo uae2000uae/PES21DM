@@ -905,6 +905,7 @@ CH.codeShow=el=>{(S.ui.codeF||(S.ui.codeF={}))[el.dataset.k||'show']=el.value;S.
 CH.codeImgCls=el=>{(S.ui.codeF||(S.ui.codeF={})).cls=el.value;S.ui.codeAll=false;rerender()};
 // Files with no Codes: a competition or team takes the free code chosen in its row
 ACT.codeFileApply=async el=>{const kind=el.dataset.kind,x=(kind==='team'?S.teams:S.comps)[el.dataset.x];const s=el.closest('tr').querySelector('.code-sel');if(!x||!s||!s.value)return;const id=+s.value;{const fw=codeFixedWhy(kind,id,null);if(fw&&kind!=='team'){toast(fw,'err');return}}
+  if(kind==='team'){const pw=poolContWhy(x,slotLeagueOf(id));if(pw){toast(pw,'err');return}}
   if(kind==='team'&&codeLeagueStop(x,id))return;if(kind==='team'&&!await codeFixedAsk(id,x))return;
   await takeSnapshot('Before giving code '+id+' to '+x.name,true);const info=codeTakeNote(kind,id);const lost=codeAssign(kind,x,id);const pn=kind==='team'?await pcTeamTake(x):'';toast(`${x.name} now has ${codeNo(kind,id)}${lost.length?'; '+lost.join(', ')+' lost it':''}${info}${pn}`,'ok');rerender()};
 // Images. A free image name goes to an image without one (its file is then written under that name). A name a file already
@@ -1020,14 +1021,37 @@ const isNatKey=k=>/^national-teams-/.test(k||'');
 function teamMoveWhy(t){if(!t)return'';if(t.sameAs)return 'A cup copy: it uses its league club\'s code. Move the league club instead.';
   if(isNationalTeam(t))return 'A national team stays with its country: its code is a national team\'s.';
   if(teamFixed(t))return 'The game keeps this team at its code under its own name (licensed), so it can\'t leave its league. Its players can still change.';return ''}
+/* A pool takes a club of its own continent only (the user, 12 December 2026, on PERSIB BANDUNG's file refused on OESTE's code:
+   "because these are from different continents"; docs/GAME_TESTS.md 52: an Asian club's file was accepted on a code of Other
+   Teams (Asia) and "prohibited" on one of Other Teams (Latin America), where a Latin American club's file was accepted).
+   A club's continent: its country when it has one, else its competition's country, else the league its code is in, else the
+   game league of the competition it is filed under. Teams seldom carry a country, so the code's league is what usually
+   answers; a club the studio cannot place is not stopped. */
+const POOL_CONT={'other-european-teams':'europe','other-teams-latin-america':'america','other-teams-asia':'asia'},CONT_LBL={europe:'Europe',america:'the Americas',asia:'Asia',africa:'Africa'};
+const LEAGUE_CONT_SRC={europe:'english-league spanish-league other-european-teams ligue-1-conforama eredivisie serie-a-tim spor-toto-super-lig ladbrokes-premiership russian-premier-liga jupiler-pro-league english-2nd-division dominos-ligue-2 serie-bkt liga-nos peu-league spanish-2nd-division 3f-superliga raiffeisen-super-league national-teams-europe',
+  america:'campeonato-brasileiro-serie-a campeonato-brasileiro-serie-b superliga-quilmes-clasica campeonato-afp-planvital colombian-league other-teams-latin-america pla-league national-teams-south-america national-teams-north-central-america',
+  asia:'j1-league j2-league pas-league other-teams-asia chinese-super-league thai-league afc-champions-league national-teams-asia',africa:'other-teams-africa national-teams-africa'};
+const COUNTRY_CONT_SRC={europe:'albania,andorra,armenia,austria,azerbaijan,belarus,belgium,bosnia and herzegovina,bulgaria,croatia,cyprus,czech republic,czechia,denmark,england,estonia,faroe islands,finland,france,georgia,germany,gibraltar,greece,hungary,iceland,ireland,republic of ireland,israel,italy,kazakhstan,kosovo,latvia,liechtenstein,lithuania,luxembourg,malta,moldova,monaco,montenegro,netherlands,north macedonia,northern ireland,norway,poland,portugal,romania,russia,san marino,scotland,serbia,slovakia,slovenia,spain,sweden,switzerland,turkey,türkiye,ukraine,wales,uk,united kingdom',
+  america:'argentina,bolivia,brazil,chile,colombia,ecuador,paraguay,peru,uruguay,venezuela,mexico,usa,united states,canada,costa rica,honduras,jamaica,panama,guatemala,el salvador,nicaragua,cuba,haiti,dominican republic,trinidad and tobago,curacao',
+  asia:'afghanistan,australia,bahrain,bangladesh,china,china pr,hong kong,india,indonesia,iran,iraq,japan,jordan,kuwait,kyrgyzstan,lebanon,malaysia,myanmar,nepal,new zealand,north korea,korea dpr,oman,pakistan,palestine,philippines,qatar,saudi arabia,singapore,south korea,korea republic,syria,tajikistan,thailand,turkmenistan,uae,united arab emirates,uzbekistan,vietnam,yemen',
+  africa:'algeria,angola,benin,burkina faso,cameroon,cape verde,congo,dr congo,egypt,ethiopia,gabon,ghana,guinea,ivory coast,kenya,libya,mali,morocco,mozambique,nigeria,senegal,south africa,sudan,tanzania,togo,tunisia,uganda,zambia,zimbabwe'};
+const LEAGUE_CONT={},COUNTRY_CONT={};
+for(const k in LEAGUE_CONT_SRC)LEAGUE_CONT_SRC[k].split(' ').forEach(x=>{LEAGUE_CONT[x]=k});
+for(const k in COUNTRY_CONT_SRC)COUNTRY_CONT_SRC[k].split(',').forEach(x=>{COUNTRY_CONT[x]=k});
+function teamContinent(t){if(!t)return{c:'',why:''};const cn=s=>COUNTRY_CONT[String(s||'').trim().toLowerCase()]||'';let c=cn(t.country);if(c)return{c,why:'its country, '+t.country};
+  const comp=S.comps[t.compId];c=comp?cn(comp.country):'';if(c)return{c,why:'the country of '+comp.name};
+  const gl=teamGameLeague(t);c=LEAGUE_CONT[gl]||'';if(c)return{c,why:'its code is in '+(LEAGUE_NAME[gl]||csLeagueName(gl))};
+  c=comp&&comp.gameLeague?LEAGUE_CONT[comp.gameLeague]||'':'';return c?{c,why:'it is filed under '+comp.name}:{c:'',why:''}}
+function poolContWhy(t,key){const pc=POOL_CONT[key];if(!pc||teamGameLeague(t)===key)return'';const x=teamContinent(t);if(!x.c||x.c===pc)return'';
+  return (LEAGUE_NAME[key]||csLeagueName(key))+' takes clubs of '+CONT_LBL[pc]+' only: the game refuses a team file of another continent on a pool\'s code. '+t.name+' counts as '+CONT_LBL[x.c]+' ('+x.why+').'}
 // the league a team is in, in the game: its code's
 const teamGameLeague=t=>(t&&+t.gameId&&!t.noCode&&slotLeagueOf(t.gameId))||'';
 // the free codes of a league a club can take: a licensed team's code is left out (the game would keep that team's name there)
 // (a code the option file has no file for gives no sign either way, so it is marked "may" too: FC Barcelona's, for one)
 const leagueFreeCodes=key=>codeFreeAll('team').filter(e=>slotLeagueOf(e.id)===key&&nameFixed(e.id)!==2).map(e=>({id:e.id,from:e.from||pesTeamName(e.id)||'',may:nameFixed(e.id)===1||!codeOptName('team',e.id)}));
 function teamMoveTargets(t){const cur=teamGameLeague(t);const keys=new Set();codeFreeAll('team').forEach(e=>{const k=slotLeagueOf(e.id);if(k&&k!==cur&&!isNatKey(k))keys.add(k)});
-  return [...keys].map(key=>{const comp=compsArr().find(c=>c.gameLeague===key)||null;return{key,comp,name:comp?comp.name:(LEAGUE_NAME[key]||csLeagueName(key)),codes:leagueFreeCodes(key)}}).filter(g=>g.codes.length).sort((a,b)=>a.name.localeCompare(b.name))}
-async function teamMoveTo(t,key,id){const why=teamMoveWhy(t);if(why){toast(why,'err');return false}
+  return [...keys].filter(key=>!poolContWhy(t,key)).map(key=>{const comp=compsArr().find(c=>c.gameLeague===key)||null;return{key,comp,name:comp?comp.name:(LEAGUE_NAME[key]||csLeagueName(key)),codes:leagueFreeCodes(key)}}).filter(g=>g.codes.length).sort((a,b)=>a.name.localeCompare(b.name))}
+async function teamMoveTo(t,key,id){const why=teamMoveWhy(t)||poolContWhy(t,key);if(why){toast(why,'err');return false}
   if(!leagueFreeCodes(key).some(x=>x.id===+id)){toast('Code '+id+' is no longer a free code of '+csLeagueName(key),'err');return false}
   await takeSnapshot('Before moving '+t.name+' to '+csLeagueName(key),true);const info=codeTakeNote('team',+id);let c=null;
   histLabel('Move '+t.name+' to '+(LEAGUE_NAME[key]||csLeagueName(key))+' (code '+id+')','Edit',()=>{c=slotComp(key,S.settings.ofPkg&&S.settings.ofPkg.id);t.compId=c.id;codeAssign('team',t,+id)});
@@ -1036,7 +1060,7 @@ async function teamMoveTo(t,key,id){const why=teamMoveWhy(t);if(why){toast(why,'
 async function teamFileUnder(t,c){if(!t||!c)return false;const key=c.gameLeague||'';
   if(!key){toast(c.name+' is not one of the game\'s leagues, so no team can be added to it in the game','err');return false}
   if(teamGameLeague(t)===key){histLabel('File '+t.name+' under '+c.name,'Edit',()=>{t.compId=c.id;saveTeam(t)});return true}
-  const why=teamMoveWhy(t);if(why){toast(t.name+': '+why,'err');return false}
+  const why=teamMoveWhy(t)||poolContWhy(t,key);if(why){toast(t.name+': '+why,'err');return false}
   const F=leagueFreeCodes(key);if(!F.length){toast(c.name+' has no free code: a team has to give its code up first (Game codes, Make room)','err');return false}
   const x=F[0];if(!await ask('Move '+t.name+' to '+c.name+'?',`A team's league in the game is its code, so ${esc(t.name)} takes free code <b>${x.id}</b>${x.from?' (was '+esc(x.from)+')':''} of ${esc(c.name)}${+t.gameId&&!t.noCode?', and its code '+t.gameId+' is freed':''}.${x.may?' The game may keep the old team\'s name at this code.':''} A snapshot is taken first.`,'Move'))return false;
   return teamMoveTo(t,key,x.id)}

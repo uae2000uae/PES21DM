@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remaining Tests</title>
+<meta name="claude:search" content="Results sheet for the remaining PES 2021 import tests: a team on a pool code, new team codes, a player moved to his eFootball number, strip font colours and the collar piece, plus a few things to look up in the game first. For each file you mark accepted or refused and what the game shows. Answers save as you go. One column with a green header, answer buttons and note boxes; a test checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--mut:light-dark(#4d5a54,#9fb5aa);--line:light-dark(#cfdad4,#28503e);--top:#00734a;--em:light-dark(#007a4e,#3fd39a);--on:light-dark(#fff,#04140d);--pink:light-dark(#f08aa5,#b8506c);--card:light-dark(#f2f8f5,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,40px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+.top{background:var(--top);color:#fff}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.15;margin:0 0 10px;font-weight:800}
+h3{font-size:18px;line-height:1.25;margin:0 0 4px;font-weight:800}
+p{margin:0 0 8px;max-width:70ch}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px);font-size:14px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;align-items:center}
+.bar b{font-size:16px}
+ol{margin:0;padding-left:22px;max-width:75ch}li{margin-bottom:5px}
+code{font-size:14px;overflow-wrap:anywhere}
+.part{margin-top:32px}.part:first-child{margin-top:0}
+.test{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 32px;padding:20px 0 20px 16px;border-top:1px solid var(--line);border-left:5px solid var(--pink);scroll-margin-top:56px}
+.test.done{border-left-color:var(--em)}
+.lg{font-weight:600;color:var(--em);margin:0 0 4px}
+.mut{color:var(--mut);font-size:14px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid var(--mut);vertical-align:-3px;margin-right:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:6px 0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font:inherit;font-size:14px;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg button:hover{border-color:var(--em)}
+.seg button[aria-pressed=true]{background:var(--em);border-color:var(--em);color:var(--on);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+label{display:block;padding:6px 0}
+.test.refused .chk{display:none}
+.copy{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--em);color:var(--on);cursor:pointer}
+.how{background:var(--card)}
+@media(max-width:760px){.test{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band top"><div class="wrap"><h1>Remaining tests</h1>
+<p>Questions 52 to 58: pools, league size, new player and team IDs, eFootball numbers, strip colours and the collar. Eleven files to import, four things to look up first.</p></div></header>
+<div class="bar"><div class="wrap"><b id="prog"></b><span id="st" role="status">Connecting…</span></div></div>
+<section class="band how"><div class="wrap"><h2>At the console</h2><ol>
+<li>Copy <code>D:\PES21-local-test\final-exports\game-tests-2026-12-11\WEPES</code> to the USB drive. Every file sits in a folder with its pictures.</li>
+<li>The files are built for a console rebased on <code>WEPES.zip</code> alone, with nothing imported after it.</li>
+<li>Part 1 needs no import. Part 2 is one import with <b>Apply player and squad data off</b> (the three <code>a</code> files). Part 3 is one import with it <b>on</b> (the six <code>b</code> files).</li>
+<li>The <code>c</code> files are only for a new team code that part 2 accepted. The <code>zz_restore_</code> files come last.</li>
+<li>Codes 4110, 5661 and 4039 have no restore file: export OESTE (Other Teams (Latin America)) from the game first (part 1).</li></ol></div></section>
+<main class="band"><div class="wrap" id="parts"></div></main>
+<section class="band how"><div class="wrap"><h2>Put everything back</h2>
+<p>Import the five <code>zz_restore_</code> files, <code>zzz_restore_2403</code> and <code>zzz_restore_2541</code> with Apply player and squad data on. The restores are for FULHAM FC and CRYSTAL PALACE (Premier League), HUACHIPATO, DEPORTES LA SERENA and O’HIGGINS (Campeonato AFP PlanVital, Chile), U. DE CONCEPCIÓN (Other Teams (Latin America)) and PERSIB BANDUNG (BRI SUPER LEAGUE). Import <code>zzz_restore_2616</code>, CD MIRANDÉS (LaLiga Hypermotion), only if you imported a <code>c</code> file. To put OESTE (Other Teams (Latin America)) back, import your own export of it. Then delete <code>T58 COLLAR.png</code> in the game (Data Management, Strips).</p>
+<div class="row"><span>Restore files</span><div class="seg" id="rest"></div></div>
+<label for="free-note">Anything else you noticed</label><textarea id="free-note" data-id="free" data-k="note" rows="3"></textarea>
+<p style="margin-top:16px"><button class="copy" id="cp" type="button">Copy all results</button> <span id="cpm" class="mut" role="status"></span></p></div></section>
+<script>
+{
+const sw=(r,g,b,n)=>`<span class="sw" style="background:rgb(${Math.round(r*4.05)},${Math.round(g*4.05)},${Math.round(b*4.05)})"></span>${n} (${r} / ${g} / ${b})`;
+const YN=['Yes','No'];
+const P=[
+[1,'Part 1 · Look first, no import','Open the game with nothing imported. Type what you see.'],
+[2,'Part 2 · Import Team, Apply player and squad data OFF','Tick the three <code>a</code> files together. None has players.'],
+[3,'Part 3 · Import Team, Apply player and squad data ON','Tick the six <code>b</code> files together. Six different teams.'],
+[4,'Part 4 · Only if part 2 accepted a new code','Import the <code>c</code> file of each code that was accepted, with Apply player and squad data on.']];
+// part, id, file ('' = look only), name, league or question, what it is / before, checks: [what to look at, should be ('' = none), options ('text' = a box)]
+const T=[
+[1,'l52','','Pools and old clubs','Question 52','Edit → Teams.',[
+ ['Teams in Other Teams (Asia), (Europe), (Latin America)','three numbers','text'],
+ ['Is OESTE in Other Teams (Latin America)?','',YN],
+ ['Export OESTE (Other Teams (Latin America)) to the USB drive (Export Team)','it is the only way back for code 4110',['Done','Could not']]]],
+[1,'l53','','League size','Question 53','Edit → Competitions, one league with its own file (Sky Bet Championship).',[
+ ['Any option that changes which teams are in the league, or how many?','list every option of the screen in the note',YN],
+ ['Export from the game: the Sky Bet Championship (24 teams) and the Premier League (20), and one team of each','send the four files',['Done','Could not']]]],
+[1,'l54','','A new player','Question 54','Edit → Players. Nothing is imported: the exported file shows the ID the game gives.',[
+ ['Create one new player and register him in U. DE CONCEPCIÓN (Other Teams (Latin America))','his name','text'],
+ ['Create a second one in another team','his name and the team','text'],
+ ['Export both teams to the USB drive','send the two files',['Done','Could not']]]],
+[1,'l55','','A new team','Question 55','Edit → Teams and Edit → Competitions.',[
+ ['Any option to create a team, or to copy one?','',YN]]],
+[2,'p1','a1_P1_4110_team_only.ted','T52 PERSIB BANDUNG','Question 52 · code 4110, Other Teams (Latin America)','The own file of PERSIB BANDUNG (BRI SUPER LEAGUE) on the code of OESTE (Other Teams (Latin America)), without players. Before: OESTE. If the name stays OESTE, answer so and go on: the file with players in part 3 decides.',[
+ ['In Other Teams (Latin America), OESTE’s place shows the name','T52 PERSIB BANDUNG',['T52 PERSIB BANDUNG','OESTE','Another']],
+ ['Crest and kits','PERSIB’s (blue)',YN],
+ ['Its players','',['OESTE’s, kept','"---" rows','Others']]]],
+[2,'t1','a2_T1_5661_new_code.ted','T55 CD MIRANDÉS','Question 55 · code 5661, no league','The own file of CD MIRANDÉS (LaLiga Hypermotion) on a code above every club code of the game. Before: no such team.',[
+ ['Is there a new team T55 CD MIRANDÉS?','say where in the note',YN]]],
+[2,'t2','a3_T2_4039_new_code.ted','T55 CD MIRANDÉS','Question 55 · code 4039, no league','The same file of CD MIRANDÉS (LaLiga Hypermotion) on a gap in the Latin America pool’s codes (between 4038 and 4040). Before: no such team. If it is accepted and no team is new, note which team changed.',[
+ ['Is there a new team T55 CD MIRANDÉS?','say where in the note',YN]]],
+[3,'p2','b1_P2_4110_players.ted','T52 PERSIB BANDUNG','Question 52 · code 4110, Other Teams (Latin America)','PERSIB BANDUNG (BRI SUPER LEAGUE) again, with its 29 players. PERSIB BANDUNG holds them in the BRI SUPER LEAGUE now.',[
+ ['Its squad','29 players by name',['29 by name','Some "---"','Others']],
+ ['PERSIB BANDUNG (BRI SUPER LEAGUE) is left with','',['29','11','Another number']]]],
+[3,'e1','b2_E1_2545_control.ted','HUACHIPATO','Question 56 · Campeonato AFP PlanVital, Chile','The control: its own file, nothing changed. Before: 33 players.',[
+ ['Squad','33 players, as before',YN]]],
+[3,'e2','b3_E2_2551_other_man.ted','U. DE CONCEPCIÓN','Question 56 · Other Teams (Latin America)','M. GONZÁLEZ (CMF, no. 10) moved from ID 113565 to 117068, the number eFootball gives a M. González of this club. The game holds 117068 for the M. GONZÁLEZ (CB, no. 27) of O’HIGGINS (Campeonato AFP PlanVital, Chile). Before: 33 and 31 players.',[
+ ['U. DE CONCEPCIÓN (Other Teams (Latin America)), no. 10 is','',['A CMF, as before','A CB (the other man)','"---" row']],
+ ['His face and ratings','whose, in the note',['His own','The other man’s','Can’t tell']],
+ ['O’HIGGINS (Campeonato AFP PlanVital, Chile), no. 27 M. GONZÁLEZ','',['Still there (31)','Gone (30)']]]],
+[3,'e3','b4_E3_2544_free_number.ted','DEPORTES LA SERENA','Question 56 · Campeonato AFP PlanVital, Chile','F. DIAZ (CMF, no. 32) moved from ID 146220 to 175377, the number eFootball gives a F. Díaz of this club. No file of any stored package holds it. Before: 35 players.',[
+ ['F. DIAZ, no. 32','',['By name','"---" row','Not there']]]],
+[3,'k57','b5_K57_178_colours.ted','FULHAM FC','Question 57 · Premier League','Six colours of the Outfield 1st strip. Before: name and numbers near black (10 / 10 / 10), shorts black, socks white. Look in Edit → Strip and on the player.',[
+ ['Name print',sw(63,0,63,'pink'),YN],['Squad number',sw(63,63,0,'yellow'),YN],['Chest number',sw(0,63,0,'green'),YN],
+ ['Shorts number',sw(0,63,63,'cyan'),YN],['Shorts',sw(63,32,0,'orange'),YN],['Socks',sw(63,0,0,'red'),YN]]],
+[3,'k58','b6_K58_382_collar.ted','CRYSTAL PALACE','Question 58 · Premier League','Its home kit under a new picture name, T58 COLLAR.png, with the collar piece painted. Before: its own home kit. The picture takes one free kit space: if the game refuses it, write its message. Look at the collar from the front and the back.',[
+ ['The shirt','the home kit, red and blue stripes',YN],
+ ['Against the neck (the collar’s inner edge)',sw(63,0,40,'pink'),['Pink','Green','Other']],
+ ['The yellow block',sw(63,57,0,'at the front'),['Front','Back','Other']]]],
+[4,'t3a','c1_T3_5661_players.ted','T55 CD MIRANDÉS','Question 55 · code 5661, no league','Only if a2 was accepted. The same with its 23 players. CD MIRANDÉS (LaLiga Hypermotion) has 23 now.',[
+ ['The new team’s squad','23 by name',['23 by name','Some "---"','Others']],
+ ['CD MIRANDÉS (LaLiga Hypermotion) is left with','',['23','11','Another number']]]],
+[4,'t3b','c2_T3_4039_players.ted','T55 CD MIRANDÉS','Question 55 · code 4039, no league','Only if a3 was accepted. The same with its 23 players. CD MIRANDÉS (LaLiga Hypermotion) has 23 now.',[
+ ['The new team’s squad','23 by name',['23 by name','Some "---"','Others']],
+ ['CD MIRANDÉS (LaLiga Hypermotion) is left with','',['23','11','Another number']]]]];
+const S={},$=i=>document.getElementById(i),st=$('st');let db=null;
+const seg=(id,k,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(v=>`<button type="button" data-id="${id}" data-k="${k}" data-v="${v.replace(/"/g,'&quot;')}" aria-pressed="false">${v}</button>`).join('')}</div>`;
+const plain=s=>s.replace(/<[^>]+>/g,'');
+const check=(id,[w,x,o],i)=>o==='text'?`<label class="chk">${w}${x?`<br><span class="mut">${x}</span>`:''}<input type="text" data-id="${id}" data-k="c${i}"></label>`
+ :`<div class="row chk"><span>${w}${x?`<br><span class="mut">${id[0]==='l'?'':'Should be: '}${x}</span>`:''}</span>${seg(id,'c'+i,o,plain(w))}</div>`;
+const block=([p,id,f,name,lg,was,ch])=>`<article class="test" id="b-${id}"><div><h3>${name}</h3><p class="lg">${lg}</p>${f?`<p><code>${f}</code></p>`:''}<p class="mut">${was}</p></div><div>
+${f?`<div class="row"><b>Import</b>${seg(id,'res',p===4?['Accepted','Refused','Skipped']:['Accepted','Refused'],f+' import')}</div>`:''}
+${ch.map((c,i)=>check(id,c,i)).join('')}
+<input type="text" data-id="${id}" data-k="note" aria-label="${name} note" placeholder="${f?'The game’s message, or what you saw instead':'Note'}"></div></article>`;
+$('parts').innerHTML=P.map(([p,h,t])=>`<section class="part"><h2>${h}</h2><p>${t}</p>${T.filter(x=>x[0]===p).map(block).join('')}</section>`).join('');
+$('rest').outerHTML=seg('restore','res',['Done','Refused'],'Restore files');
+const get=id=>S[id]||{};
+const out=r=>r==='Refused'||r==='Skipped';
+const done=t=>{const x=get(t[1]),all=t[6].every((_,i)=>x['c'+i]);return t[2]?out(x.res)||(x.res==='Accepted'&&all):all};
+function paint(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.id)[b.dataset.k]===b.dataset.v)));
+  document.querySelectorAll('input[data-k],textarea[data-k]').forEach(i=>{if(document.activeElement!==i)i.value=get(i.dataset.id)[i.dataset.k]||''});
+  T.forEach(t=>{const e=$('b-'+t[1]);e.classList.toggle('done',done(t));e.classList.toggle('refused',out(get(t[1]).res))});
+  $('prog').textContent=T.filter(done).length+' of '+T.length+' done'}
+const timers={},busy={},dirty={};
+async function flush(id){if(!db)return;if(busy[id])return;busy[id]=true;
+  while(dirty[id]){dirty[id]=false;try{await db.collection('results').doc(id).set(Object.assign({},S[id],{at:Date.now()}));st.textContent='Saved'}catch(e){dirty[id]=true;st.textContent='Not saved. Use Copy all results at the end.';break}}
+  busy[id]=false}
+function put(id,k,v){S[id]=Object.assign({},S[id],{[k]:v});dirty[id]=true;paint();if(db)st.textContent='Saving…';clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),400)}
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)put(b.dataset.id,b.dataset.k,get(b.dataset.id)[b.dataset.k]===b.dataset.v?'':b.dataset.v)});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.k)put(d.id,d.k,e.target.value)});
+const text=()=>['Remaining tests, 11 December (52 to 58)',...T.map(([,id,f,name,,,ch])=>{const x=get(id);return`${f||'Look'} ${name}: ${f?(x.res||'not filled in'):''}${out(x.res)?'':ch.map(([w],i)=>`; ${plain(w)}: ${x['c'+i]||'?'}`).join('')}${x.note?'; note: '+x.note:''}`}),'Restore: '+(get('restore').res||'not filled in'),...(get('free').note?['Also: '+get('free').note]:[])].join('\n');
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());$('cpm').textContent='Copied'}catch(e){$('cpm').textContent='The browser refused to copy'}});
+paint();
+(async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){st.textContent='Not saving here. Use Copy all results at the end.';return}
+  const t=setTimeout(()=>{st.textContent='Saving can’t be reached yet'},10000);
+  db.collection('results').onSnapshot(s=>{clearTimeout(t);s.docs.forEach(d=>{if(dirty[d.id]||busy[d.id])return;const x=d.data()||{},o={};Object.keys(x).forEach(k=>{if(typeof x[k]==='string')o[k]=x[k]});S[d.id]=o});
+    paint();if(!Object.values(dirty).some(Boolean))st.textContent='Saves as you go'},()=>{clearTimeout(t);st.textContent='Saving failed. Use Copy all results at the end.'});
+  Object.keys(dirty).forEach(flush)})();
+}
+</script></body></html>

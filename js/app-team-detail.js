@@ -25,7 +25,7 @@
      (TED.detPatch, ofPlan).
    - Colours a source gave the team as web colours (Live update, Claude, TheSportsDB, an import: team.colors) are turned into
      game colours here, once per value (team.detHex), through the same linked controls.
-   team.det: {c1:[r,g,b], c2:[r,g,b], strips:{<strip ID>:[r,g,b]}, shorts, socks, names, nums, chests, snums:{<strip ID>:[r,g,b]} (shorts, socks and the four font colours), rivals:[code,code,code], banners:[4 texts],
+   team.det: {c1:[r,g,b], c2:[r,g,b], strips:{<strip ID>:[r,g,b]}, shorts, socks, names, nums, chests, snums:{<strip ID>:[r,g,b]} (shorts, socks and the four font colours), marks:{<strip ID>:{name:0|1, chest:0|1, snum:0|1|2}} (whether each marking shows), rivals:[code,code,code], banners:[4 texts],
               xi:[11 player ids or null, by turn], roles:{cap|pk|lfk|sfk|fk2|lck|rck: player id}} */
 const TD_FILE=new Map();// team id -> {key, f}: the starting file's values, read once per file
 // a kit's name as the team's own file has it (kitPlaceLabel until the file is read; the page is drawn again once it is)
@@ -58,7 +58,7 @@ const tdStrip=(F,id)=>F.strips.find(s=>s.id===id)||null;
 const tdLinked=key=>key==='c1'?0:key==='c2'?2:null;// the strip a team colour is the base colour of
 // the value in force: what you set, else the file's
 function tdVal(t,F,key){const d=t.det||{};if(key==='c1'||key==='c2'||key==='back')return d[key]||F[key];const id=+key.slice(6),s=tdStrip(F,id);return (d.strips||{})[id]||(s?s.base:[0,0,0])}
-function tdTidy(t){const d=t.det;if(!d)return;['strips','shorts','socks','names','nums','chests','snums'].forEach(k=>{if(d[k]&&!Object.keys(d[k]).length)delete d[k]});if(d.xi&&!d.xi.some(Boolean))delete d.xi;
+function tdTidy(t){const d=t.det;if(!d)return;['strips','shorts','socks','names','nums','chests','snums'].forEach(k=>{if(d[k]&&!Object.keys(d[k]).length)delete d[k]});if(d.marks){Object.keys(d.marks).forEach(id=>{if(!d.marks[id]||!Object.keys(d.marks[id]).length)delete d.marks[id]});if(!Object.keys(d.marks).length)delete d.marks}if(d.xi&&!d.xi.some(Boolean))delete d.xi;
   if(d.roles&&!Object.keys(d.roles).length)delete d.roles;if(!Object.keys(d).length)delete t.det}
 // set one colour; a team colour and its strip go together
 // rivals and banners of a team the game fixes are not kept either (TED.detWrite writes none there)
@@ -80,6 +80,7 @@ function detText(d){if(!d||typeof d!=='object')return'';const out=[],c=a=>a.join
   if(d.c1)out.push('team colour 1 '+((d.strips||{})[0]?'and 1st strip ':'')+c(d.c1));if(d.c2)out.push('team colour 2 '+c(d.c2));
   Object.entries(d.strips||{}).forEach(([id,a])=>{if((+id===0&&d.c1)||(+id===2&&d.c2))return;out.push(TED.stripName(+id)+' base colour '+c(a))});
   [['shorts','shorts'],['socks','socks'],['names','name print'],['nums','squad number'],['chests','chest number'],['snums','shorts number']].forEach(([k,l])=>Object.entries(d[k]||{}).forEach(([id,a])=>out.push(TED.stripName(+id)+' '+l+' '+c(a))));
+  Object.entries(d.marks||{}).forEach(([id,m])=>Object.entries(m).forEach(([k,v])=>out.push(TED.stripName(+id)+' '+KGM_LBL[k].toLowerCase()+' '+KGM_OPT[k][v].toLowerCase())));
   if(d.xi)out.push('starting eleven ('+d.xi.filter(Boolean).length+' chosen)');const r=Object.keys(d.roles||{});if(r.length)out.push(r.map(k=>TED.DET.ROLE_LBL[k]||k).join(', ').toLowerCase());
   if(d.back)out.push('sponsor backdrop '+c(d.back));if(d.spFix)out.push('sponsor boards repaired');if(d.rivals)out.push('rival teams');if(d.banners)out.push('banners');return out.join(' · ')}
 
@@ -190,6 +191,15 @@ function tdFromColours(id){if(TD_SOON.has(id))return;TD_SOON.add(id);setTimeout(
    (app-kit-codes.js, read whenever a kit's picture changes) are offered beside the base and shorts colour. A team the game keeps the strips of shows them without controls. The web colours a kit used to show
    (shirt, 2nd, shorts, socks, numbers) are gone from the card: they were the studio's drawing colours, not the game's. */
 const KG=[['base','Base colour'],['shorts','Shorts'],['socks','Socks'],['name','Name print'],['num','Squad number'],['chest','Chest number'],['snum','Shorts number']],KG_AT={shorts:'shorts',socks:'socks',name:'names',num:'nums',chest:'chests',snum:'snums'};
+/* Whether each marking shows (team.det.marks: {<strip ID>: {name, chest, snum}}, only what differs from the file): Name print and
+   Chest number shown or off, Shorts number left, right or off, as the game's Edit, Strip, Markings has them (TED.MARK, GAME_TESTS 59). */
+const KGM_LBL={name:'Name print',chest:'Chest number',snum:'Shorts number'},KGM_OPT={name:['Off','Shown'],chest:['Off','Shown'],snum:['Off','Left','Right']},KGM_ORDER={name:[1,0],chest:[1,0],snum:[1,2,0]};
+const kgmVal=(t,s,k)=>{const m=((t.det||{}).marks||{})[s.id];return m&&m[k]!=null?m[k]:s.marks[k]};
+const kgmIsSet=(t,s,k)=>{const m=((t.det||{}).marks||{})[s.id];return !!m&&m[k]!=null};
+function kgmSet(t,F,id,k,v){v=markClean(k,v);const s=tdStrip(F,id);if(v==null||!s||!KGM_LBL[k]||tdLock(t,F,'tcolours'))return false;
+  const d=t.det=t.det||{},M=d.marks=d.marks||{},m=M[id]=M[id]||{};if(s.marks[k]===v)delete m[k];else m[k]=v;tdTidy(t);return true}
+const kgmHTML=(t,s)=>`<div style="margin:8px 0 2px"><b>Markings shown</b> <span class="muted">(Edit, Strip, Markings: Display; left and right are the player's own thigh)</span></div><div class="grid" style="gap:6px;margin:6px 0">${Object.keys(KGM_LBL).map(k=>{const v=kgmVal(t,s,k),set=kgmIsSet(t,s,k);
+  return `<div class="row" style="gap:8px;align-items:center"><span style="width:128px">${KGM_LBL[k]}</span><select data-ch="kgMark" data-id="${s.id}" data-k="${k}" aria-label="${KGM_LBL[k]}: display" style="width:auto">${KGM_ORDER[k].map(o=>`<option value="${o}" ${o===v?'selected':''}>${KGM_OPT[k][o]}</option>`).join('')}</select><span class="tag t-upd kgset" ${set?'':'hidden'}>Changed</span><button class="sm ghost kgset" data-act="kgMarkReset" data-id="${s.id}" data-k="${k}" title="In the file: ${KGM_OPT[k][s.marks[k]]}" ${set?'':'hidden'}>As in the file</button></div>`}).join('')}</div>`;
 const kgVal=(t,F,s,w)=>w==='base'?tdVal(t,F,'strip:'+s.id):((t.det||{})[KG_AT[w]]||{})[s.id]||s[w];
 const kgIsSet=(t,s,w)=>{const d=t.det||{};return w==='base'?!!((d.strips||{})[s.id]||(s.id===0&&d.c1)||(s.id===2&&d.c2)):!!(d[KG_AT[w]]||{})[s.id]};
 function kgSet(t,F,id,w,c){if(w==='base')return tdSetCol(t,F,'strip:'+id,c);c=detClean(c);const s=tdStrip(F,id);if(!c||!s||tdLock(t,F,'tcolours'))return false;
@@ -202,10 +212,10 @@ const kgBox=t=>`<div class="small kitg" data-team="${esc(t.id)}" style="margin-t
 function kgHTML(t,F,k){if(t.sameAs)return '<span class="muted">This is a cup copy of the team: its colours are set on its league copy.</span>';if(!F)return '<span class="muted">This team has no team file yet, so the game has no colours for this kit. Give the team a code on Game codes first.</span>';
   const s=F.strips.find(z=>z.k===OF_KIT_SLOT.indexOf(k.slot));if(!s)return '<span class="muted">The team\'s file has no strip in this place yet, so there are no colours to set. The strip is written with the next export.</span>';
   const lock=tdLock(t,F,'tcolours'),head=`<b>Colours in the game</b> <span class="muted">(Edit, Strip: Base Colour, Shorts, Socks, and the Font Colour of each marking; red, green, blue, each 0 to 63)</span>`;
-  if(lock)return `${head}<div class="grid" style="gap:6px;margin:6px 0">${KG.map(([w,l])=>`<div>${kgSw(s[w])} ${l}: ${s[w].join(' / ')}</div>`).join('')}</div><span class="muted">${esc(lock)} They can't be changed here.</span>`;
+  if(lock)return `${head}<div class="grid" style="gap:6px;margin:6px 0">${KG.map(([w,l])=>`<div>${kgSw(s[w])} ${l}: ${s[w].join(' / ')}</div>`).join('')}${Object.keys(KGM_LBL).map(k=>`<div>${KGM_LBL[k]}: ${KGM_OPT[k][s.marks[k]].toLowerCase()}</div>`).join('')}</div><span class="muted">${esc(lock)} They can't be changed here.</span>`;
   const sheet=k.codes&&detClean(k.codes.jersey),sheetS=k.codes&&detClean(k.codes.shorts);
   return `${head}<div class="grid" style="gap:6px;margin:6px 0">${KG.map(([w,l])=>{const v=kgVal(t,F,s,w),set=kgIsSet(t,s,w);
-    return `<div class="row" style="gap:8px;align-items:center"><span style="width:128px">${l}</span>${col63HTML(`data-ch="kgCol" data-id="${s.id}" data-w="${w}"`,v,l)}${w==='shorts'&&set&&k.shortsAuto===v.join()?'<span class="muted">from the kit sheet</span>':''}<span class="tag t-upd kgset" ${set?'':'hidden'}>Changed</span><button class="sm ghost kgset" data-act="kgReset" data-id="${s.id}" data-w="${w}" title="In the file: ${s[w].join(' / ')}" ${set?'':'hidden'}>As in the file</button></div>`}).join('')}</div>
+    return `<div class="row" style="gap:8px;align-items:center"><span style="width:128px">${l}</span>${col63HTML(`data-ch="kgCol" data-id="${s.id}" data-w="${w}"`,v,l)}${w==='shorts'&&set&&k.shortsAuto===v.join()?'<span class="muted">from the kit sheet</span>':''}<span class="tag t-upd kgset" ${set?'':'hidden'}>Changed</span><button class="sm ghost kgset" data-act="kgReset" data-id="${s.id}" data-w="${w}" title="In the file: ${s[w].join(' / ')}" ${set?'':'hidden'}>As in the file</button></div>`}).join('')}</div>${kgmHTML(t,s)}
     ${sheet&&!tdSame(sheet,kgVal(t,F,s,'base'))?`<button class="sm" data-act="kgUse" data-id="${s.id}" data-w="base" data-c="${sheet.join(',')}">Use the kit sheet's shirt colour as the base colour, ${sheet.join(' / ')}</button> `:''}${sheetS&&!tdSame(sheetS,kgVal(t,F,s,'shorts'))?`<button class="sm" data-act="kgUse" data-id="${s.id}" data-w="shorts" data-c="${sheetS.join(',')}">Use the kit sheet's shorts colour, ${sheetS.join(' / ')}</button> `:''}<span class="muted">${s.id===0?'The base colour of this strip is also team colour 1. ':s.id===2?'The base colour of this strip is also team colour 2. ':''}Written into the team's file by the next export.</span>`}
 // The kit sheet's shorts colour, set for the kit's strip by itself (app-kit-codes.js, the kitCodes job). Not where the game keeps the
 // team's strips, not for a cup copy, and never over a shorts colour you set: k.shortsAuto is the value this put there, and a
@@ -221,6 +231,11 @@ CH.kgCol=async el=>{const c=col63Read(el),x=await kgCtx();if(!x)return;const id=
   if(!kgSet(x.t,x.F,id,w,c))return;tdSave(x.t,'Kit colour set on the Kits tab');
   // no redraw: the next of the three boxes keeps the cursor; the row is marked in place
   const row=el.closest('.row'),set=kgIsSet(x.t,s,w);if(row)row.querySelectorAll('.kgset').forEach(e=>{e.hidden=!set})};
+CH.kgMark=async el=>{const x=await kgCtx();if(!x)return;const id=+el.dataset.id,k=el.dataset.k,s=tdStrip(x.F,id);if(!s)return;
+  if(!kgmSet(x.t,x.F,id,k,+el.value)){el.value=String(kgmVal(x.t,s,k));return}tdSave(x.t,KGM_LBL[k]+' display set on the Kits tab');
+  const row=el.closest('.row'),set=kgmIsSet(x.t,s,k);if(row)row.querySelectorAll('.kgset').forEach(e=>{e.hidden=!set})};
+ACT.kgMarkReset=async el=>{const x=await kgCtx();if(!x)return;const m=((x.t.det||{}).marks||{})[+el.dataset.id];if(m)delete m[el.dataset.k];
+  tdSave(x.t,KGM_LBL[el.dataset.k]+' display set back to the file\'s on the Kits tab');S.ui.keepScroll=true;rerender()};
 ACT.kgReset=async el=>{const x=await kgCtx();if(!x)return;const {t,F}=x,id=+el.dataset.id,w=el.dataset.w,d=t.det||{};
   if(w!=='base'){if(d[KG_AT[w]])delete d[KG_AT[w]][id]}
   else{const key=id===0?'c1':id===2?'c2':'';if(d.strips)delete d.strips[id];if(key){delete d[key];t.colors=(t.colors||['#1f4fd1','#ffffff']).slice(0,2);t.colors[key==='c1'?0:1]=tdHex(F[key]);t.detHex=t.colors.join('|').toLowerCase()}}

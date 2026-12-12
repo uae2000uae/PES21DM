@@ -85,7 +85,7 @@ function tpHTML(){const R=S.ui.tp;const L=tpLeagues();
 CH.tpLeague=el=>{const R=S.ui.tp;const r=R&&R.rows.find(x=>x.id===el.dataset.id);if(!r)return;r.key=el.value;r.code=r.key?tpPick(R,r):0;modal(tpHTML())};
 CH.tpCode=el=>{const R=S.ui.tp;const r=R&&R.rows.find(x=>x.id===el.dataset.id);if(!r)return;r.code=+el.value;modal(tpHTML())};
 ACT.tpLater=()=>{const r=S.ui.askRes;S.ui.askRes=null;closeModal();r&&r(null)};
-ACT.tpOk=el=>{const R=S.ui.tp;const codes=R.rows.filter(r=>r.key&&r.code).map(r=>r.code);if(new Set(codes).size!==codes.length){toast('Two clubs have the same code: give each its own','err');return}
+ACT.tpOk=el=>{const R=S.ui.tp;{const bad=R.rows.map(r=>r.key&&S.teams[r.id]?poolContWhy(S.teams[r.id],r.key):'').find(Boolean);if(bad){toast(bad,'err');return}}const codes=R.rows.filter(r=>r.key&&r.code).map(r=>r.code);if(new Set(codes).size!==codes.length){toast('Two clubs have the same code: give each its own','err');return}
   askAnswer(el,R.rows)};
 // after the apply (and the new competitions' places): ask, then give the codes
 async function teamPlaceAsk(list,newComps){const rows=(list||[]).filter(x=>S.teams[x.id]&&!(+S.teams[x.id].gameId&&!S.teams[x.id].noCode));/* a club the apply already placed is not asked about */if(!rows.length)return;await fixedReady();try{await pes21Teams()}catch(e){}

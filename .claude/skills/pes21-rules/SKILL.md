@@ -98,6 +98,15 @@ writes it in the file. no other rules apply. no other types of any kind").
 
 ### Never a made-up ID
 
+**New team codes do not exist, and an eFootball number is never a game ID: tested** (`docs/GAME_TESTS.md` 55 and 56, 11
+December 2026, console on `WEPES.zip` alone). A team file on a code no team of the game has is refused ("prohibited"):
+5661, above every club code, and 4039, a gap in the game's list, without and with players; and the game has no option to
+create or copy a team. A player written on the eFootball number another club's player holds (117068) took that player
+from his club (O'HIGGINS went from 31 to 30). A player written on an eFootball number no option-file team holds (175377)
+was accepted and showed by name, in one test of one player: it does not open the lock, because whether the game's own
+database holds that number is not known. A created player in the game goes to a list of created players and cannot be put
+in a team, so the game exports no file of one (54).
+
 **THE LOCK ON NEW IDs** (2026-11-25, the user: "make sure the app never offers or creates new IDs till we test this
 thoroughly"). Until `docs/GAME_TESTS.md` 25 has been run in the game and its result is written here, the studio **never
 offers and never writes a player under an ID no game file already holds**: not an ID a source gave him (eFootball's),
@@ -1659,6 +1668,29 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     and the row says when one is waiting. A league or pool with no free code is shown in *Move to…* and cannot be
     chosen. *Same club? Yes* in Process and Review makes the list name the project's team.
     An earlier season's list is shown on the card and not used by the health check.
+  - **A team gets into a pool by being written on one of the pool's codes, and only a club of the pool's continent.**
+    A file on a code the pool already has replaces the team on it. **A pool can grow** (the user, 12 December 2026: "the
+    pool can grow. i already said that. i saw Asia pool go up to 10 teams. i think the maximum is 32"): how a team is
+    added beyond the pool's own codes is not known, and no option file on disk does it (Other Teams (Asia) is two codes
+    in the game's list, 289 and 5174; `WEPES.zip` fills both, the OpGeneral file neither). **Why:** tested 12 December 2026 (`docs/GAME_TESTS.md` 52): PERSIB BANDUNG's file on 5174 showed in Other
+    Teams (Asia) in AL ETTIFAQ's place, with its crest and kits, without and with its players (the pool stayed at two there, the file being on one of its two codes); `WEPES.zip` itself has AL
+    ITTIHAD and AL ETTIFAQ on the pool's two codes. The same club's file on OESTE's code (Other Teams (Latin America))
+    was refused, "prohibited" (11 December), and the user: "because these are from different continents"; a Latin
+    American club's file was accepted there. **The studio offers a pool only to a club of its continent**
+    (the user, 12 December 2026: "Yes, add it"): Other Teams (Europe) for Europe, Other Teams (Latin America) for the
+    Americas, Other Teams (Asia) for Asia; an African club is offered none. A club's continent is its country when it
+    has one, else its competition's country, else the league its code is in, else the game league of the competition it
+    is filed under (teams seldom carry a country, so the code's league usually answers: a real club sitting on a
+    fictional league's code of another continent counts as that league's until its country is set). A club the studio
+    cannot place is not stopped. Everywhere a pool can be chosen says why and refuses: *Change competition…* leaves the
+    pool out, *Move to…* shows it as "another continent", and Game codes, Process and Review's *Give these codes* and
+    the moves themselves stop with the reason. Not known: whether the game goes by the club or by the country number in
+    the file (`docs/GAME_TESTS.md` 52). *Where:* `POOL_CONT`, `LEAGUE_CONT`, `COUNTRY_CONT`, `teamContinent`,
+    `poolContWhy`, `teamMoveTargets`, `teamMoveTo`, `teamFileUnder`, `ACT.codeFileApply` (app-boot.js); `srcMoveSelect`,
+    `srcPoolMove` (app-sources-fixes.js); `ACT.tpOk` (app-comp-add.js).
+    **A test that moves a club never takes one from a league the game fixes the teams of** (the user, 12 December 2026:
+    "we established that you cannot move or replace a league team that is fixed by the game. you tried with the wrong
+    team O'Higgins").
   - **Pools are chosen, never a default.** A move is a free code of the league or pool chosen (the top rule; game test
     42: a pool team is in its pool by its code), asked first, so a team is in a pool only when the user sends it there.
     The section shows the three pools with their teams and free codes; a pool with no free code takes a team only
@@ -1769,9 +1801,22 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     name print byte 57 bit 4, squad number byte 62 bit 2 (then the low six bits of bytes 63 and 64), chest number byte
     67 bit 0 then byte 68 bits 0 and 6, shorts number byte 72 bit 0, three 6-bit values each. The option file's ALAVÉS
     1st strip holds white, white, 47/37/19 and white there, which is what the film shows (white name, white number, gold
-    chest number, white shorts number). A file with one of them changed **has not been imported yet**
-    (`docs/GAME_TESTS.md` 57). Where the collar (Base Design) and the markings' position, zoom, font type and arch are
-    is not known (33). *Where:* `TED.stripShorts`, `TED.stripSocks`, `TED.stripNameCol`, `TED.stripNum`, `TED.stripChest`, `TED.stripSNum`, `TED.strips`,
+    chest number, white shorts number). A file with all six changed was imported on 11 December 2026 (`docs/GAME_TESTS.md` 57, FULHAM
+    FC): the name print, squad number, chest number and shorts number showed in the colours set; the shorts and socks
+    colours are stored and do not show while the strip has a pasted image (the user: "stored but not changed due to image
+    being pasted"). Where the collar (Base Design) and the markings' position, zoom, font type and arch are
+    is not known (33). **Whether a marking shows is set under each kit too** (the user, 12 December 2026: "the number on the
+    chest was "off" means hidden. i need to add this to the editor so that i can turn it on or off when i need based on
+    the kit image", and "short number can be left or right or off, and back name can be off"): *Markings shown* has
+    *Name print* (Shown, Off), *Chest number* (Shown, Off) and *Shorts number* (Left, Right, Off), each with *As in the
+    file* once changed, under the same lock as the colours; a team the game keeps the strips of shows them without
+    controls. Only what differs from the file is kept (`team.det.marks`) and written by the next export. In a strip
+    record: name print byte 39 bit 6, chest number byte 39 bit 7 (1 shown), shorts number byte 88 bits 5 and 6 (0 off, 1
+    left, 2 right). **Why:** the game's own exports of FULHAM FC with one switch changed between each differ in that one
+    byte (`docs/GAME_TESTS.md` 59, 12 December 2026). Left and right are as the user saw them (the export with value 2 showed
+    "Right") and are **the player's own thigh**, not the viewer's side (the user: "right means the player's right thigh"; the
+    card says so); a studio-written file with a switch changed has not been imported yet.
+    `TED.MARK`, `TED.stripMarks`, `kgmHTML`, `kgmSet`, `CH.kgMark`, `ACT.kgMarkReset`. *Where:* `TED.stripShorts`, `TED.stripSocks`, `TED.stripNameCol`, `TED.stripNum`, `TED.stripChest`, `TED.stripSNum`, `TED.strips`,
     `TED.detWrite` (app-team-files.js); `kgHTML`, `kgFill`, `kgSet`, `CH.kgCol` (app-team-detail.js); `kitsTab`
     (app-pages.js); `team.det.shorts`, `.socks`, `.names`, `.nums`, `.chests`, `.snums`.
   - **Every colour control is on the game's scale** (the user, 9 December 2026: "the kit editor still use 255 value RGB
@@ -2754,14 +2799,15 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   2026-12-10: "make the collar read its piece from the image and apply properly around the neck"; before, only the lower
   half of the strip was used, repeated at its own scale, so a stripe drawn in the piece never showed): the whole piece,
   each row from its own left end to its own right end (a maker may draw it tapered: `kpCollarPiece`), its middle at the
-  middle of the front and its ends meeting at the middle of the back, its bottom row at the edge of the opening and its
-  top row where the collar meets the shirt (`kpCollar`, `KP_COLLAR`). **The collar is a band of one width on the
+  middle of the **back** and its ends meeting at the middle of the **front**, its bottom row at the edge of the opening and its
+  top row where the collar meets the shirt (`kpCollar`, `KP_COLLAR`). **Why:** seen in the game (`docs/GAME_TESTS.md` 58,
+  11 December 2026, CRYSTAL PALACE): the piece's bottom third, painted pink, lay against the neck, and a yellow block on
+  the middle fifth of its length showed at the back; until then the preview had the middle at the front. **The collar is a band of one width on the
   player, not on the sheet** (the user, the same day: "the collar still doesn't look round"; a band of one width drawn
   on the flat sheet came out wavy and pointed at the front): for every point of the shirt near the opening `kpKitUV` works
   out how far it is from the edge of the opening on the player, in centimetres, and how far round the neck, and the piece
   is drawn by those two (`KP.collar`; `KP_COLLAR` is 0.4 to 2.8 cm from the edge). Which way up and which way round the game lays the
-  piece is read off the sheets (REAL MADRID CF's piece is narrower at the bottom, as a collar is at the neck), not seen
-  in the game (`docs/GAME_TESTS.md` 58). A kit drawn from colours fills the piece with the trim colour. **The name and number the game adds are
+  piece is tested (58); whether it runs left to right or right to left round the neck is not. A kit drawn from colours fills the piece with the trim colour. **The name and number the game adds are
   shown where it puts them**: the number in the middle of the back with the name above it (`KP_BACK`: rows 716 and 500
   of the sheet; the user, 2026-12-10: "lower the back number along with the name ... to center the number in the back"),
   and the shorts number on the front of the right thigh towards its outer side (`KP_NUM`; the user, the same day: "move

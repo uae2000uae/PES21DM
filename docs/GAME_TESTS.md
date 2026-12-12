@@ -17,7 +17,7 @@ Before every test:
 - Do **not** press *PES imported it: make it the baseline* for a test export. Afterwards, restore the snapshot in the
   studio and import the option file's own files for the teams you touched, so the game is back to the installed state.
 
-Last brought up to date on 30 November 2026: **the user chose the questions to keep** ("delete all other questions from the system"). Only the 13 below are open questions now; the questions taken out are in this file's git history (commit 5e64b88), and what they had already answered is in *Already answered in the game*. Test files for the 13: *The test run of 30 November 2026* below. **The results recorded on 24 November (tests 81 on, and 13c) are withdrawn and to be tested again** (the user,
+Last brought up to date on 30 November 2026: **the user chose the questions to keep** ("delete all other questions from the system"). Files for questions 52 to 58: *The test run of 11 December 2026* below. Only the 13 below are open questions now; the questions taken out are in this file's git history (commit 5e64b88), and what they had already answered is in *Already answered in the game*. Test files for the 13: *The test run of 30 November 2026* below. **The results recorded on 24 November (tests 81 on, and 13c) are withdrawn and to be tested again** (the user,
 24 November 2026). Tests 61 to 64 (22 November) stand: the user, "keep those and apply their results". Examples are from the 2026-27 option file.
 
 | # | Question | Status |
@@ -44,13 +44,67 @@ Last brought up to date on 30 November 2026: **the user chose the questions to k
 | 49 | Does a club take a crest from its team file, when the picture is in the import? | Answered (7 December 2026): yes, both another club's picture and a new picture showed |
 | 50 | What does a sponsor board need besides its picture name to show on a team that had none? | Answered (7 December 2026): its name, a number and bits 5 and 6 of byte 113; with all three it showed on three teams, and the backdrop colour came in as set |
 | 51 | Do outfield places of the starting eleven and the free kick and corner takers show as set? | Answered (7 December 2026): yes, all as set |
-| 52 | How does a team get into a pool, so an old team stays in the game when its league is replaced? | Open: rewritten on 7 December 2026, files not built |
-| 53 | Can a league have fewer or more teams than the game gives it? | Open: rewritten on 7 December 2026, files not built |
-| 54 | Can a team file bring a new player on a new player ID? | Open: rewritten on 7 December 2026, files not built. The lock on new IDs stays |
-| 55 | Can a team file bring a new team on a new team ID? | Open: rewritten on 7 December 2026, files not built |
-| 56 | What happens to a player whose ID is replaced with his eFootball ID? | Open: rewritten on 7 December 2026, files not built. The studio keeps the two apart until then |
-| 57 | Do a strip's font colours (name, squad number, chest number, shorts number) show in the game as the Kits tab sets them? | Partly answered (10 December 2026): the four places hold what the game's Edit menu shows for DEPORTIVO ALAVÉS on the user's film. Open: a file with one changed has not been imported |
-| 58 | Which way does the game lay a kit sheet's collar piece round the neck? | Open: read off the sheets only (10 December 2026) |
+| 52 | How does a team get into a pool, so an old team stays in the game when its league is replaced? | Answered 12 December 2026 for Asia: a club written on a pool code shows in that pool in the old team's place (PERSIB BANDUNG on 5174, Other Teams (Asia)), with or without players. A pool code took a club of its own continent and refused one of another (PERSIB BANDUNG on OESTE's 4110, 11 December). Open: the Latin side again with a club of a league the game does not fix; Other Teams (Europe) |
+| 53 | Can a league have fewer or more teams than the game gives it? | Partly answered 11 December 2026: the game's own competition files hold no size and no list of teams; Edit swaps teams between leagues of one continent without changing a size. Open: where a swap is kept |
+| 54 | Can a team file bring a new player on a new player ID? | Partly answered 11 December 2026: a created player goes to a list of created players and cannot be put in a team, so the game exports no such file. The lock on new IDs stays |
+| 55 | Can a team file bring a new team on a new team ID? | Answered 11 December 2026: no. The game has no option to create or copy a team, and files on codes it does not have (5661, 4039) are refused, with and without players |
+| 56 | What happens to a player whose ID is replaced with his eFootball ID? | Answered 11 December 2026: a number another player holds takes him from his club, so it is never written as an ID. A number no option-file team holds was accepted once (one player, by name); it does not open the lock |
+| 57 | Do a strip's font colours (name, squad number, chest number, shorts number) show in the game as the Kits tab sets them? | Answered 11 December 2026 (FULHAM FC): yes, all four; shorts and socks colours are stored but do not show under a pasted image. The chest number was hidden (Display off, as the option file has it): see 59 |
+| 58 | Which way does the game lay a kit sheet's collar piece round the neck? | Answered 11 December 2026 (CRYSTAL PALACE): bottom row at the neck, middle at the back, ends meeting at the front |
+| 59 | Where does a strip keep the display of its markings: name print on or off, chest number on or off, shorts number left, right or off? | Answered 12 December 2026 (five game exports of FULHAM FC): name print byte 39 bit 6, chest number byte 39 bit 7, shorts number byte 88 bits 5 and 6 of the strip's record. Shorts number: 0 off, 1 left, 2 right (the user: export C showed "Right"). Open: a file written by the studio with them changed has not been imported |
+
+---
+
+## The test run of 11 December 2026: the remaining questions (52 to 58)
+
+Folder: `D:\PES21-local-test\final-exports\game-tests-2026-12-11\WEPES` (19 team files, each in a folder with every picture
+it names). Built by `D:\PES21-local-test\baseline-compare\all_tests\build_dec11.py` (helpers in `lib.py`); results page
+`docs/game-test-run-2026-12-11.html`, published as "Remaining Tests". **Not tested yet.**
+
+- **Built for a console rebased on `WEPES.zip` alone** (the user, 11 December 2026: "my console data is missed up with all
+  the changes. i'll rebase the console on WEPES.zip and start from there"). Every file is the option file's own file with
+  the test's change; the Roshn package, the install of 29 November and every earlier test import are gone from the game.
+- **The page names every team with its league** (the user, 11 December 2026: "don't give me teams names without their league.
+  make sure the league names are inline with wepes.zip"), by the titles of the option file's competition files (Premier
+  League, LaLiga Hypermotion, BRI SUPER LEAGUE) and the game's own names for leagues without one (Campeonato AFP PlanVital, Chile; Other
+  Teams (Latin America)). The competition files were imported after the teams, on the same day.
+- **Two imports.** The `a` files with *Apply player and squad data* off (no players in them), the `b` files with it on;
+  no code and no player ID twice in either. The `c` files only for a new code the game accepted. Restores: `zz_restore_`,
+  and `zzz_restore_` for a club whose player a test lists.
+- **A file written on another code names that code in every place** (80, 756, 1040, the strip list at 128 and each kit
+  record), as `tedSetTeamId` does; the export check found the first build still naming the old team inside.
+
+| File | Question | What the file is |
+|---|---|---|
+| `a1_P1_4110_team_only.ted` | 52 | PERSIB BANDUNG's own file on 4110, the one free code of Other Teams (Latin America) (the game's own OESTE; no file ever went there), without players, named T52 PERSIB BANDUNG |
+| `b1_P2_4110_players.ted` | 52 | The same with its 29 players, which PERSIB BANDUNG holds on its own code 2403; `zzz_restore_2403` gives them back |
+| `a2_T1_5661_new_code.ted` | 55 | CD MIRANDÉS's own file on 5661, one above the highest club code of the game, without players, named T55 CD MIRANDÉS |
+| `a3_T2_4039_new_code.ted` | 55 | The same on 4039, a gap in the Latin America pool's codes |
+| `c1_T3_5661_players.ted`, `c2_T3_4039_players.ted` | 55 | The same with its 23 players, only if T1 or T2 was accepted |
+| `b2_E1_2545_control.ted` | 56 | HUACHIPATO's own file, unchanged (three of its players have the same number in eFootball) |
+| `b3_E2_2551_other_man.ted` | 56 | U. DE CONCEPCIÓN: M. GONZÁLEZ (CMF) moved from 113565 to 117068, the number eFootball gives Moisés González (a CB) of this club; the game holds it for O'HIGGINS's M. GONZÁLEZ (CB), so the file's man may be another man. The ID is changed in the squad table, the record and the look block (+240) |
+| `b4_E3_2544_free_number.ted` | 56 | DEPORTES LA SERENA: F. DIAZ moved from 146220 to 175377, the number eFootball gives Fabricio Díaz of this club; no file of any stored package holds it. Changed in the same three places |
+| `b5_K57_178_colours.ted` | 57 | FULHAM FC, Outfield 1st: name print 63/0/63, squad number 63/63/0, chest number 0/63/0, shorts number 0/63/63, shorts 63/32/0, socks 63/0/0. Before: 10/10/10 four times, shorts 7/7/7, socks 53/53/53 |
+| `b6_K58_382_collar.ted` | 58 | CRYSTAL PALACE, Outfield 1st pointed at a new picture, `T58 COLLAR.png`: its home kit with the collar piece painted (top third green, bottom third pink, a yellow block over the middle fifth) |
+
+**No file, by design:**
+- 52 P3 and P4: the pools have no second free code (Other Teams (Asia) has two codes, both held; the two free codes of
+  Other Teams (Europe), 127 and 128, are the game's own FC Bayern München and Bayer Leverkusen, which have no file to
+  restore from), and a file on a held code is known to replace the team (tests 17 to 57).
+- 53 and 54: they start with the game's own exports (two competitions, a created player); the page asks for them.
+- 56 E4: no eFootball number of 8 digits was found in the 14 squads read (pesmaster, 11 December 2026); refused already
+  in question 36.
+- Codes 4110, 5661 and 4039 have no restore file: the page asks for the game's own export of OESTE first.
+- eFootball numbers were matched by initial and surname within the club; whether it is the same man is not checked.
+- Checked by script: every player ID of the test files against every stored package (the two full option files, the Roshn
+  package, the AFC update, the Saudi Pro League update): only national teams, O'HIGGINS (E2, on purpose)
+  and PERSIB BANDUNG's own code (P2, on purpose) list one. No
+  package and no earlier test has a file on 4110, 4039 or 5661; 4110 has no row in the ledger, so the studio offers it.
+  OESTE may be a team whose name the game keeps (BOTAFOGO SP of the same pool had its emblem locked): the page says P2 decides.
+
+The page also asks, look only: the pools' counts (52), the options of Edit → Competitions (53) and any
+option to create or copy a team (55). Question 18a (PATRIOTAS BOYACÁ) ends with the rebase: the team has its own squad again.
+Not on the page: the unsettled parts of 13 (a code and a slot of two competitions), 8 (the setting off), 28 and 41.
 
 ---
 
@@ -1195,7 +1249,7 @@ replaced on the bench "Yes", the other ten "Yes". X2 "Accepted", both players in
 The user, 7 December 2026: "still to do ... some were tested before and rules were written, but issues with the exports
 prevented from having a good answers, so I kept the system safer the current way. rewrite the questions and needed tests
 for them and we will continue later." Questions 52 to 56 replace the open parts of 42, 15, 25 and the test of new team
-codes. **No file is built yet**: the user picks which to run first.
+codes. Files for 52, 55 and 56: *The test run of 11 December 2026* above; 53 and 54 start with the game's own exports.
 
 **Why the earlier runs gave no good answer, and how every file of 52 to 56 is built.** Each fault below made the game
 refuse or spoil a file for a reason the test was not about:
@@ -1253,7 +1307,127 @@ project. It offers a pool's free codes, and nothing says the game shows a team t
 | P2 took players from other clubs | Old clubs move as team-info files only, or after their players are given free IDs; the export says which. |
 | P3 fails where P1 passed | A pool takes a limited number: the studio counts the free places and says when none is left. |
 
-**Result:** (not tested yet)
+**Result:** Partly, 11 December 2026 (console rebased on `WEPES.zip`; the look-only step, no file imported yet).
+- The user's counts in Edit → Teams: Other Teams (Asia) 2, Other Teams (Europe) 32, Other Teams (Latin America) 32.
+  OESTE is in Other Teams (Latin America): "Yes".
+- The game's own export of OESTE (`Oeste.ted`, kept in `D:\PES21-local-test\baseline-compare\game-exports-2026-12-11`):
+  code 4110 in all three places, name OESTE, short OES, 26 players, no image names, strips on the game's own numbers.
+  `WEPES.zip` has no file for 4110 and none of its team files holds one of OESTE's 26 player IDs. This file is the way
+  back for code 4110 after P1 and P2.
+- P1 (PERSIB BANDUNG's file on 4110, no players, *Apply* off): "Refused", "prohibited".
+- P2 (the same with its 29 players, *Apply* on): **refused, "prohibited"**. The results page said "Accepted", squad "?",
+  PERSIB BANDUNG left with "?", note "team does not exit"; that answer is withdrawn (the user, 12 December 2026: "PERSIB
+  BANDUNG file was prohibited not accepted. i marked it wrong"). Nothing was imported, so there was no squad to look at.
+- So another club's file on a pool team's code is refused with and without players: the empty squad is not the reason
+  (the guess written here on 11 December is dropped). 4110 is a code the game has, so a missing code is not the reason
+  either. What is left: the game takes no file at all on OESTE's code (a team it keeps, as BOTAFOGO SP of the same pool
+  had its emblem locked), or it refuses this file's content on it. **Still open:** import the game's own `Oeste.ted`
+  back, unchanged. Accepted = the code takes files and it is the content that was refused; refused = this pool team
+  takes no file. Until then the "P1 refused, or not listed" row is what the studio goes by for a pool code a team of
+  the game sits on.
+
+**The user's corrections, 12 December 2026, and what the Roshn package's files say.**
+- The user: "the game takes teams without a league by country and puts them in the pool. not sure how, but when I
+  install Roshn league, some Malaysian teams got into the pool. Also, two new Roshn teams got into the pool instead of
+  getting into the league for unknown reason. I don't have that version now, but let's test this." On PERSIB BANDUNG's
+  file refused on OESTE's code: "because these are from different continents." On the "all in AFC" correction above:
+  "not sure if that's accurate."
+- Read off the files, not seen in the game: `WEPES.zip` has MALAYSIA on code 2409 and INDONESIA on code 2693 (in its
+  Asia national teams folder), next to the BRI SUPER LEAGUE's codes (2398 to 2408, 2689 to 2692, 2697, 2698). The Roshn
+  package (`Roshn_Saudi_League_2026-11-26.zip`, 18 team files) writes AL ETTIFAQ on 2409 and AL KHALEEJ on 2693, its
+  other clubs on BRI SUPER LEAGUE codes and four on AFC Champions League codes. The console counts 2 teams in Other
+  Teams (Asia). If 2409 and 2693 are that pool's two codes, both things the user saw follow from the codes alone: a
+  "Malaysian team" in the pool (MALAYSIA) and two Roshn clubs in the pool instead of the league. A guess until the game
+  says which two teams the pool lists.
+- The team block's country number (+14) is not set with any care in either package (the BRI SUPER LEAGUE's clubs carry
+  nine different numbers, the Roshn clubs eight), and those clubs still showed in their league.
+
+**Second run, built 12 December 2026** (`D:\PES21-local-test\final-exports\game-tests-2026-12-12-pools\WEPES`, console
+on `WEPES.zip`). Export check: its one must-fix finding is two files for one code (2409 and 4110), which the test is made of: they are imported in separate steps.
+1. Look only: which two teams does Other Teams (Asia) list? (MALAYSIA and INDONESIA expected.)
+2. `a1_A1_5174_team_only.ted` (*Apply* off): PERSIB BANDUNG, an Asian club, on 5174 (AL ETTIFAQ's, Other Teams (Asia)) with no players. `a2_L1_4110_team_only.ted`
+   (*Apply* off): O'HIGGINS (Campeonato AFP PlanVital, Chile), a Latin American club, on OESTE's 4110 with no players.
+   Accepted or refused, and where each shows (which pool, under which name).
+3. `b1_A2_5174_players.ted` and `b2_L2_4110_players.ted` (*Apply* on): the same two with their players.
+4. Restore: `zz_restore_5174` (AL ETTIFAQ), `zz_restore_4110` (the game's own OESTE), `zzz_restore_2403`, `zzz_restore_2541`.
+
+| The game shows | What it means for the app |
+|---|---|
+| Step 1 lists MALAYSIA and INDONESIA | A pool team is in its pool by its code; 2409 and 2693 are Other Teams (Asia)'s codes. |
+| A1 or A2 accepted, shown in Other Teams (Asia) | A pool code takes a club of its continent: an old Asian club is kept by giving it one of the pool's codes (two in Asia). |
+| L1 or L2 accepted, shown in Other Teams (Latin America) | The user's continent point holds: the studio offers a pool's codes only to clubs of that pool's continent. |
+| L1 and L2 refused too | Not the continent: OESTE's code takes no other club (import the game's own file back to tell a locked team from locked content). |
+| A team shows in a pool whose code is not that pool's | The game places it by something else (the country): the files are compared to find what. |
+
+**Result (second run):**
+- Step 1, 12 December 2026, the user: Other Teams (Asia) lists "Al Ittihad and Al Ettifaq". So the console has the Roshn
+  clubs, not MALAYSIA and INDONESIA, and the guess above (2409 and 2693) is half wrong. In the Roshn package AL ETTIFAQ
+  is on 2409 and AL ITTIHAD on **2407** (PSM MAKASAR's code in `WEPES.zip`); AL KHALEEJ on 2693 is not in the pool.
+  Read off the files: 2407 and 2409 look like the pool's two codes. The Roshn files on them carry country numbers 152
+  and 7, while their neighbours with the same numbers (AL AHLI SAUDI 152; AL FATEH and AL WEHDA 7) are not in the pool,
+  so the country number does not explain it. In `WEPES.zip` both codes carry country number 240 (PSM MAKASAR and
+  MALAYSIA; so do UZBEKISTAN and PAKHTAKOR). Which code each of the two is on in the game was not looked at.
+- The user, the same day, asked whether the Roshn league is on the console: "No, only WEPES". So the reading just above
+  is wrong too (withdrawn). What the files say instead: the game's own team list (`assets/pes21-teams.json`) has two
+  teams in Other Teams (Asia), on codes **289** and **5174**; `WEPES.zip` writes AL ITTIHAD on 289 and AL ETTIFAQ on 5174
+  (in its AFC Champions League folder). That is exactly what the console lists. So: **the pool is those two codes, and
+  the option file put two other clubs on them, which the game shows there.** 2407, 2409 and 2693 are codes of the game's
+  PAS League (20 codes): the BRI SUPER LEAGUE's 18 clubs are on 18 of them and MALAYSIA and INDONESIA on the other two.
+  The Roshn package's AL ETTIFAQ (2409) and AL KHALEEJ (2693) are on those two; what the user saw of them in a pool
+  cannot be looked at again without that install.
+- The test folder was rebuilt for this console: the Asian side is on 5174 (`a1_A1_5174_team_only.ted`,
+  `b1_A2_5174_players.ted`: PERSIB BANDUNG, without and with its 29 players), with `zz_restore_5174` (AL ETTIFAQ's own
+  file and pictures) and `zzz_restore_2403` (PERSIB BANDUNG gets its players back). The Latin side is unchanged.
+- Steps 2 to 4, 12 December 2026, console on `WEPES.zip`, the user's ticks on a checklist (an unticked line is "not seen"):
+  - `a1_A1_5174_team_only.ted` (PERSIB BANDUNG on 5174, no players, *Apply* off): accepted; T52 PERSIB BANDUNG is in
+    Other Teams (Asia) where AL ETTIFAQ was, with PERSIB BANDUNG's crest and kits; the pool still has 2 teams. "PERSIB
+    BANDUNG still in the BRI SUPER LEAGUE with 29 players" was not ticked.
+  - `a2_L1_4110_team_only.ted` (O'HIGGINS on OESTE's 4110, no players, *Apply* off): accepted; O'HIGGINS still in
+    Campeonato AFP PlanVital, Chile with 31 players. "In Other Teams (Latin America) in OESTE's place" and "pool still
+    has 32 teams" were not ticked.
+  - `b1_A2_5174_players.ted` (*Apply* on): accepted; the pool team has 29 players, all by name; PERSIB BANDUNG in the BRI
+    SUPER LEAGUE lost those players.
+  - `b2_L2_4110_players.ted` (*Apply* on): accepted; the pool team has 31 players, all by name; O'HIGGINS in its league
+    lost those players.
+  - Restores: AL ETTIFAQ back with 25 players, OESTE back with 26, PERSIB BANDUNG 29 again, O'HIGGINS 31 again.
+  - The user's note: "we established that you cannot move or replace a league team that is fixed by the game. you tried
+    with the wrong team O'Higgins." O'HIGGINS plays in Campeonato AFP PlanVital, Chile, a league the game keeps the teams
+    of; a test that moves a club takes one from a league the game does not fix.
+- **What it answers.** A team is in a pool by being written on one of the pool's codes: the game showed PERSIB BANDUNG in
+  Other Teams (Asia) on 5174, without and with players, and the pool kept its size (the file replaces the team on that
+  code). A pool code takes a club's file of its own continent (an Asian club on an Asia pool code; a Latin American
+  club's file on OESTE's code, where the Asian club's file was "prohibited" on 11 December): the user's continent point
+  holds on these two. An empty squad is accepted on a pool code. A team file with players takes them from the club
+  that held them, as everywhere else.
+- The user, 12 December 2026, on "the pool does not grow": "the pool can grow. i already said that. i saw Asia pool go
+  up to 10 teams. i think the maximum is 32." So the line above holds only for a file on a code the pool already has;
+  how the pool got to 10 is not known. Asked to check the OpGeneral option file (`OpGeneral Octubre 2026.zip`, 553
+  team files): it has **no** file on the pool's two codes (289 Beijing OB, 5174 Tianjin B), so by its files Other Teams
+  (Asia) would show the game's own two. It fills all 32 AFC Champions League codes, all 16 Thai League and all 16
+  Chinese Super League codes, none of the J1 or J2 codes, and 6 of the 20 PAS League codes, with teams that are not
+  Asian (INTER MIAMI FC, CANADÁ, RD CONGO, HAITÍ, CURAZAO, CABO VERDE); the other 14 PAS League codes have no file.
+  Which install showed 10 teams, and which teams they were, is what would explain it.
+- Asked which teams made up the 10: "i don't remember, but a mix between Malaysian teams and roshn." One count from the
+  files that gives 10 (a guess, not seen): the Roshn package over `WEPES.zip` writes 14 of the PAS League's 20 codes. The
+  pool's own two (AL ITTIHAD, AL ETTIFAQ of `WEPES.zip`), the six BRI SUPER LEAGUE clubs it does not overwrite (AREMA FC
+  200, BHAYANGKARA LAMPUNG FC 2398, BALI UNITED 2399, ADHYAKSA F.C. BANTEN 2400, PERSITA TANGERANG 2401, MADURA UNITED
+  2689) and its two clubs on the codes `WEPES.zip` gives MALAYSIA and INDONESIA (AL ETTIFAQ 2409, AL KHALEEJ 2693) make
+  10, and fit "two new Roshn teams got into the pool instead of the league". No byte of the team files sets those codes
+  apart (compared 12 December), so if this is what happened the game decides it from something else. Reproducing it
+  needs the Roshn package imported over `WEPES.zip` again.
+- Asked "does the competition file hold the country code?" (12 December 2026): no field of it reads as one. Read from
+  the 53 competition files of `WEPES.zip`: the two-byte value at byte 108 is not a country (Premier League 0, LaLiga,
+  MLS and BRI SUPER LEAGUE all 140, the English cups 711, Bundesliga and the Dutch super cup both 701), nor is the one
+  at byte 106 (Premier League, LaLiga and Africa Cup of Nations all 48). The four-byte values at bytes 84 and 88 are 0
+  in every file but MLS (166 and 167; 166 is NEW ZEALAND's country number in the team files, 167 is no national
+  team's): what they are is not known. The Roshn package's league file differs from the BRI SUPER LEAGUE file it
+  replaces in bytes 106, 108, 109 and 111 and the names only. A reading of the files, not a game result.
+- **Still open.** What OESTE's place showed with the O'HIGGINS file (the name line was not ticked); the Latin side run
+  again with a club of a league the game does not fix; whether a file of another continent is refused on every pool
+  code or only on OESTE's; Other Teams (Europe); and what the game goes by when it refuses: the two files of this run
+  carried the country number of their own club (PERSIB BANDUNG 38, O'HIGGINS 147), so "the club's continent" and "the
+  country number in the file" cannot be told apart yet. A file of an Asian club on OESTE's code with a Latin American
+  country number would tell. The studio checks the club's continent since 12 December 2026 (`poolContWhy`).
 
 ---
 
@@ -1293,7 +1467,21 @@ of that league is in it in the game; the Summary lists the moves that cannot be 
 | A place is found and N1 or N2 changes the count | The studio writes it: a league's size is set on the competition's page, within what the test showed. |
 | The count changes but League mode breaks | Offered only within the sizes seen working; the page says which. |
 
-**Result:** (not tested yet)
+**Result:** Partly, 11 December 2026 (steps 1 and 2; nothing imported).
+- Step 1, the user: an option exists ("Yes"). "i can only swap teams between leagues within the same continent. no empty
+  slots visible. this option does not increase or reduce league or pool size." This replaces the note of 24 November
+  that Edit had no swap option. Where the game keeps a swap is not known: step 3 (swap one team, export again) is open.
+- Step 2, the game's own exports (`EngLg1.ced` Premier League, 20 teams; `EngLg2.ced` Sky Bet Championship, 24; both 852
+  bytes, read from the files, not seen in the game): the two differ only in the code (80), the slot (104), byte 106 (8
+  and 9), bytes 108 to 109 (0 and 711), the title and the logo's name. **No size and no list of teams.** Against the
+  option file's own files the game changed byte 106 only (48 → 8, 11 → 9: it reads as the number the game gave the
+  logo) and, in the Championship's, byte 840 (1 → 7).
+- The two teams: `QunPrk.ted` (QUEENS PARK RANGERS, 1327) is the option file's file with 7 bytes changed, all picture
+  numbers the game gave (crest number at 88, 13 → 107; the first three kit records' strip numbers, 40 to 42 → 322 to
+  324); same 27 players, same order table. `ManU.ted` (MANCHESTER UNITED, 100, a team `WEPES.zip` has no file for):
+  11 players left, no image names.
+- So far the first row of the table: no size or list in the files, and the one option found does not change a size. N1
+  and N2 have no place to write and are not built.
 
 ---
 
@@ -1334,7 +1522,10 @@ ways.
 | G2 refused, G1 not | Only the game's own range works: the studio uses that range alone. |
 | G3 or G4 fails | New players go in one team, or a few, at a time: the export splits them and says so. |
 
-**Result:** (not tested yet)
+**Result:** Partly, 11 December 2026 (step 1; nothing exported). The user: "i created a player, it was added to
+\"created players\" list. but there is no way to add him to a team in the game. So many players in this list, non is
+assigned to a team." Export: "Could not". So the game gives no file of a created player in a team, and G1 to G4 have no
+record written by the game to copy. The lock on new IDs stays.
 
 ---
 
@@ -1366,7 +1557,9 @@ project without one.
 | T2 accepted, T1 refused | The game has places it does not list: those codes join the game's list as free codes of their league or pool. |
 | T1 accepted | The game adds teams from files: the studio offers a new code when a league or pool is full, within what the test showed. |
 
-**Result:** (not tested yet)
+**Result:** 11 December 2026. Any option to create a team, or to copy one: "No" (the user). T1 (5661) and T2 (4039),
+without players, *Apply* off: "Refused", "prohibited". T3 on both codes with the 23 players, *Apply* on: "Refused". The
+first row: new team IDs do not exist. The message on this console is "prohibited", not the "doesn't exist" of 3 December.
 
 ---
 
@@ -1403,7 +1596,15 @@ rating in the game, and the same for the other man where there is one)
 | E3 accepted and he shows as himself | Such a number works as a new ID: it joins question 54's answer, and the studio may use it for a player who has no ID. |
 | E3 and E4 refused | eFootball's numbers are only for looking a player up; nothing else changes. |
 
-**Result:** (not tested yet)
+**Result:** 11 December 2026 (console on `WEPES.zip` alone; *Apply player and squad data* on).
+- E1 (HUACHIPATO, unchanged): accepted, squad as before ("Yes").
+- E2 (U. DE CONCEPCIÓN, M. GONZÁLEZ moved to 117068): accepted. No. 10 is "A CMF, as before"; his face and ratings:
+  "Can't tell". O'HIGGINS's no. 27 M. GONZÁLEZ: "Gone (30)". The number took the other man from his club: the first row.
+  An eFootball number is never written as an ID, for good.
+- E3 (DEPORTES LA SERENA, F. DIAZ moved to 175377, held by no option-file team): accepted, F. DIAZ no. 32 shows "By
+  name". One player, one number; his face was not asked. Whether the game's own database holds 175377 is not known, so
+  this does not open the lock on new IDs (question 54).
+- E4 was not built.
 
 ---
 
@@ -1432,7 +1633,7 @@ Armband, Markings, Paste Image.
   bit 2, 47/37/19 (gold) at byte 67, 63/63/63 at byte 72. Four blocks of five bytes in the menu's order, and the only
   gold one is the chest number's. Across the 793 strip records the name and squad number colours are the same in 768.
 
-**Still to test** (no file is built yet; a team with its own strips, snapshot first)
+**Still to test** (the file is built: `b5_K57_178_colours.ted`, FULHAM FC, the run of 11 December 2026; the steps as first written:)
 1. On Teams, the team, Kits, set the Outfield 1st *Name print* to pink (63 / 0 / 63), *Squad number* to yellow (63 / 63 /
    0), *Chest number* to green (0 / 63 / 0), *Shorts number* to cyan (0 / 63 / 63), *Shorts* to orange (63 / 32 / 0)
    and *Socks* to red (63 / 0 / 0). Export *Changes only*, *Save on
@@ -1447,7 +1648,14 @@ Armband, Markings, Paste Image.
 | Accepted, a part unchanged | That control leaves the Kits tab until its place is read from a game export with the colour set in Edit mode. |
 | Refused | The four controls leave the Kits tab, and the message is written here. |
 
-**Result:** (not tested yet)
+**Result:** 11 December 2026 (FULHAM FC, `b5_K57_178_colours.ted`): accepted. Name print, squad number, chest number,
+shorts number, shorts and socks all answered "Yes". The user: "the colors work, but shorts chest number is off. and
+shirt, short, and socks colors stored but not changed due to image being pasted." So the four font colours are where the
+Kits tab writes them; the shorts and socks colours are stored and do not show while the strip has a pasted image. The
+user, 12 December 2026: "the number on the chest was "off" means hidden. i need to add this to the editor so that i can
+turn it on or off when i need based on the kit image." The test file differs from the option file's FULHAM FC file in the
+six colour fields only (17 bytes, all inside bytes 33 to 74 of the 1st strip's record), so the test did not hide the
+number: the option file's strip has it off. Where the switch is kept is question 59.
 
 ## 58. Which way does the game lay a kit sheet's collar piece round the neck?
 
@@ -1472,4 +1680,60 @@ of the neck. *Depends on it:* rule book "The collar on the player is that piece"
 | Yellow at the back of the neck | Start the piece at the middle of the front in `kpCollar`. |
 | Something else (the piece repeated, or only part of it used) | Written here, and `kpCollar` follows it. |
 
-**Result:** (not tested yet)
+**Result:** 11 December 2026 (CRYSTAL PALACE, `T58 COLLAR.png`): accepted, the shirt as before. Against the neck:
+"Pink" (the piece's bottom row is at the neck, as built). The yellow block: "Back". The piece's middle is at the back of
+the neck and its ends meet at the front; `kpCollar` was changed the same day. Left to right or right to left is not tested.
+
+## 59. Where does a strip keep the display of its markings: name print on or off, chest number on or off, shorts number left, right or off?
+
+**Why it matters:** the user, 12 December 2026: "the number on the chest was "off" means hidden. i need to add this to
+the editor so that i can turn it on or off when i need based on the kit image", and "not only chest number, short number
+can be left or right or off, and back name can be off." A kit picture that has no room for a chest number, or carries
+its own, needs the game's number hidden; the Kits tab can set the markings' colours (57) but not whether they show.
+The game's Edit, Strip, Markings has the three switches (the film of DEPORTIVO ALAVÉS, 7 December 2026: Name Print
+Display On, Chest Number Display On, Shorts Number Display Left, Right or Off). *Depends on it:* rule book "A kit card
+shows the colours the game lets you set on a strip"; `TED.strips`, `TED.detWrite` (app-team-files.js), `kgHTML`, `kgSet`
+(app-team-detail.js).
+
+**What reading the option file gave (12 December 2026): nothing to build on.** Two strips are known: DEPORTIVO ALAVÉS 1st
+(chest number on, from the film) and FULHAM FC 1st (hidden, the user's report). Their records differ in many bits, and
+bytes 60 to 61, 65 to 66 and 70 to 71 before the colours are zero in all 834 strips, so the switches are not beside the
+colours; bytes 48 to 57 are three more colours. Byte 87 bit 1 is on for ALAVÉS and off for FULHAM FC, but it is on for
+every national team's 1st strip and off for every 2nd and goalkeeper's strip, which is not how chest numbers are worn.
+No place is named, and no control is offered on a guess.
+
+**Test** (one team, FULHAM FC, Outfield 1st strip; nothing is imported, the game writes the files)
+1. Export FULHAM FC's team file from the game as it is (Edit, Data Management, Export). Name it A.
+2. In Edit, Strip, Outfield Player's 1st, Markings: change **only** Chest Number, Display to On. Export again: B.
+3. Change only Shorts Number, Display to the next value (note which: Left, Right or Off). Export: C. Change it once
+   more to the third value. Export: D.
+4. Change only Name Print, Display to Off. Export: E.
+5. Write down what each of the three was before step 2, and put the strip back as it was (or import FULHAM FC's file
+   from `WEPES.zip` with its pictures).
+Files are compared game export to game export (A with B, B with C, C with D, D with E), never with the option file: the
+game changes other bytes when it writes a team (`QunPrk.ted`, 53).
+
+| The files show | What it means for the app |
+|---|---|
+| One place changes per switch, the same in every step | The Kits tab gets *Name print: shown / hidden*, *Chest number: shown / hidden*, *Shorts number: left / right / hidden* under each kit, written by `TED.detWrite`; then one import of a file with them changed confirms it. |
+| A switch changes more than one place | All of them are written together; the same control. |
+| Nothing changes between two exports | The switch is not in the team file: the control is not offered, and the Kits tab says the game's Edit sets it. |
+
+**Result:** 12 December 2026. The user exported FULHAM FC five times (`FulhamA.ted` to `FulhamE.ted`, kept in
+`D:\PES21-local-test\baseline-compare\game-exports-2026-12-12`), one switch of the Outfield 1st strip changed between each.
+Each pair differs in exactly one byte of the whole file, in the 1st strip's record (132 bytes from 1668):
+- A to B (Chest Number on): byte 39, 01001111 to 11001111. **Chest number: bit 7, 1 shown, 0 off.**
+- D to E (Name Print off): byte 39, 11001111 to 10001111. **Name print: bit 6, 1 shown, 0 off.**
+- B to C and C to D (Shorts Number, twice): byte 88, 00110100 to 01010100 to 00010100. **Shorts number: bits 5 and 6**, value 1
+  at the start, then 2, then 0.
+- The user, the same day, asked what the game showed for export C: "Right". So **0 is Off, 1 is Left, 2 is Right**
+  (the starting value was Left, the third Off). The user: "right means the player's right thigh", so left and right
+  are the player's own, not the viewer's.
+- A differs from the option file's FULHAM FC file in 8 bytes only (the crest number and the three strip numbers the game
+  gives on import, as in `QunPrk.ted`), none of them these.
+- Across the option file's 834 strips: name print shown on 825, chest number shown on 156, shorts number 1 on 627, 2 on
+  203, off on 4. DEPORTIVO ALAVÉS's 1st strip has the chest number off in the option file, so the "Display On" read off the
+  film of 7 December was another setting's or another file's; byte 87 bit 1, the guess above, is not it.
+- The Kits tab got the three controls the same day (`TED.MARK`, `TED.stripMarks`, `TED.detWrite`, `kgmHTML`, `CH.kgMark`,
+  `team.det.marks`). In the local studio, the four changes written onto export A's bytes give exactly the bytes of B, C, D
+  and E. A file written by the studio with a switch changed has **not been imported yet**: do it with the next round.

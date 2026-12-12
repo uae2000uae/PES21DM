@@ -226,7 +226,7 @@ ACT.teamComp=async el=>{const t=S.teams[el.dataset.id];if(!t)return;modal('<div 
   const cups=compsArr().filter(c=>isCupComp(c)&&c.id!==t.compId);
   const lg=why?`<p class="small"><span class="tag t-upd">can't move</span> ${esc(why)}</p>`
     :T.length?`<label class="f">Move to another league<select id="tc-move"><option value="">Stay in ${esc(curName)}</option>${T.map(g=>`<optgroup label="${esc(g.name)}${g.comp?'':' (deleted: it comes back)'} · ${g.codes.length} free code${g.codes.length===1?'':'s'}">${g.codes.map(x=>`<option value="${esc(g.key)}|${x.id}">Code ${x.id}${x.from?' · was '+esc(x.from):''}${x.may?' · the game may keep the old name here':''}</option>`).join('')}</optgroup>`).join('')}</select></label>
-      <p class="small muted" style="margin:6px 0 0">A team's league in the game is its code, so a move takes a free code of the new league and frees the old one. Only leagues with a free code are listed; a licensed team's code is left out, since the game would keep that team's name there.</p>`
+      <p class="small muted" style="margin:6px 0 0">A team's league in the game is its code, so a move takes a free code of the new league and frees the old one. Only leagues with a free code are listed, and a pool only for a club of its continent; a licensed team's code is left out, since the game would keep that team's name there.</p>`
     :`<p class="small">No other league has a free code${+t.gameId?'':' for it'}. A code is freed when a team gives its code up or is deleted (Game codes, Make room).</p>`;
   modal(`<div class="mhead"><h2>Competitions for ${esc(t.name)}</h2></div>
   <p class="small" style="margin-top:0">League: <b>${esc(curName)}</b>${+t.gameId&&!t.noCode?' · code '+t.gameId:' · no code yet'}</p>${lg}
@@ -1112,8 +1112,9 @@ ACT.kaExport=async()=>{const o=S.ui.kit;if(!o||!KA.flat)return;try{const b=await
 /* The collar is its own piece of the sheet: the strip under the front (KIT_UV.collar; the user, 2026-11-28: "the collar line
    color and type is drawn in to bottom of image"; 2026-12-10: "make the collar read its piece from the image and apply properly
    around the neck"). The whole piece is read, every row from its own left end to its own right end (a maker may draw it
-   tapered: kpCollarPiece), and laid ONCE round the neck opening: its middle at the middle of the front, its two ends meeting at
-   the middle of the back, its bottom row at the edge of the opening and its top row where the collar meets the shirt. It is
+   tapered: kpCollarPiece), and laid ONCE round the neck opening: its middle at the middle of the BACK, its two ends meeting at
+   the middle of the front (seen in the game, docs/GAME_TESTS.md 58, 11 December 2026: a block painted on the middle of the
+   piece showed at the back of the neck; before that the preview had it the other way round), its bottom row at the edge of the opening and its top row where the collar meets the shirt. It is
    a band of one width ON THE PLAYER (kpKitUV works out, for every point of the shirt near the opening, how far it is from
    the edge and how far round the neck: KP.collar), so it comes out round whatever shape that band has on the sheet. It lies
    over whatever the sheet has there, so the opening cuts the design without moving it. */
@@ -1130,10 +1131,10 @@ function kpTri(k,img,p,t){const [[x0,y0],[x1,y1],[x2,y2]]=p,[[u0,v0],[u1,v1],[u2
   const gx=(x0+x1+x2)/3,gy=(y0+y1+y2)/3,out=([x,y])=>{const l=Math.hypot(x-gx,y-gy)||1;return[x+(x-gx)/l*.9,y+(y-gy)/l*.9]};// a hair bigger, so no line shows between two patches
   k.save();k.beginPath();p.map(out).forEach((q,i)=>i?k.lineTo(q[0],q[1]):k.moveTo(q[0],q[1]));k.closePath();k.clip();k.setTransform(a,b,c,e,x0-a*u0-c*v0,y0-b*u0-e*v0);k.drawImage(img,0,0);k.restore()}
 function kpCollar(k,art){const C=KP.collar;if(!C)return;const src=kpCollarPiece(art);if(!src)return;const sw=src.width,sh=src.height,[E,W]=KP_COLLAR,TOP=Math.ceil(sh*(14-W)/(W-E))+4,BOT=Math.ceil(sh*E/(W-E))+4;
-  // the piece twice side by side (a patch may cross the join at the back), nothing above it (the shirt shows beyond the band)
+  // the piece twice side by side (u runs from the middle of the back, so half a piece on: the join of its two ends is at the front), nothing above it (the shirt shows beyond the band)
   // and its bottom row again below it (the edge itself never shows the sheet under it)
   const c=document.createElement('canvas');c.width=sw*2;c.height=TOP+sh+BOT;const x=c.getContext('2d');[0,sw].forEach(X=>{x.drawImage(src,X,TOP);x.drawImage(src,0,sh-1,sw,1,X,TOP+sh,sw,BOT)});
-  const y=d=>TOP+sh*(1-(d-E)/(W-E));C.forEach(T=>kpTri(k,c,T.p,T.t.map(([u,d])=>[u*sw,y(d)])));k.setTransform(1,0,0,1,0,0)}
+  const y=d=>TOP+sh*(1-(d-E)/(W-E));C.forEach(T=>kpTri(k,c,T.p,T.t.map(([u,d])=>[(u+.5)*sw,y(d)])));k.setTransform(1,0,0,1,0,0)}
 // the artwork on the realistic player: the shirt is drawn from the sheet itself (kpKitUV); the shorts and socks go to their
 // places on his body texture.
 // The PES 2021 kit sheet (2048 px), as the user set out on 2026-11-20 from a real kit:
