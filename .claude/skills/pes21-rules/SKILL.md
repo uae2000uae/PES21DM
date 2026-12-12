@@ -1027,9 +1027,26 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
       players who left deleted", and names anyone not moved.
     "On the spot" is read as "at Apply": a look-up's results still change nothing until they are applied (section 10).
     Not covered yet: a Claude or imported squad looks nobody up, so its leavers are Delete rows that say no source
-    knows where they went. And a player the source spells differently ("Philipp Mwene" in the option file, "Phillipp
-    Mwene" in Wikipedia's list) is still a Delete row and a New row, as before this rule: players are matched inside a
-    team by the same name only. *Where:* `idWipe`, `batchFromData`, `itemHTML`, `revLeft`, `ACT.revKeepLeft`, `applyNote`,
+    knows where they went.
+    - **A player the source spells differently is the same player, not one who left and one who joined** (the user,
+      2026-12-12: "Yes, fix it", after a Live update of 1.FSV MAINZ 05 listed "Philipp Mwene", "Philipp Tietz" and
+      "Ransford Königsdörfe" as leavers and "Phillipp Mwene", "Phillip Tietz" and "Ransford-Yeboah Königsdörffer" as
+      new, and the new Mwene took another leaver's game ID). Inside a team a player is found by the same name first.
+      Then, among the update's players nobody matches by name (in this team or any club) and the team's players no
+      one in the update claimed, two are one player when their names are close, their ages fit when both are known,
+      and no other pairing is possible on either side (two candidates = nobody is paired). He is one *Update* row
+      that says "The source calls him …: taken as the same player under another spelling, so he keeps his game ID",
+      with his new spelling among its changes; unticked, he stays as he is. Close means: the same first name (a
+      doubled letter aside, or an initial, or a second name joined on: Ransford, Ransford-Yeboah) and the same
+      surname (one letter apart, two in a long one, or cut short; with only an initial to go by, the same surname or
+      one cut short); middle names may be missing but may not differ; the same words in another order (Jae-sung Lee,
+      Lee Jae-sung) or split another way; and a player known by one name that is the first or last word of the other
+      (Silas, Silas Katompa Mvumpa), only when both ages are known and at most two years apart, since a squad can
+      hold Gabriel and Gabriel Bispo. Never paired: two players who share only a first name or only a surname
+      (Philipp Mwene and Philipp Tietz, Jude and Jobe Bellingham), or different first names one letter apart (Marco
+      and Mario Rossi). Applies to national teams too. `editDist`, `closeName`, `closePlayer`, `batchFromData`
+      (app-claude.js).
+    *Where:* `idWipe`, `batchFromData`, `itemHTML`, `revLeft`, `ACT.revKeepLeft`, `applyNote`,
     `applyBatchRun` (app-claude.js); `liveLeavers`, `runLiveTeam` (app-buckets.js); `undoEntries` (app-team-files.js);
     the *Apply all* question (app-comp-add.js).
     - *It never merges two clubs on the name alone.* A new club is the project's club of that name only when their

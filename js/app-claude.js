@@ -287,6 +287,38 @@ draftTeam=withProg(draftTeam);runPlayerRatings=withProg(runPlayerRatings);buildC
 const ID_KEEP=new Set(['gameId','ted']);
 const idWipe=f=>ID_KEEP.has(f.k)&&(f.to==null||f.to===''||f.to===0);
 const SQUAD_MAX=40;// the most players a team has in the game (rule book: At most 40 players per team)
+/* THE SAME PLAYER UNDER ANOTHER SPELLING (the user, 2026-12-12: "Yes, fix it", after a Live update of 1.FSV MAINZ 05 listed
+   "Philipp Mwene", "Philipp Tietz" and "Ransford Königsdörfe" as players who left and "Phillipp Mwene", "Phillip Tietz" and
+   "Ransford-Yeboah Königsdörffer" as new ones). Inside a team a player was found again by the same name only, so a source
+   that spells him differently deleted the player the game has and added a new one with no game ID. Now, for the players of
+   an update that match nobody by name (in this team or any club), and the team's players no one in the update claimed:
+   the two are one player when their names are close (closeName), their ages fit when both are known, and the pairing is
+   the only one possible on both sides. He is then one Update row, his new spelling among its changes, and keeps his ID.
+   closeName: the same first name (doubled letters aside: Philipp, Phillipp; or an initial; or a second name joined to
+   it: Ransford, Ransford-Yeboah) and the same surname (one letter apart, two in a long one, or cut short; with only an
+   initial to go by, the same surname or one cut short); middle names may be missing but not differ. Also the same words
+   in another order (Jae-sung Lee, Lee Jae-sung) or split another way (Heung-min, Heung Min), and a player known by one
+   name that is the first or last of the other (Silas), only when both ages are known and fit.
+   Two brothers, or two men who share only a first name
+   or only a surname, are never one player. */
+function editDist(a,b){if(a===b)return 0;const m=a.length,n=b.length;let prev=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
+function closeName(a,b){const sq=w=>w.replace(/(.)\1+/g,'$1'),tok=n=>norm(String(n||'').replace(/[-'’]/g,'')).split(' ').filter(Boolean);
+  const x0=tok(a),y0=tok(b),x=x0.map(sq),y=y0.map(sq);if(!x.length||!y.length)return false;
+  if(x.join('')===y.join(''))return true;// the same letters, joined or split another way (Heung-min, Heung Min)
+  if(x.length>1&&x.length===y.length&&x.slice().sort().join(' ')===y.slice().sort().join(' '))return true;// the same words in another order (Jae-sung Lee, Lee Jae-sung)
+  if(x.length<2||y.length<2){const one=x0.length<2?x0[0]:y0[0],many=x0.length<2?y0:x0;// one name only (Silas, Silas Katompa Mvumpa)
+    return many.length>1&&one.length>=4&&(many[0]===one||many[many.length-1]===one)}
+  const f1=x[0],f2=y[0],s1=x[x.length-1],s2=y[y.length-1],ini=f1.length===1||f2.length===1;
+  // a first name is the same but for a doubled letter (Philipp, Phillipp), an initial, or a second name joined to it (Ransford, Ransford-Yeboah)
+  if(!(f1===f2||(ini&&f1[0]===f2[0])||(Math.min(f1.length,f2.length)>=4&&(f1.startsWith(f2)||f2.startsWith(f1)))))return false;
+  const m1=x.slice(1,-1),m2=y.slice(1,-1);if(m1.length&&m2.length&&!(m1.every(w=>m2.includes(w))||m2.every(w=>m1.includes(w))))return false;// middle names that differ: two players
+  if(s1===s2)return true;const l=Math.min(s1.length,s2.length),d=editDist(s1,s2);
+  if(l>=6&&(s1.startsWith(s2)||s2.startsWith(s1)))return true;// a surname cut short (Königsdörfe)
+  return !ini&&((l>=5&&d<=1)||(l>=8&&d<=2))}// with only an initial to go by, the surname must be the same
+function closePlayer(old,inc){if(!closeName(old.name,inc.name))return false;const a=+old.age,b=+inc.age;
+  const one=norm(old.name).split(' ').length<2||norm(inc.name).split(' ').length<2;// one name only is weak (a squad can have Gabriel and Gabriel Bispo): the ages must be known and fit
+  if(!a||!b)return !one;const d=b-a;return d>=-1&&d<=(one?2:typeof DP_AGE_DRIFT==='number'?DP_AGE_DRIFT:6)}// the option file's ages can be a few years old
 function batchFromData(inc,{title,source,removeMissing,teamScope,allowWc}){
   // a footballer has one record at his club and a separate one in his national team, so players are matched across
   // clubs only: a national team's squad matches its own players and nobody else's, and clubs never match national players
@@ -314,17 +346,23 @@ function batchFromData(inc,{title,source,removeMissing,teamScope,allowWc}){
     const f=diffObj(ex,t,TEAM_PATHS.filter(k=>k!=='players')).filter(x=>{if(x.k!=='compId')return true;const to=S.comps[x.to]||(inc.comps||{})[x.to];if(to&&isCupComp(to)){if(!isLeagueComp(S.comps[ex.compId]))return true;leagueNo.push(ex.name+' → '+to.name);return false}
       if(to&&to.gameLeague&&typeof teamGameLeague==='function'&&teamGameLeague(ex)===to.gameLeague)return true;leagueNo.push(ex.name+(to?' → '+to.name:''));return false}).map(x=>Object.assign(x,{accept:true}));
     if(f.length)items.push({id:uid(),kind:'team',op:'update',teamId:ex.id,name:ex.name,fields:f,accept:true});
-    const seen=new Set();
+    const seen=new Set();const national=isNationalTeam(ex);
+    // the same player under another spelling: only among those nobody matches by name, and only when one pairing is possible
+    const closeOf=new Map();{const mine=p0=>(ex.players||[]).find(x=>x.id===p0.id)||(ex.players||[]).find(x=>norm(x.name)===norm(p0.name));
+      const claimed=new Set((t.players||[]).map(mine).filter(Boolean).map(x=>x.id)),freeEx=(ex.players||[]).filter(x=>!claimed.has(x.id));
+      const loose=freeEx.length?(t.players||[]).filter(p0=>!mine(p0)&&(national||(!gIdx.has(p0.id)&&!gName.get(norm(p0.name))))):[];
+      loose.forEach(p0=>{const c=freeEx.filter(x=>closePlayer(x,p0));if(c.length===1&&loose.filter(q=>closePlayer(c[0],q)).length===1)closeOf.set(p0,c[0])})}
     (t.players||[]).forEach(p0=>{const p=normPlayer(clone(p0));
-      const national=isNationalTeam(ex);let cur=national?null:gIdx.get(p.id);
+      let cur=national?null:gIdx.get(p.id);
       if(!cur){const inTeam=(ex.players||[]).find(x=>x.id===p.id)||(ex.players||[]).find(x=>norm(x.name)===norm(p.name));if(inTeam)cur={p:inTeam,t:ex};else if(!national){const g=gName.get(norm(p.name));if(g)cur=g}}
+      let close=false;if(!cur&&closeOf.has(p0)){cur={p:closeOf.get(p0),t:ex};close=true}
       if(!cur){if(allIds.has(p.id))p.id=uid(); // a new record of its own, never sharing another team's player id
         items.push({id:uid(),kind:'player',op:'add',teamId:ex.id,name:p.name,obj:p,accept:true});return}
       seen.add(cur.p.id);const target=Object.assign(clone(p),{id:cur.p.id});
       const f=diffObj(cur.p,target,PLAYER_PATHS).filter(x=>!idWipe(x)).map(x=>Object.assign(x,{accept:true}));
       if(cur.t.id!==ex.id&&isNationalTeam(cur.t)!==national){items.push({id:uid(),kind:'player',op:'add',teamId:ex.id,name:p.name,obj:Object.assign(clone(p),{id:uid()}),accept:true});return}
       if(cur.t.id!==ex.id)items.push({id:uid(),kind:'player',op:'move',playerId:cur.p.id,fromTeam:cur.t.id,teamId:ex.id,name:cur.p.name,fields:f,accept:true});
-      else if(f.length)items.push({id:uid(),kind:'player',op:'update',playerId:cur.p.id,teamId:ex.id,name:cur.p.name,fields:f,accept:true});
+      else if(f.length)items.push(Object.assign({id:uid(),kind:'player',op:'update',playerId:cur.p.id,teamId:ex.id,name:cur.p.name,fields:f,accept:true},close?{close:p.name}:{}));
     });
     if(squadSource&&!partialOf.has(t))(ex.players||[]).forEach(p=>{if(!seen.has(p.id))items.push({id:uid(),kind:'player',op:'remove',playerId:p.id,teamId:ex.id,name:p.name,accept:true})});
   });
@@ -383,6 +421,7 @@ function itemHTML(b,it,i){
     if(f&&revLeft(it)){lbl='Delete';const to=it.to||{},T=to.teamId&&S.teams[to.teamId];
       body=`<span class="small">${posHTML(f.p.pos)} OVR ${statHTML(ovr(f.p))} · left ${tn}. ${T?(to.coming?`An update of <b>${esc(T.name)}</b>, waiting here, adds him there, so this entry of him is deleted.`:`He is already in <b>${esc(T.name)}</b>'s squad, so this entry of him is deleted.`):to.club?`${esc(to.src||'A source')} lists him at <b>${esc(to.club)}</b>, which is not in your project.`:'No source says where he went.'} Ticked: he is deleted from your project. Unticked: he stays at ${tn}.</span>`}
     else body=f?`<span class="small">${posHTML(f.p.pos)} OVR ${statHTML(ovr(f.p))} · not in the new squad</span>`:''}
+  if(it.op==='update'&&it.kind==='player'&&it.close)body=`<span class="small">The source calls him <b>${esc(it.close)}</b>: taken as the same player under another spelling, so he keeps his game ID. Not him? Untick the row and he stays as he is.</span>`;
   if(it.op==='codeoff'){const t=S.teams[it.teamId],c=S.comps[it.compId];const has=t&&+t.gameId===+it.code&&!t.noCode;
     body=`<span class="small">${has?`Not listed in ${esc(c?c.name:'its competition')} this season, and it still holds game ID <b>${esc(it.code)}</b>. Applying takes the ID off (untick to keep the team in the game)${it.toTeam?', and <b>'+esc(it.toName||'the new team')+'</b>, which is in this season\'s list with no ID, takes it and takes over the players at it':': the code becomes a free code of the league for a team that joined'}. The team and its players stay in the studio, out of the game and of every export, and can be given a code again on Game codes.`:'It no longer holds game ID '+esc(it.code)+': nothing to do.'}</span>`}
   if(it.op==='move'){const fr=S.teams[it.fromTeam],to=S.teams[it.teamId];const f=findPlayer(it.playerId),gid=f&&(+(f.p.ted&&f.p.ted.pid)||(validGameId(f.p.gameId)?+f.p.gameId:0));

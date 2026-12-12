@@ -478,6 +478,11 @@ file no competition), so it cannot be changed. The rules that follow:
    of the project (`why` names the source), or keeps `op: remove` with `to` = `{club, src}` (not in the project) or
    `{club, teamId, src}` (that team has him already). A `remove` item of a club is shown as an offer to delete, ticked,
    with one command to untick them all.
+   Finding a player of an incoming squad in the team (`batchFromData`): by record id, then by the same name; then, for
+   club teams, by the same name in another club (a transfer). Only then by a close spelling (`closePlayer`: `closeName`
+   and ages that fit), among the incoming players with no match and the team's players nobody claimed, and only when
+   one pairing is possible on both sides. Such an `update` item carries `close` = the source's spelling; the player's
+   id, game ID and team-file entry are his own, and the name is one of the item's fields.
    **Undoing a transfer** undoes the "added" entry at the new team before the "removed" entry at the old one,
    whatever order the two teams were saved in (`undoEntries`); in saving order the player was lost.
 7. **The site's baseline is one option file, the same for everyone.** The owner uploads it to the site's packages
@@ -797,6 +802,7 @@ When this document was written, the code broke some of the rules. These are now 
 | 15 | A *Transfer* row of Process and Review (and an *Update* row matched by name) carried "game ID → empty" and "team-file entry → empty", because the source's record has neither: applying moved the player and emptied both. | Such a change is never built, shown or applied; the player moves with his ID and his team-file link. | `idWipe`, `batchFromData`, `applyBatchRun` |
 | 16 | Undoing a batch that transferred a player could lose him: the old team wanted him back while the new team still had him (left alone), then the new team let him go. | The "added" entry is undone before the "removed" one. | `undoEntries` |
 | 17 | A transfer into a team of 40 was made anyway (41 players; the export drops the rest). | It is tried again after the batch's departures and otherwise not made; the row waits. | `applyBatchRun` |
+| 18 | A player the source spells differently ("Philipp Mwene" / "Phillipp Mwene", "P. MWENE" / "Phillipp Mwene") was a player who left plus a new player: the record with his game ID was offered for deletion and the new one took whatever ID a leaver freed. (12 December 2026) | Paired by a close spelling when only one pairing is possible; one *Update* row, his ID kept. | `closeName`, `closePlayer`, `batchFromData` |
 
 Checked and kept as designed: a player's game ID (`p.gameId`, written to the game) and his team-file link (`p.ted.pid`, the
 record his data came from) can differ on purpose. The health check flags the difference per team ("linked to a different
