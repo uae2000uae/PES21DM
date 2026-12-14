@@ -240,19 +240,53 @@ function srcPoolsHTML(){const P=srcPools();if(!P.length)return'';
 function srcMoveList(){const row=(val,name,key)=>({val,name,key,free:srcFreeKey(key)});
   return{lg:compsArr().filter(c=>isLeagueComp(c)&&!isOtherPool(c)&&c.gameLeague&&!c.noCode).sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(c=>row(c.id,c.name,c.gameLeague)),
     pools:srcPools().map(p=>row('k:'+p.key,p.name,p.key))}}
-function srcMoveSelect(t,cur,M){M=M||srcMoveList();const mine=typeof teamGameLeague==='function'?teamGameLeague(t):'',ck=cur&&cur.gameLeague;
-  const o=x=>{const here=mine&&mine===x.key,far=!here&&poolContWhy(t,x.key);return `<option value="${esc(x.val)}"${(here||x.free)&&!far?'':' disabled'}${far?` title="${esc(far)}"`:''}>${esc(x.name)}${here?' · its code is there':far?' · another continent':' · '+(x.free?x.free+' free':'no free code')}</option>`};
+function srcMoveSelect(t,cur,M,sel){M=M||srcMoveList();const mine=typeof teamGameLeague==='function'?teamGameLeague(t):'',ck=cur&&cur.gameLeague;
+  const o=x=>{const here=mine&&mine===x.key,far=!here&&poolContWhy(t,x.key);return `<option value="${esc(x.val)}"${(here||x.free)&&!far?'':' disabled'}${sel&&sel===x.val?' selected':''}${far?` title="${esc(far)}"`:''}>${esc(x.name)}${here?' · its code is there':far?' · another continent':' · '+(x.free?x.free+' free':'no free code')}</option>`};
   const lg=M.lg.filter(x=>x.val!==(cur&&cur.id)),P=M.pools.filter(x=>x.key!==ck);
   return `<select data-ch="slMove" data-id="${t.id}" aria-label="Move ${esc(t.name)} to a league or a pool"><option value="">Move to…</option>${lg.length?`<optgroup label="Leagues">${lg.map(o).join('')}</optgroup>`:''}${P.length?`<optgroup label="Pools (no league to go to)">${P.map(o).join('')}</optgroup>`:''}</select>`}
-function srcListHTML(L){if(!L.length)return `<p class="why">${compsArr().some(srcListCur)?'Every team of a league with a team list from the sources is on that list, or kept by you.':'No league has a team list from the sources for this season yet: a Live update of a competition keeps one.'}</p>`;
+/* ----- Health check → Competition details → Teams that don't belong in their league (the user, 15 December 2026: "Teams not on
+   their league's list and Teams that don't belong in their league must be one group under competitions group, combining both
+   findings into suggestions. also provide 'find their league' and make it auto select the league they should move to, and
+   delete teams that do not exist in the game anymore") -----
+   One group, two findings, each row with what the studio suggests first (the primary button):
+     a team of the project filed under a league whose list from the sources does not name it (srcListAll)
+        its league is known (another league's list names it, or the look-up found it)  → Move to <league>, chosen in the list
+        the look-up found a league the project does not have                           → Move to its continent's pool, chosen
+        it is not in the game (no game ID)                                             → Delete
+        nothing known yet                                                               → Find its league
+     a code of a league that no team of the project holds, where the game still shows the option file's team (hcLeftPlaces)
+        a team on the league's list has no code                                         → A code for <that team>
+        else                                                                            → Game codes
+   Nothing changes by itself: a move is asked first, Delete asks and takes a snapshot. */
+// where a team that is not on its league's list should go: {val (a competition id, or k:<pool key>), name, why, comp|key} or null
+function lgOutTarget(t,c){if(typeof teamMoveWhy==='function'&&teamMoveWhy(t))return null;const home=srcListHome(t,c);if(home)return{val:home.c.id,comp:home.c,name:home.c.name,why:home.why};
+  const r=(typeof nlStore==='function'?nlStore():{})[t.id];if(!r||r.err||!r.league||nlSug(t))return null;
+  const cont=teamContinent(t).c,key=Object.keys(POOL_CONT).find(k=>POOL_CONT[k]===cont);if(!key||(c&&c.gameLeague===key)||poolContWhy(t,key))return null;
+  const p=srcPools().find(x=>x.key===key);return p?{val:'k:'+key,key,name:p.name,why:'its league, '+r.league+', is not in this project'}:null}
+const lgOutInGame=t=>!!(+t.gameId&&!t.noCode);
+// the teams of a league's list that the project has under it with no code: the ones a code the game still shows another team on can go to
+const lgOutNeedCode=c=>srcListCur(c)?srcListTeams(c).map(x=>x.t).filter(t=>t&&t.compId===c.id&&!t.sameAs&&!lgOutInGame(t)):[];
+function lgOutBtns(SL){const st=typeof nlStore==='function'?nlStore():{};
+  const todo=SL.filter(({c,t})=>!teamMoveWhy(t)&&!lgOutTarget(t,c)&&(!st[t.id]||st[t.id].down)).length,gone=SL.filter(({t})=>!lgOutInGame(t)&&!teamFixed(t)).length;
+  return (todo?`<button class="sm primary" data-act="slFindAll" title="Looks up the league of every team here that has no answer yet: the free sources first; what they do not have is listed in Process and Review, where Claude can be asked. The league found is then chosen in the team's row. Nothing changes until you move it.">Find their leagues (${todo})</button>`:'')
+    +(gone?`<button class="sm danger" data-act="slDelGone" title="Deletes the teams here that are not in the game (no game ID), with their players. Asks first and takes a snapshot.">Delete ${gone} not in the game…</button>`:'')}
+function lgOutHTML(L,LP){const none=!L.length&&!(LP&&LP.length);
+  if(none)return `<p class="why">${LP===null?'Reading the option files…':compsArr().some(srcListCur)?'Every team of a league with a team list from the sources is on that list or kept by you, and every team the game shows in your leagues is in your project.':'No league has a team list from the sources for this season yet (a Live update of a competition keeps one), and every team the game shows in your leagues is in your project.'}</p>`;
   const st=typeof nlStore==='function'?nlStore():{},M=srcMoveList();
-  return `<p class="why">The last update of each league kept the teams the source lists for it this season (the competition's card → <b>Team list</b>). These teams are filed under a league whose list does not name them: relegated, renamed, or never in it. Decide each one: <b>Keep</b> it where it is, <b>move</b> it to its league when that is known, send it to another league or to a pool, or <b>delete</b> it. A move is a free code of the league or pool chosen, asked first. Nothing changes by itself.</p>
-   ${srcPoolsHTML()}
-   <div class="hc-rows">${L.slice(0,300).map(({c,t})=>{const why=typeof teamMoveWhy==='function'?teamMoveWhy(t):'',home=why?null:srcListHome(t,c),r=st[t.id],inGame=+t.gameId&&!t.noCode,off=srcOffRows(t);
-     const msg=`Filed under <b>${esc(c.name)}</b>; ${esc(c.srcList.src)} does not list it there for ${esc(c.srcList.season)}. ${inGame?'In the game on code '+esc(t.gameId)+'.':'Out of the game (no game ID).'}${home?` Its league: <b>${esc(home.c.name)}</b> (${esc(home.why)}).`:''}${!home&&r&&r.note?' '+esc(r.note)+(r.league&&!r.err&&!nlSug(t)?' (not a league of this project)':'')+'.':''}${why?' '+esc(why):''}${off.length?` <b>A batch waiting in Process and Review takes its game ID off</b> (${esc(off[0][0].title||'a batch')}): Keep unticks that.`:''}`;
-     const acts=(why?'':(home?`<button class="sm primary" data-act="slPut" data-id="${t.id}" data-c="${home.c.id}">Move to ${esc(home.c.name)}</button>`:`<button class="sm" data-act="slFind" data-id="${t.id}" title="Looks the team up, in the free sources first and then with Claude. Nothing changes until you move it.">${r?'Look up again':'Find its league'}</button>`)+srcMoveSelect(t,c,M))
-       +`<button class="sm" data-act="slKeep" data-id="${t.id}" data-c="${c.id}" title="Stays in ${esc(c.name)} and is not listed here again this season">Keep</button><button class="sm" data-act="openTeamInfo" data-id="${t.id}">Open</button>${why?'':teamDelBtn(t,'nlDel','sm danger','Delete')}`;
-     return hcRow('warn',esc(t.name),msg,acts,{subject:t.id,tip:t.name})}).join('')}${L.length>300?hcMoreRow(L.length-300,''):''}</div>`}
+  const rowA=({c,t})=>{const why=typeof teamMoveWhy==='function'?teamMoveWhy(t):'',tg=why?null:lgOutTarget(t,c),r=st[t.id],inGame=lgOutInGame(t),off=srcOffRows(t);
+    const tx=tg&&[...M.lg,...M.pools].find(x=>x.val===tg.val),full=!!(tx&&!tx.free&&teamGameLeague(t)!==tx.key);// chosen, but no free code there yet
+    const msg=`Filed under <b>${esc(c.name)}</b>; ${esc(c.srcList.src)} does not list it there for ${esc(c.srcList.season)}. ${inGame?'In the game on code '+esc(t.gameId)+'.':'Not in the game (no game ID).'}${tg?` Suggested: <b>move to ${esc(tg.name)}</b> (${esc(tg.why)}).${full?' It has no free code yet: a team there has to give its code up first (Game codes, Make room).':''}`:!inGame&&!why?' Suggested: <b>delete</b> it, or find its league.':''}${!(tg&&tg.comp)&&r&&r.note?' '+esc(r.note)+(r.league&&!r.err&&!nlSug(t)?' (not a league of this project)':'')+'.':''}${why?' '+esc(why):''}${off.length?` <b>A batch waiting in Process and Review takes its game ID off</b> (${esc(off[0][0].title||'a batch')}): Keep unticks that.`:''}`;
+    const find=`<button class="sm${tg||!inGame?'':' primary'}" data-act="slFind" data-id="${t.id}" title="Looks the team up, in the free sources first and then with Claude. Nothing changes until you move it.">${r?'Look up again':'Find its league'}</button>`;
+    const acts=(why?'':(tg?`<button class="sm primary" data-act="slPut" data-id="${t.id}" ${tg.comp?`data-c="${tg.comp.id}"`:`data-k="${tg.key}"`}>Move to ${esc(tg.name)}</button>`:'')+srcMoveSelect(t,c,M,tg&&tg.val)+(tg&&tg.comp?'':find))
+      +`<button class="sm" data-act="slKeep" data-id="${t.id}" data-c="${c.id}" title="Stays in ${esc(c.name)} and is not listed here again this season">Keep</button><button class="sm" data-act="openTeamInfo" data-id="${t.id}">Open</button>${why?'':teamDelBtn(t,'nlDel','sm danger'+(!tg&&!inGame?' primary':''),'Delete')}`;
+    return hcRow('warn',esc(t.name),msg,acts,{subject:t.id,tip:t.name})};
+  const need=new Map();
+  const rowB=x=>{if(!need.has(x.c.id))need.set(x.c.id,lgOutNeedCode(x.c));const N=need.get(x.c.id),n=N[0];
+    return hcRow('warn',esc(x.name)+' <span class="small muted">in '+esc(x.c.name)+'</span>',esc('Code '+x.code+'. The game still shows it in this league: no team of your project holds this code'+(x.own?'. In your project '+x.own.name+(x.own.parked?' is kept out of the game':' has no code'):'')+'.')+(n?` Suggested: <b>give a code to ${esc(n.name)}</b>, which ${esc(x.c.srcList.src)} lists in this league and has no code${N.length>1?' ('+(N.length-1)+' more like it)':''}.`:' To replace it, give its code to a team of this league.'),
+      (n?`<button class="sm primary" data-act="codeGive" data-kind="team" data-x="${n.id}" title="Opens A code for ${esc(n.name)}: the free codes of ${esc(x.c.name)}, ${x.code} among them">A code for ${esc(n.short||n.name)}…</button>`:'')+`<button class="sm" data-act="hcCodes" data-tab="team">Game codes</button>`,{tip:x.name})};
+  return `<p class="why">Two findings in one place. <b>A team of your project</b> is filed under a league whose list from the sources (the competition's card → <b>Team list</b>) does not name it this season: relegated, renamed, or never in it. <b>A team the game still shows</b> sits on a code of one of your leagues that no team of your project holds, so the export does not replace it. Each row says what is suggested first: move the team to its league, send it to a pool, delete it when it is not in the game, or give the code to a team of the league that has none. <b>Find their leagues</b> looks the teams up and chooses the league in each row. A move is a free code of the league or pool chosen, asked first. Nothing changes by itself; no file can hide or remove a team from a league.</p>
+   ${L.length?srcPoolsHTML():''}
+   <div class="hc-rows">${L.slice(0,300).map(rowA).join('')}${L.length>300?hcMoreRow(L.length-300,''):''}${LP===null?'<div class="hc-row hc-issue"><span></span><span class="hc-main"><span class="hc-msg">Reading the option files for the teams the game still shows…</span></span><span class="acts"></span></div>':(LP||[]).slice(0,200).map(rowB).join('')}</div>`}
 ACT.slKeep=el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c];if(!t||!c||!c.srcList)return;const off=srcOffRows(t);off.forEach(([b,i])=>{i.accept=false;saveBatch(b)});
   histLabel('Keep '+t.name+' in '+c.name,'Health',()=>{t.srcKeep=srcKeepKey(c);saveTeam(t)});toast(t.name+' stays in '+c.name+(off.length?'; the waiting batch no longer takes its game ID off':'')+'. To list it again: the competition\'s card → Team list','ok');rerender()};
 ACT.slUnkeep=el=>{const t=S.teams[el.dataset.id];if(!t)return;histLabel('Stop keeping '+t.name,'Health',()=>{delete t.srcKeep;saveTeam(t)});const c=S.comps[el.dataset.c];if(c)modal(srcListModal(c),true);else rerender()};
@@ -266,7 +300,17 @@ async function srcPoolMove(t,key){if(!t||!OTHER_POOL_KEYS.has(key))return false;
   return teamMoveTo(t,key,x.id)}
 ACT.slFind=el=>{const t=S.teams[el.dataset.id];if(!t)return;if(nlJob()){toast('A search is already queued; follow it in the progress bar','err');return}
   delete nlStore()[t.id];nlSave();queueAdd([{type:'nlFind',ids:[t.id],any:true,season:S.settings.season,label:'Find its league: '+t.name}]);toast('Looking up the league of '+t.name+': the answer appears on its row','ok')};
-ACT.slPut=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c];if(!t||!c)return;await srcMove(t,c);rerender()};
+ACT.slPut=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c],k=el.dataset.k;if(!t||(!c&&!k))return;if(c)await srcMove(t,c);else await srcPoolMove(t,k);rerender()};
+// every team of the group with no answer yet, in one look-up: the league found is then chosen in each row
+ACT.slFindAll=()=>{if(nlJob()){toast('A search is already queued; follow it in the progress bar','err');return}const st=nlStore();
+  const ids=srcListAll().filter(({c,t})=>!teamMoveWhy(t)&&!lgOutTarget(t,c)&&(!st[t.id]||st[t.id].down)).map(x=>x.t.id);if(!ids.length){toast('Every team here already has an answer','ok');return}
+  queueAdd([{type:'nlFind',ids,any:true,season:S.settings.season,label:'League of '+hcPl(ids.length,'team')+' not on their league\'s list'}]);toast('Queued: '+hcPl(ids.length,'team')+'. Follow it in the progress bar; the league found is chosen in each row.','ok')};
+// the teams of the group that are not in the game: deleted together, asked first (the same delete as nlDel)
+ACT.slDelGone=async()=>{await fixedReady();const pick=()=>srcListAll().map(x=>x.t).filter(t=>!lgOutInGame(t)&&!teamFixed(t));const L=pick();if(!L.length){toast('No team here is out of the game','');return}
+  const pl=L.reduce((n,t)=>n+(t.players||[]).length,0);
+  if(!await ask('Delete '+hcPl(L.length,'team')+' not in the game?',`<ul class="small">${L.slice(0,15).map(t=>`<li><b>${esc(t.name)}</b> · ${esc(compName(t.compId)||'no competition')}</li>`).join('')}${L.length>15?`<li>… and ${L.length-15} more</li>`:''}</ul>${L.length===1?'It is':'They are'} not on ${L.length===1?'its league\'s':'their leagues\''} list for ${esc(S.settings.season)} and ${L.length===1?'has':'have'} no game ID, so the game does not have ${L.length===1?'it':'them'}. Deleted with ${hcPl(pl,'player')} and any cup copies; no code is freed. A snapshot is taken first so you can restore them.`,'Delete '+L.length,true))return;
+  const ok=new Set(L.map(t=>t.id)),now=pick().filter(t=>ok.has(t.id));if(!now.length)return;await takeSnapshot('Before deleting '+hcPl(now.length,'team')+' not in the game',true);
+  histLabel('Health check: '+hcPl(now.length,'team')+' not in the game deleted','Health',()=>nlDrop(now));toast(hcPl(now.length,'team')+' deleted','ok');rerender()};
 CH.slMove=async el=>{const t=S.teams[el.dataset.id],v=el.value||'';if(!t||!v){rerender();return}if(v.startsWith('k:'))await srcPoolMove(t,v.slice(2));else if(S.comps[v])await srcMove(t,S.comps[v]);rerender()};
 // the competition's card: one line, and the list itself in a window
 function srcListLine(c){if(!c||!c.srcList||!c.srcList.teams)return'';const L=c.srcList,off=srcListOff(c).filter(x=>!x.kept).length,old=L.season!==S.settings.season;
@@ -280,7 +324,7 @@ function srcListModal(c){const L=c.srcList,R=srcListTeams(c),off=srcListOff(c);
    ${off.length?`<h3 style="margin-top:12px">In this competition, not on the list (${off.length})</h3><div style="max-height:24vh;overflow:auto"><table><tbody>${off.map(x=>`<tr><td>${esc(x.t.name)}</td><td class="small">${x.kept?'kept by you':'to decide in the Health check'}</td><td style="text-align:right">${x.kept?`<button class="sm" data-act="slUnkeep" data-id="${x.t.id}" data-c="${c.id}">Stop keeping</button>`:''}<button class="sm" data-act="openTeamInfo" data-id="${x.t.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin-top:10px">Every team of this competition is on the list.</p>'}
    <div class="row end" style="margin-top:14px">${off.some(x=>!x.kept)&&srcListCur(c)?'<button data-act="srcListHealth">Decide in the Health check</button>':''}<button class="primary" data-act="close">Close</button></div>`}
 ACT.srcListOpen=el=>{const c=S.comps[el.dataset.id];if(!c||!c.srcList)return;modal(srcListModal(c),true)};
-ACT.srcListHealth=()=>{closeModal();location.hash='health';toast('Health check → Team details → Teams not on their league\'s list','')};
+ACT.srcListHealth=()=>{closeModal();location.hash='health';toast('Health check → Competition details → Teams that don\'t belong in their league','')};
 /* ----- Teams without a league: find its league (same pattern as "Find his current team") -----
    One queued job: the Transfermarkt dataset by team name (it knows each country's top league), then Claude for whoever is left,
    choosing from the project's own leagues. The answer is kept per team and season in this browser and only suggests. */
@@ -296,7 +340,7 @@ function nlMatch(league,country){const L=nlLeagues(),cn=norm(country||'');const 
   if(best&&bs>=(inC.length?0.5:0.85))return best;return inC.length===1?inC[0]:null}
 const nlJob=()=>jobsArr().find(j=>j.type==='nlFind'&&(j.status==='queued'||j.status==='running'));
 // Two kinds of team are looked up: one in no league, and one filed under a league whose list from the sources does not name it
-// (Teams not on their league's list). The second kind is told from the project as it is now, not from a flag on the job: the
+// (Health check, Teams that don't belong in their league). The second kind is told from the project as it is now, not from a flag on the job: the
 // job that comes back from Ask Claude carries only the ids.
 async function runNlFind(j,signal){const offAt=new Map(srcListAll().map(x=>[x.t.id,x.c])),st=nlStore(),teams=(j.ids||[]).map(id=>S.teams[id]).filter(t=>t&&!t.sameAs&&!isNationalTeam(t)&&(j.any||offAt.has(t.id)||clubNoLeague(t)));if(!teams.length){aiLog('  Nothing left to look up');return}
   const got=new Set(),hint=new Map(),down=[];progSetTotal(1+Math.ceil(teams.length/20));

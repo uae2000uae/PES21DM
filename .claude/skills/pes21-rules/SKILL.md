@@ -1699,7 +1699,20 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **The card** (Competitions) says "N teams as per <source> (season · date)", how many teams filed under it are not
     on the list, and opens *Team list*: every listed team with where it is in the project, and the teams of the
     competition that are not listed (those kept by you can be listed again: *Stop keeping*).
-  - **Health check → Team details → Teams not on their league's list** (Should fix) lists the teams filed under a
+  - **One group for both findings** (the user, 15 December 2026: "Teams not on their league's list and Teams that
+    don't belong in their league must be one group under competitions group, combining both findings into suggestions.
+    also provide 'find their league' and make it auto select the league they should move to, and delete teams that do
+    not exist in the game anymore"). **Health check → Competition details → Teams that don't belong in their league**
+    (Should fix) holds the teams of the project not on their league's list and the codes of a league where the game
+    still shows the option file's team (`hcLeftPlaces`). Every row leads with what is suggested (the primary button, and
+    "Suggested: …" in its text): *Move to <league>* when its league is known, that league chosen in the *Move to…* list;
+    *Move to <its continent's pool>* when the look-up found a league the project does not have; *Delete* when the team
+    is not in the game (no game ID); *Find its league* when nothing is known; for a code the game still shows a team
+    on, *A code for <team>* when a team on the league's list has no code, else *Game codes*. The header has *Find
+    their leagues (N)* (one look-up for every team with no answer; the league found is then chosen in each row) and
+    *Delete N not in the game…* (asks first with the list, a snapshot, the same delete as a row's). Nothing is moved or
+    deleted by the look-up itself. (`lgOutHTML`, `lgOutTarget`, `lgOutBtns`, `ACT.slFindAll`, `ACT.slDelGone`,
+    app-sources-fixes.js; `X['x:lgout']`, app-health.js.) The teams filed under a
     league whose list, for this season, does not name them. Each is the user's to decide, nothing changes by itself:
     *Keep* (remembered for that league and season, `team.srcKeep`); *Move to <league>* when its league is known
     (another league's list names it, else what *Find its league* found); *Move to…* any league or pool; *Delete* (a
@@ -1759,10 +1772,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     42: a pool team is in its pool by its code), asked first, so a team is in a pool only when the user sends it there.
     The section shows the three pools with their teams and free codes; a pool with no free code takes a team only
     after one of its teams gives its code up. A pool the project has no competition for gets it with the move.
-  *Where:* `srcListPut`, `srcListTeams`, `srcListOff`, `srcListAll`, `srcListHome`, `srcListHTML`, `srcPoolsHTML`,
+  *Where:* `srcListPut`, `srcListTeams`, `srcListOff`, `srcListAll`, `srcListHome`, `lgOutHTML`, `srcPoolsHTML`,
   `srcMoveSelect`, `srcMove`, `srcPoolMove`, `srcListLine`, `srcListModal`, `ACT.slKeep`, `ACT.slUnkeep`, `ACT.slPut`,
   `CH.slMove`, `ACT.srcListOpen` (app-sources-fixes.js); `runLiveComp` (app-buckets.js), `runCompCheck_`
-  (app-export-import.js); `X['x:srclist']` (app-health.js); the card in `VIEWS.competitions` (app-pages.js).
+  (app-export-import.js); `X['x:lgout']` (app-health.js); the card in `VIEWS.competitions` (app-pages.js).
 - **Teams without a league have a search** (2026-11-21, the user): *Find its league* per team and *Find their leagues (N)*
   for the group look the team up (job `nlFind`, `runNlFind`: the Transfermarkt dataset by name, then Claude choosing from
   the project's own leagues, with web search when unsure). The answer is kept per team and season in the browser
@@ -2345,7 +2358,9 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   *Competition details → Teams that don't belong in their league*, Should fix, one row per code the option file has a file
   for; a code with no option-file file is the game's own team of that league and is not listed. The "Other Teams" pools are left out (the user, the same day: "ignore teams in 'other' pools"). **No Hide or Delete is
   offered**: no file is known to hide a team (GAME_TESTS 62; HiddenAFC.ted is an ordinary team file), so the only fix is
-  giving the code to a team on Game codes. (`hcLeftPlaces`, `hcLeftHTML`, app-health.js.)
+  giving the code to a team on Game codes. Since 15 December 2026 these rows are in one group with the teams not on
+  their league's list (above, "One group for both findings"). (`hcLeftPlaces`, app-health.js; `lgOutHTML`,
+  app-sources-fixes.js.)
 - **The number of teams of the Roshn Saudi League, the Bundesliga and the MLS is chosen in the studio, and the codes a
   league gives up count as its pool's** (the user, 12 December 2026: "add the selection of number of teams needed for those
   3 leagues. For user to choose. The others automatically move to other Asia, other Europe, and other Latin America";

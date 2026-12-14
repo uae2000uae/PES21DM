@@ -2002,7 +2002,7 @@ Compared byte by byte with the other 678 team files, nothing in its team data is
 "hidden" mark was found, and the studio offers no Hide button. The other option files in `D:\PES21-local-test\optionfiles`
 have no file with "hid" in its name.
 
-*Depends on it:* Health check → Competition details → *Teams that don't belong in their league* (`hcLeftPlaces`, `hcLeftHTML`),
+*Depends on it:* Health check → Competition details → *Teams that don't belong in their league* (`hcLeftPlaces`, `lgOutHTML`),
 which only offers Game codes (replace the team).
 
 **Test** (not built yet)
