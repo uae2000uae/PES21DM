@@ -307,7 +307,7 @@ async function runNlFind(j,signal){const offAt=new Map(srcListAll().map(x=>[x.t.
       if(hit.length!==1)continue;const x=hit[0],lg=String(x.league||'').replace(/-/g,' '),c=nlMatch(lg,x.country);
       // the dataset has top divisions only: a club that left one stays under it with its last season there. That is not where
       // it plays now, and neither is the league whose own list no longer names it: both are passed on as what is known.
-      if(x.current===false||(c&&offAt.get(t.id)===c)){hint.set(t.id,'Transfermarkt last has '+x.name+' in '+x.country+'\'s '+lg+(x.season?' in '+x.season:'')+', not this season');continue}
+      if(x.current===false||(c&&offAt.get(t.id)===c)){hint.set(t.id,x.current===false?'Transfermarkt last has '+x.name+' in '+x.country+'\'s '+lg+(x.season?' in '+x.season:'')+', not this season':'Transfermarkt has '+x.name+' in '+x.country+'\'s '+lg+(x.season?' ('+x.season+')':'')+', the league whose list does not name it');continue}
       if(c){st[t.id]={league:c.name,compId:c.id,src:'Transfermarkt',note:'Transfermarkt: '+x.name+' plays in '+x.country+'\'s '+lg+(x.season?' ('+x.season+')':''),at:Date.now()};got.add(t.id)}
       else hint.set(t.id,'Transfermarkt: '+x.name+', '+lg+', '+x.country)}
     catch(e){if(e.name==='AbortError')throw e;if(!down.length)aiLog('  Could not connect to Transfermarkt: '+e.message);down.push(['Transfermarkt',e.message]);break}}
