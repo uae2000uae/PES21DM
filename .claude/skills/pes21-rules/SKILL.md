@@ -1696,6 +1696,21 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     is not part of the competition's data (`COMP_PATHS`): no change since the baseline, no export. Entries are matched
     to the project's teams when read, so a team added, merged or renamed later still matches. The next update of the
     competition replaces it.
+  - **The league's teams view shows the list** (the user, 15 December 2026: "put it as information for each league in
+    their teams view for reference. now have the teams in this list also show a tick mark if they exist and an X if they
+    don't, with a button that takes you to that team if it exists in the app"). Teams in competitions, under the
+    competition chosen: *Teams as per <source>*, every listed team with ✓ when the project has it and ✕ when not, where
+    it is (this league with its code, no game ID, or filed under another competition) and *Open*. A league with no
+    list says a Live update keeps one. (`ctSrcList`, app-pages.js.)
+  - **A code for…: every code of the team's league, named by its holder** (the user, the same day: "the popup should
+    list all the teams in the same league not only the free ones, in addition to all other free codes. the list must
+    show the current holder team name or the last holder team name not PES or option file by default"). The popup lists
+    every code of the team's own league, free first, then held (taking one moves it, and the holder loses it), then the
+    codes the game keeps for its own team (shown, cannot be chosen), then the free codes of the other leagues and pools
+    of its continent. A code is named by the team that holds it now, else the team that held it last (the code book);
+    the option file's or the game's own name only when no team of the project ever held it, and it says so. A team with
+    no game ID has *Give an ID…* in the teams view. (`codeWho`, `ACT.codeGive`, `codeMoveOpts`, app-boot.js;
+    `ctGiveBtn`, app-pages.js.)
   - **The card** (Competitions) says "N teams as per <source> (season · date)", how many teams filed under it are not
     on the list, and opens *Team list*: every listed team with where it is in the project, and the teams of the
     competition that are not listed (those kept by you can be listed again: *Stop keeping*).

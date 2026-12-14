@@ -1007,11 +1007,27 @@ CH.codeOfComp=el=>{(S.ui.codeF||(S.ui.codeF={})).ofComp=el.value;S.ui.codeAll=fa
 ACT.codeMore=()=>{S.ui.codeAll=true;rerender()};
 IN.codeQ=el=>{(S.ui.codeF||(S.ui.codeF={})).q=el.value;clearTimeout(S.ui.codeT);S.ui.codeT=setTimeout(()=>{rerender();const i=$('[data-in=codeQ]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)};
 
-// a club or competition without a code: choose a code for it (a free one, or any)
-ACT.codeGive=el=>{const kind=el.dataset.kind,x=(kind==='team'?S.teams:S.comps)[el.dataset.x];if(!x)return;const lk=kind==='team'?teamLeagueKey(x):'';const fx=codeFixedWhy(kind,0,x);if(fx){toast(fx,'err');return}const more=kind==='team'&&lk?codeContFree(x,lk):[];const rows=codeRows(kind).filter(r=>!r.none&&(kind!=='team'||codeLeagueOk(x,r.id)&&!poolContWhy(x,slotLeagueOf(r.id)))&&!codeFixedWhy(kind,r.id,r.held[0]));
-  const SG=kind==='team'?codeSuggest(x,codeAvail(kind).filter(e=>rows.some(r=>r.id===e.id))):null;
-  modal(`<div class="mhead"><h2>A code for ${esc(x.name)}</h2></div><p class="small">${SG?'Suggested and selected: <b>'+esc(SG.e.id)+'</b>, '+esc(SG.note)+'. ':''}Free codes first. A code another one holds moves to ${esc(x.name)}, and that one loses it.${lk?' The codes of '+esc(LEAGUE_NAME[lk]||csLeagueName(lk))+' come first'+(more.length?', then the free codes of the other leagues and pools of its continent a team can be edited in: taking one of those moves '+esc(x.name)+' to that league, because the league a team plays in is its code.':': the league a team plays in is its code, and no other league or pool of its continent has a free code.'):''}</p>
-    <select id="code-pick2" size="12" style="width:100%">${(()=>{const av=new Map(codeAvail(kind).map(e=>[e.id,e]));return rows.sort((a,b)=>(av.has(b.id)-av.has(a.id))||(a.held.length-b.held.length)||(kind==='team'?codeDropAt(a.id)-codeDropAt(b.id):0)||a.id-b.id).map(r=>{const e=av.get(r.id);return `<option value="${r.id}"${SG&&SG.e.id===r.id?' selected':''}>${kind==='comp'?'Slot '+(slotOf(r.id)||'—'):r.id} · ${esc(r.opt||r.pes||'')}${kind==='team'?codeDropNote(r.id):''}${e?' (free code: from '+esc(e.from)+(codeNameList(e).length?', '+codeNameList(e).length+' image names':'')+')':r.held.length?' (held by '+esc(r.held.map(h=>h.name).join(', '))+')':' (free)'}</option>`}).join('')})()}${codeMoveOpts(x,more)}</select>
+/* A club or competition without a code: choose a code for it (the user, 15 December 2026: "the popup should list all the teams
+   in the same league not only the free ones, in addition to all other free codes. the list must show the current holder team
+   name or the last holder team name not PES or option file by default").
+   Every code of its own league is listed, free or held: a held one moves to it and the holder loses it; one the game keeps
+   for its own team is shown and cannot be chosen. Then every free code of the other leagues and pools of its continent
+   (codeContFree). Each code is named by who holds it now, else who held it last (the code book); the option file's or the
+   game's own name only when no team of the project ever held it, and marked as that. */
+function codeWho(kind,r,e){if(r&&r.held&&r.held.length)return{name:r.held.map(h=>h.name).join(', '),how:'holds it now'};
+  if(e&&e.from)return{name:e.from,how:'free · held it last'+(e.deleted?', deleted since':'')};
+  const o=(r&&r.opt)||(e&&e.opt)||'',p=(r&&r.pes)||(e&&e.pes)||'';return o?{name:o,how:'free · never held in your project; the option file\'s team'}:p?{name:p,how:'free · never held in your project; the game\'s own team'}:{name:'',how:'free'}}
+ACT.codeGive=el=>{const kind=el.dataset.kind,x=(kind==='team'?S.teams:S.comps)[el.dataset.x];if(!x)return;const lk=kind==='team'?teamLeagueKey(x):'';const fx=codeFixedWhy(kind,0,x);if(fx){toast(fx,'err');return}const more=kind==='team'&&lk?codeContFree(x,lk):[];
+  const av=new Map(codeAvail(kind).map(e=>[e.id,e]));
+  const rows=codeRows(kind).filter(r=>!r.none&&(kind!=='team'||codeLeagueOk(x,r.id)&&!poolContWhy(x,slotLeagueOf(r.id)))).map(r=>Object.assign({},r,{fw:codeFixedWhy(kind,r.id,r.held[0])||''}));
+  const can=rows.filter(r=>!r.fw),SG=kind==='team'?codeSuggest(x,codeAvail(kind).filter(e=>can.some(r=>r.id===e.id))):null;
+  const opt=r=>{const e=av.get(r.id),w=codeWho(kind,r,e),n=e?codeNameList(e).length:0;
+    return `<option value="${r.id}"${SG&&SG.e.id===r.id?' selected':''}${r.fw?` disabled title="${esc(r.fw)}"`:''}>${kind==='comp'?'Slot '+(slotOf(r.id)||'—'):r.id} · ${esc(w.name||'no name')} (${r.fw?'the game keeps this team here':esc(w.how)+(n?', '+n+' image names':'')})${kind==='team'?codeDropNote(r.id):''}</option>`};
+  // free codes first, then the held ones, then the ones the game keeps; a code its league gives up when made smaller comes last
+  const ord=r=>r.fw?2:r.held.length?1:0,list=rows.sort((a,b)=>ord(a)-ord(b)||(av.has(b.id)-av.has(a.id))||(kind==='team'?codeDropAt(a.id)-codeDropAt(b.id):0)||a.id-b.id);
+  const lgName=lk?codeLgName(lk):'',nFree=list.filter(r=>ord(r)===0).length,nHeld=list.filter(r=>ord(r)===1).length;
+  modal(`<div class="mhead"><h2>A code for ${esc(x.name)}</h2></div><p class="small">${SG?'Suggested and selected: <b>'+esc(SG.e.id)+'</b>, '+esc(SG.note)+'. ':''}${lk?`Every code of <b>${esc(lgName)}</b> is listed: ${nFree} free, ${nHeld} held. `:''}Each code is named by the team that holds it now, or held it last. A code another one holds moves to ${esc(x.name)}, and that one loses it.${lk?(more.length?' Below them are the free codes of the other leagues and pools of its continent: taking one of those moves '+esc(x.name)+' to that league, because the league a team plays in is its code.':' No other league or pool of its continent has a free code.'):''}</p>
+    <select id="code-pick2" size="14" style="width:100%">${lk?`<optgroup label="${esc(lgName)}: its own league">${list.map(opt).join('')}</optgroup>`:list.map(opt).join('')}${codeMoveOpts(x,more)}</select>
     <div class="row end" style="margin-top:12px"><button data-act="close">Cancel</button><button class="primary" data-act="codeApply2" data-kind="${kind}" data-x="${x.id}">Give this code</button></div>`)};
 /* Every free code a team can move to (the user, 12 December 2026: "it should offer all free codes in all editable leagues and
    pools in the continent. we established yesterday that we can move around teams in all editable leagues"): the free codes of
@@ -1027,7 +1043,7 @@ const codeMoveKey=(t,id)=>{const lk=teamLeagueKey(t),l=slotLeagueOf(id);return l
 function codeTeamOk(t,id,free){const l=slotLeagueOf(id);if(poolContWhy(t,l))return false;if(codeLeagueOk(t,id))return true;const c=teamContinent(t).c;
   return !!free&&!!c&&!isNatKey(l)&&!teamMoveWhy(t)&&(POOL_CONT[l]||LEAGUE_CONT[l])===c}
 const codeMoveOpts=(x,more)=>{const by=new Map();more.forEach(e=>{const k=slotLeagueOf(e.id);(by.get(k)||by.set(k,[]).get(k)).push(e)});
-  return [...by].sort((a,b)=>codeLgName(a[0]).localeCompare(codeLgName(b[0]))).map(([k,L])=>`<optgroup label="${esc(codeLgName(k))}: moves ${esc(x.name)} there">${L.map(e=>`<option value="${e.id}">${e.id} · ${esc(e.opt||e.pes||e.from||'')} (free)</option>`).join('')}</optgroup>`).join('')};
+  return [...by].sort((a,b)=>codeLgName(a[0]).localeCompare(codeLgName(b[0]))).map(([k,L])=>`<optgroup label="${esc(codeLgName(k))}: moves ${esc(x.name)} there">${L.map(e=>{const w=codeWho('team',null,e);return `<option value="${e.id}">${e.id} · ${esc(w.name||'no name')} (${esc(w.how)})${codeDropNote(e.id)}</option>`}).join('')}</optgroup>`).join('')};
 // a team never takes a code of another league than the one it is filed under (codeLeagueOk): refused before anything changes
 const codeLeagueStop=(t,id)=>{if(!t||codeLeagueOk(t,id))return false;const pn=pesTeamName(id);
   toast(`Code ${id}${pn?' ('+pn+')':''} belongs to ${csLeagueName(slotLeagueOf(id))} in the game, and ${t.name} is filed under ${compName(t.compId)}. A team's league is its code: give it a code of its own league, or file it under ${csLeagueName(slotLeagueOf(id))} first.`,'err');return true};
