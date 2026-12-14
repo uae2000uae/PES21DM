@@ -70,10 +70,35 @@ const codeGiveSort=(a,b)=>codeDropAt(a.id)-codeDropAt(b.id)||a.id-b.id;
 const codeDropNote=id=>{const n=codeDropAt(id);return !n?'':slotLeagueOf(id)!==slotHomeOf(id)?' · moved here from its league, set to '+leagueSizeOf(slotHomeOf(id))+' teams':' · leaves the league at '+n+' teams'};
 // the size that fits a league of n teams
 function leagueSizeFor(key,n){const D=LEAGUE_DROP[key];if(!D)return null;const size=Math.min(D.max,Math.max(D.min,n+n%2));return{size,gone:D.out.slice(0,D.max-size)}}
-// the choice of size, for Health check and Teams in competitions
+// the choice of size, on top of Teams in competitions
 const leagueSizeSel=key=>{const D=LEAGUE_DROP[key];if(!D)return '';const cur=leagueSizeOf(key);let o='';for(let n=D.max;n>=D.min;n-=2)o+=`<option value="${n}"${n===cur?' selected':''}>${n} teams</option>`;return `<select data-ch="leagueSize" data-key="${key}" aria-label="Number of teams in the game">${o}</select>`};
-CH.leagueSize=el=>{const key=el.dataset.key,D=LEAGUE_DROP[key],n=+el.value;if(!D)return;const m=S.settings.leagueSize=Object.assign({},S.settings.leagueSize||{});if(n===D.max)delete m[key];else m[key]=n;saveSettings();
-  const g=leagueGone(key);toast(g.length?'Set to '+n+' teams: code'+(g.length===1?' ':'s ')+g.join(', ')+' now count as '+csLeagueName(D.pool):n<D.max&&!D.out.length?'Set to '+n+' teams. Which codes leave this league is not known yet, so all its codes stay listed in it':'Set to '+n+' teams');rerender()};
+/* The last codes go to the pool by themselves (the user, 15 December 2026: "this should automatically move the last codes to the
+   'other' pool of the same continent"). At the size chosen, for each code the league gives up that a team of the league is on:
+     a free code that stays → the team takes it (the one that stays longest first) and stays in the league; its old code, now
+                              the pool's, is free there
+     no code that stays is free → the team goes with its code: it is filed under the pool, where the game shows it
+   Set larger again, a team of the pool on a code that came back is filed under the league. Only teams filed under the league or
+   its pool are touched (one filed elsewhere was put there by you). It is worked out from the project as it is, so a second run
+   finds nothing. One question first, naming every team. plan: [{t, id, code} | {t, id, to}] */
+// the name the project has for a game league: its competition's, else the game's
+const leagueSizeName=key=>{const c=compsArr().find(c=>c.gameLeague===key&&!isCupComp(c));return c?c.name:(LEAGUE_NAME[key]||csLeagueName(key))};
+function leagueSizePlan(key){const D=LEAGUE_DROP[key];if(!D||!D.out.length)return[];const lg=compsArr().find(c=>c.gameLeague===key&&!isCupComp(c)),pool=compsArr().find(c=>c.gameLeague===D.pool);if(!lg)return[];
+  const gone=new Set(leagueGone(key)),free=leagueFreeCodes(key).map(x=>x.id),out=[];
+  D.out.forEach(id=>{const t=teamsArr().find(t=>!t.sameAs&&!t.noCode&&+t.gameId===id);if(!t)return;
+    if(!gone.has(id)){if(pool&&t.compId===pool.id)out.push({t,id,to:key});return}
+    if(t.compId!==lg.id)return;if(free.length&&!teamMoveWhy(t))out.push({t,id,code:free.shift()});else out.push({t,id,to:D.pool})});return out}
+const leagueSizeLine=(x,key)=>x.code?`<b>${esc(x.t.name)}</b> takes free code <b>${x.code}</b> and stays in ${esc(leagueSizeName(key))}; its code ${x.id} is freed`:`<b>${esc(x.t.name)}</b> (code ${x.id}) is filed under ${esc(leagueSizeName(x.to))}, where the game shows it`;
+async function leagueSizeRun(key,P){let n=0;const filed=P.filter(x=>x.to);
+  if(filed.length)histLabel(leagueSizeName(key)+' at '+leagueSizeOf(key)+' teams: '+filed.map(x=>x.t.name).join(', ')+' filed where the code is','Competitions',()=>filed.forEach(x=>{const c=slotComp(x.to);x.t.compId=c.id;saveTeam(x.t);n++}));
+  for(const x of P.filter(x=>x.code))if(await teamMoveTo(x.t,key,x.code))n++;return n}
+CH.leagueSize=async el=>{const key=el.dataset.key,D=LEAGUE_DROP[key],n=+el.value;if(!D)return;const was=S.settings.leagueSize,m=S.settings.leagueSize=Object.assign({},was||{});if(n===D.max)delete m[key];else m[key]=n;
+  await fixedReady();const g=leagueGone(key),P=leagueSizePlan(key);
+  if(P.length&&!await ask('Set '+leagueSizeName(key)+' to '+n+' teams?',`${g.length?`Code${g.length===1?'':'s'} <b>${g.join(', ')}</b> ${g.length===1?'goes':'go'} to ${esc(leagueSizeName(D.pool))}.`:'Its codes come back from '+esc(leagueSizeName(D.pool))+'.'}<ul class="small">${P.map(x=>'<li>'+leagueSizeLine(x,key)+'</li>').join('')}</ul>A snapshot is taken before a team changes code, and each step can be undone from the change history.`,'Set to '+n+' teams')){S.settings.leagueSize=was;rerender();return}
+  saveSettings();const done=await leagueSizeRun(key,P);
+  toast((g.length?'Set to '+n+' teams: code'+(g.length===1?' ':'s ')+g.join(', ')+' moved to '+leagueSizeName(D.pool):n<D.max&&!D.out.length?'Set to '+n+' teams. Which codes leave this league is not known yet, so all its codes stay listed in it':'Set to '+n+' teams')+(P.length?'. '+done+' of '+P.length+' team'+(P.length===1?'':'s')+' moved':''),done<P.length?'err':'ok');rerender()};
+ACT.leagueSizeFile=async el=>{const key=el.dataset.key;await fixedReady();const P=leagueSizePlan(key);if(!P.length){toast('Every team is already where its code is','ok');rerender();return}
+  if(!await ask('Move '+P.length+' team'+(P.length===1?'':'s')+'?',`<ul class="small">${P.map(x=>'<li>'+leagueSizeLine(x,key)+'</li>').join('')}</ul>A snapshot is taken before a team changes code, and each step can be undone from the change history.`,'Move'))return;
+  const done=await leagueSizeRun(key,P);toast(done+' of '+P.length+' team'+(P.length===1?'':'s')+' moved',done<P.length?'err':'ok');rerender()};
 // the competition of a game league: the one marked with it, else the competition file whose code stands for it, else a new one
 function slotComp(key,pkg){let c=compsArr().find(c=>c.gameLeague===key)||compsArr().find(c=>LEAGUE_OF_CODE[+(c.ced&&c.ced.compId||c.gameId)]===key&&!c.noCode);
   if(!c){const name=LEAGUE_NAME[key]||csLeagueName(key);c=newComp({name,type:'League'});c.name=name;if(pkg)c.of={pkg}}

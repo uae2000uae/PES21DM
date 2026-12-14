@@ -2350,8 +2350,18 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   league gives up count as its pool's** (the user, 12 December 2026: "add the selection of number of teams needed for those
   3 leagues. For user to choose. The others automatically move to other Asia, other Europe, and other Latin America";
   "roshn not russian"). These are the game's three leagues that can be set to 20, 18, 16 or 14 teams (PAS, PEU and PLA
-  League). The choice is on Health check → Competition details → *League size in the game* and on Teams in competitions,
-  and is kept in `S.settings.leagueSize` (nothing kept = 20). It records what the user sets in the game; no file carries it.
+  League). The choice is on top of **Teams in competitions**, in *League size in the game*, one row per league, and is
+  kept in `S.settings.leagueSize` (nothing kept = 20). It records what the user sets in the game; no file carries it.
+  **It is not a health check item** (the user, 15 December 2026: "League size in the game is not an issue. move it to the
+  competition teams view on top"): the Health check has no section and no row for it.
+  - **The last codes go to the pool by themselves** (the user, the same day: "this should automatically move the last
+    codes to the 'other' pool of the same continent"). When a size is chosen, each team of the league on a code it gives
+    up takes a free code that stays (the one that stays longest first) and stays in the league, so the code it leaves is
+    free in the pool; when no code that stays is free, the team goes with its code and is filed under the pool, where the
+    game shows it. Set larger again, a team of the pool on a code that came back is filed under the league. Only teams
+    filed under the league or its pool are touched. One question first, naming every team and code; none when no team
+    moves. A team that cannot change code (`teamMoveWhy`) goes with its code. *Keep … in the league…* on the row opens
+    *A code for* for a team that went to the pool while a code that stays is free (`leagueSizePlan`, `leagueSizeRun`).
   - **The PAS League (Roshn) gives up two fixed codes per step to Other Teams (Asia):** 2409 and 2693 at 18 teams, 2407 and
     2408 at 16, 2401 and 2692 at 14 (the user: "No need for game test. It is proven"; the pool's own two codes, 289 and
     5174, are "the two already exist in other asia"). At the size chosen, a code the league gave up is a code of the pool
@@ -2360,15 +2370,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **Those codes are given last** (the user: "those IDs will be the last to be given"): the 14 codes that stay first, then
     2401 and 2692, then 2407 and 2408, and 2409 and 2693 last, wherever a code is listed, suggested or given by itself. A
     team's own old code is not suggested when it leaves earlier than a free code of the league.
-  - **Health check says so:** the league's row is Should fix while the size chosen is not the one that fits the number of
-    teams (rounded up to an even number, 14 to 20), and every team on a code the league gave up is listed with *Give it a
-    code that stays* (the code that stays longest is suggested).
   - **The Bundesliga's and the MLS's codes that leave are not known yet** (no list like the Asian one has been seen), so
     their size can be chosen but all 20 codes stay listed in the league, and the row says so. Add their lists to
     `LEAGUE_DROP` when the user gives them (GAME_TESTS 65).
   *Where:* `LEAGUE_DROP`, `leagueSizeOf`, `leagueGone`, `slotLeagueOf`, `slotHomeOf`, `codeDropAt`, `codeGiveSort`,
-  `codeDropNote`, `leagueSizeFor`, `leagueSizeSel`, `CH.leagueSize` (app-option-file.js), `leagueFreeCodes`, `codeSuggest`
-  (app-boot.js), `hcLeagueSizes`, `hcLeagueSizeHTML`, `hcLeftPlaces` (app-health.js), `lgAddNote` (app-pages.js).
+  `codeDropNote`, `leagueSizeFor`, `leagueSizeSel`, `leagueSizePlan`, `leagueSizeRun`, `CH.leagueSize` (app-option-file.js),
+  `leagueFreeCodes`, `codeSuggest` (app-boot.js), `hcLeftPlaces` (app-health.js), `lgSizeRows`, `lgSizePanel`
+  (app-pages.js).
 - **The full export in the 12 December 2026 layout imports** (GAME_TESTS 61, the user: "the import worked perfectly. no
   issues with any team"): numbered folders above the competitions, pictures beside the file that names them, imported in
   one go. The layout rule above is now a tested fact.

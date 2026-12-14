@@ -180,14 +180,40 @@ function ctOthers(c){  const st=S.ui.ct,q=norm(st.q),inSet=new Set(compMembers(c
 function ctLeagueOthers(c){const key=c.gameLeague;if(!key)return[];const free=leagueFreeCodes(key).length;
   return ctOthers(c).filter(t=>teamGameLeague(t)===key||(free&&!teamMoveWhy(t)))}
 function lgAddNote(c){const key=c.gameLeague;if(!key)return '<p class="small" style="color:var(--warn)">This league is not one of the game\'s leagues, so no team can join it in the game.</p>';
-  const n=leagueFreeCodes(key).length;return (LEAGUE_DROP[key]?`<p class="small">Number of teams in the game: ${leagueSizeSel(key)} <span class="muted">Choose what you set in the game. A league made smaller gives up codes to its pool.</span></p>`:'')+`<p class="small muted">${n?`<b>${n}</b> free code${n===1?'':'s'}: a team that joins takes one and frees its old code (asked first). Licensed teams, national teams and cup copies can't move, so they aren't listed.`:'<b>No free code</b>: a team has to give its code up first (Game codes, Make room). Only teams the game already has here are listed.'}</p>`}
+  const n=leagueFreeCodes(key).length;return `<p class="small muted">${n?`<b>${n}</b> free code${n===1?'':'s'}: a team that joins takes one and frees its old code (asked first). Licensed teams, national teams and cup copies can't move, so they aren't listed.`:'<b>No free code</b>: a team has to give its code up first (Game codes, Make room). Only teams the game already has here are listed.'}</p>`}
+/* ----- League size in the game, on top of this page (the user, 15 December 2026: "League size in the game is not an issue. move
+   it to the competition teams view on top"; chosen first on 12 December: "Keep those IDs to know exactly what teams get into
+   other Asia pool") -----
+   One row per league the game lets be made smaller that the project has: the choice, the codes it gives up at that size and
+   who is on them. Nothing here is a problem to fix: the codes go to the pool by themselves, and a team on one takes a free
+   code that stays, or goes with its code (leagueSizePlan, app-option-file.js). null while the game's team list is still being read. */
+function lgSizeRows(){if(!PES21_TEAMS){if(!S.ui.pesTeamsLoading){S.ui.pesTeamsLoading=true;pes21Teams().then(()=>{S.ui.pesTeamsLoading=false;if(S.ui.view==='compteams')rerender()})}return null}
+  const held=new Map(teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId).map(t=>[+t.gameId,t])),out=[];
+  Object.keys(LEAGUE_DROP).forEach(key=>{const D=LEAGUE_DROP[key],c=compsArr().find(x=>x.gameLeague===key&&!isCupComp(x));if(!c||c.noCode)return;
+    const gone=leagueGone(key),codes=PES21_TEAMS.filter(x=>x.league===key&&!gone.includes(+x.id)).map(x=>+x.id);
+    out.push({c,key,D,size:leagueSizeOf(key),gone,n:codes.filter(id=>held.has(id)).length,on:gone.map(id=>({id,t:held.get(id)||null})),todo:leagueSizePlan(key),
+      stay:codes.filter(id=>!held.has(id)&&!codeFixedWhy('team',id,null)).sort((a,b)=>codeGiveSort({id:a},{id:b}))})});return out}
+function lgSizePanel(){const L=lgSizeRows();if(L&&!L.length)return'';
+  const pool=x=>{const p=compsArr().find(c=>c.gameLeague===x.D.pool);return p?p.name:csLeagueName(x.D.pool)};
+  const row=x=>{const more=x.D.max-x.size,P=esc(pool(x));
+    const msg=`${x.n} of your teams on the ${x.size} codes it has at this size`
+      +(x.gone.length?`. Code${x.gone.length===1?'':'s'} moved to ${P}: ${x.on.map(o=>o.id+(o.t?' ('+esc(o.t.name)+')':' (free)')).join(', ')}`:'')
+      +(more&&!x.D.out.length?`. Which codes the game moves to ${P} is not known for this league yet, so all its codes stay listed in it`:'')
+      +(x.gone.length&&x.on.some(o=>o.t)&&x.stay.length?`. Free code${x.stay.length===1?'':'s'} that stay${x.stay.length===1?'s':''} in the league: ${x.stay.join(', ')}`:'');
+    const acts=leagueSizeSel(x.key)+(x.todo.length?`<button class="sm primary" data-act="leagueSizeFile" data-key="${x.key}" title="${esc(x.todo.map(o=>o.t.name+' ('+o.id+')').join(', '))}: on a code that is the pool's at this size. Each takes a free code that stays, or is filed under the pool. Asks first.">Move ${x.todo.length} team${x.todo.length===1?'':'s'} off the last codes…</button>`:'')
+      +(x.stay.length?x.on.filter(o=>o.t).map(o=>`<button class="sm" data-act="codeGive" data-kind="team" data-x="${o.t.id}" title="Opens A code for ${esc(o.t.name)}: a free code that stays in ${esc(x.c.name)} is suggested">Keep ${esc(o.t.short||o.t.name)} in the league…</button>`).join(''):'');
+    return hcRow('',`<button type="button" class="hc-link" data-act="ctOpen" data-id="${x.c.id}" title="Show the teams of ${esc(x.c.name)}">${esc(x.c.name)}</button>`,msg,acts)};
+  return `<div class="card" style="margin-bottom:12px"><h3 style="margin:0">League size in the game</h3>
+   <p class="small muted" style="margin:4px 0 6px">The game lets these leagues be set to 20, 18, 16 or 14 teams. Choose here the number you set in the game. A league made smaller gives up its last codes to the pool of its continent, two per step and always the same ones. Those codes move to the pool by themselves: a team on one takes a free code that stays in the league, or goes to the pool with its code when none is free. You are asked first when a team moves.</p>
+   ${L?`<div class="hc-rows">${L.map(row).join('')}</div>`:'<p class="small muted">Reading PES 2021\'s league list…</p>'}</div>`}
+ACT.ctOpen=el=>{if(S.comps[el.dataset.id]){(S.ui.ct||(S.ui.ct={comp:'',q:'',from:''})).comp=el.dataset.id;rerender()}};
 VIEWS.compteams=()=>{const comps=compsArr();const st=S.ui.ct||(S.ui.ct={comp:'',q:'',from:''});if(!S.comps[st.comp])st.comp=comps[0]?comps[0].id:'';const c=S.comps[st.comp];
   const head=`<div class="row"><div><h1>Teams in competitions</h1><p class="sub">Add teams to a competition or take them out. A team has one league, so adding it to a league moves it from its old one. A cup lists league teams as participants and leaves their league as it is.</p></div><span class="spacer"></span><button data-act="go" data-to="competitions">Back to competitions</button></div>`;
   if(!c)return head+`<div class="card"><p>No competitions yet. <a href="#competitions">Add one</a> first.</p></div>`;
   const cup=isCupComp(c);const members=compMembers(c);const others=cup?ctOthers(c):ctLeagueOthers(c);
   const where=t=>S.comps[t.compId]?esc(compName(t.compId)):'<span class="muted">Unassigned</span>';
   const row=(t,btn)=>`<div class="li" style="cursor:default">${slotThumb(t,'emblem',t.emblem)}<div style="min-width:0;flex:1"><div class="nm">${esc(t.name)}</div><div class="meta">${where(t)} · ${(t.players||[]).length} players</div></div>${btn}</div>`;
-  return head+`<div class="row" style="margin-bottom:12px"><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin:0">Competition<select data-ch="ctComp">${opts(comps.map(x=>[x.id,x.name+' · '+compKindLabel(x).toLowerCase()]),c.id)}</select></label></div>
+  return head+lgSizePanel()+`<div class="row" style="margin-bottom:12px"><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin:0">Competition<select data-ch="ctComp">${opts(comps.map(x=>[x.id,x.name+' · '+compKindLabel(x).toLowerCase()]),c.id)}</select></label></div>
   <div class="grid g2">
    <div class="card"><div class="row"><h3 style="margin:0">In ${esc(c.name)} <span class="muted small">(${members.length})</span></h3><span class="spacer"></span>${members.length?`<button class="sm" data-act="compLive" data-id="${c.id}" title="${esc(LIVE_TIP)}">Live update</button>`:''}</div>
     <p class="small muted">${cup?'Removing a team takes it out of this cup only; its league stays.':'A team leaves a league in the game only by taking a free code of another: <b>Move…</b>.'}</p>

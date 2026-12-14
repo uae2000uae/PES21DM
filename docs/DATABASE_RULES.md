@@ -811,6 +811,8 @@ game record than his game ID") with *Use the game ID*.
 ## League size chosen for the game
 
 `S.settings.leagueSize` holds the number of teams chosen for the three leagues the game lets be resized, by game league key
-(`pas-league`, `peu-league`, `pla-league`): 18, 16 or 14; a league with nothing kept is at 20. It changes no team or
-competition record. It decides which league a code counts in (`slotLeagueOf`): a code the league gave up at that size is
+(`pas-league`, `peu-league`, `pla-league`): 18, 16 or 14; a league with nothing kept is at 20. The setting itself is
+no team or competition record. Choosing a size (top of Teams in competitions) also moves the teams on the codes the league
+gives up, asked first: a team takes a free code of the league that stays (`teamMoveTo`: code, files and players' records as
+any move), or, with none free, is filed under the pool (`compId` only). It decides which league a code counts in (`slotLeagueOf`): a code the league gave up at that size is
 a code of its pool. It is saved with the settings and goes into a backup with them.

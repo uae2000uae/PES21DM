@@ -399,7 +399,7 @@ const HC_LAYOUT=[
   ['Team details','Problems in the teams\' own details.',[['Short name',['short']],['Name in the game',['fixedname']],['Names and crests the game keeps',['keptname']],['Competition',['nocomp']],['League',['x:nolg']],['Teams not on their league\'s list',['x:srclist']],['Copies of league teams',['x:cups','x:pool']],['Similarly named teams',['x:simname']]]],
   ['Crests and flags','A team without a crest shows a blank badge in the menus.',[['Crests',['nocrest']],['Flags',['flag']]]],
   ['Kits','Each kit\'s shirt and shorts colour for the game\'s Edit mode, read from its picture.',[['Kits with no colours',['x:kitcodes']]]],
-  ['Competition details','Problems with the competitions themselves.',[['Leagues with no teams',['x:comps']],["Teams that don't belong in their league",['x:leftplace']],['League size in the game',['x:leaguesize']]]],
+  ['Competition details','Problems with the competitions themselves.',[['Leagues with no teams',['x:comps']],["Teams that don't belong in their league",['x:leftplace']]]],
   ['Teams, competitions and their files','Why the number of teams and competitions is not the number of team and competition files in an export.',[['Competitions with no competition file',['x:owncomps']]]],
   ['International teams','National players and the teams they play for. In the game a player has one ID, shared by his team and his country.',[['National players in no team',['x:natfree']],['Added to a team from a national team',['x:natadd']]]],
   // the squad places the game may show as "---", a group of their own (the user, 2026-11-29: "move all these into a new group")
@@ -764,35 +764,12 @@ ACT.natAddGo=()=>{const x=pcFind(S.ui.natAdd),sel=$('#nat-add-to'),T=sel&&S.team
    a code the option file has no file for is the game's own team of that league and is not listed. null while still reading. */
 function hcLeftPlaces(){if(!S.settings.ofPkg)return[];if(!PES21_TEAMS){if(!S.ui.pesTeamsLoading){S.ui.pesTeamsLoading=true;pes21Teams().then(()=>{S.ui.pesTeamsLoading=false;if(S.ui.view==='health')rerender()})}return null}
   const R=ofReadNow(),P=csPlan();if(!R||!P)return null;const held=new Set(teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId).map(t=>+t.gameId));const out=[];
-  // a code the game moves to the pool at the size the league is set to is not in the league any more (hcLeagueSizes)
+  // a code the game moves to the pool at the size the league is set to is not in the league any more (lgSizeRows, app-pages.js)
   const gone=new Set();Object.keys(LEAGUE_DROP).forEach(k=>leagueGone(k).forEach(id=>gone.add(id)));
   // the "Other Teams" pools are left out (the user, 12 December 2026): a pool is not a league a team belongs to
   P.leagues.filter(r=>r.home&&!r.c.noCode&&!POOL_CONT[r.home]&&!(typeof isOtherPool==='function'&&isOtherPool(r.c))).forEach(r=>PES21_TEAMS.filter(x=>x.league===r.home&&!held.has(+x.id)&&!gone.has(+x.id)).forEach(x=>{const L=R.T.get(+x.id)||[];const f=L.length?ofPickOf(L,'ofPick'):null;const name=f&&f.P&&f.P.team&&f.P.team.name;if(!name)return;
     const own=teamsArr().find(t=>!t.sameAs&&norm(t.name)===norm(name)&&(t.noCode||!+t.gameId));out.push({c:r.c,code:+x.id,name,own})}));
   return out.sort((a,b)=>String(a.c.name).localeCompare(String(b.c.name))||a.code-b.code)}
-/* ----- League size in the game (the user, 12 December 2026: "Keep those IDs to know exactly what teams get into other Asia
-   pool so that when we have a certain number of teams for the new league, those IDs will be the last to be given") -----
-   A league the game lets be made smaller gives up fixed codes, two per step (LEAGUE_DROP). For a league of n teams the size to
-   set in the game is n rounded up to an even number between the smallest and the largest; the codes that leave at that size
-   should be the ones no team holds. A team on a code that leaves, while a code that stays is free, is listed with a button
-   that opens A code for (codeGive: the code that stays is suggested). null while the game's team list is still being read. */
-function hcLeagueSizes(){if(!PES21_TEAMS)return null;const out=[];
-  Object.keys(LEAGUE_DROP).forEach(key=>{const D=LEAGUE_DROP[key],c=compsArr().find(x=>x.gameLeague===key&&!isCupComp(x));if(!c||c.noCode)return;
-    const T=teamsArr().filter(t=>!t.sameAs&&!t.noCode&&+t.gameId&&slotHomeOf(t.gameId)===key);if(!T.length)return;
-    const size=leagueSizeOf(key),gone=leagueGone(key),want=leagueSizeFor(key,T.length).size,held=new Map(T.map(t=>[+t.gameId,t]));
-    const stay=PES21_TEAMS.filter(x=>x.league===key&&!gone.includes(+x.id)&&!held.has(+x.id)&&!codeFixedWhy('team',+x.id,null)).map(x=>+x.id).sort((a,b)=>codeGiveSort({id:a},{id:b}));
-    const on=gone.filter(id=>held.has(id)).map(id=>({id,t:held.get(id)}));
-    out.push({c,key,n:T.length,size,want,gone,stay,on,max:D.max,min:D.min,pool:D.pool,known:D.out.length>0})});return out}
-const hcLeagueSizeWarn=x=>x.on.length+(x.size!==x.want?1:0);
-function hcLeagueSizeHTML(L){if(!L)return '<p class="why">Reading PES 2021\'s league list…</p>';if(!L.length)return '<p class="why">Your project has none of the three leagues whose size is chosen in the game.</p>';
-  const pool=x=>{const p=compsArr().find(c=>c.gameLeague===x.pool);return p?p.name:csLeagueName(x.pool)};
-  return `<p class="why">The game lets these leagues be set to 20, 18, 16 or 14 teams. Choose here the number you set in the game. A league made smaller gives up codes to its pool, two per step and always the same ones; the studio then counts those codes as the pool's.</p>
-   <div class="hc-rows">${L.map(x=>{const more=x.max-x.size;
-     const msg='Your project has '+x.n+' team'+(x.n===1?'':'s')+' on this league\'s codes'+(x.size!==x.want?'; '+x.want+' teams is the size that fits':'')
-       +(x.gone.length?'. At '+x.size+' teams the game moves code'+(x.gone.length===1?' ':'s ')+x.gone.join(', ')+' to '+pool(x):'')
-       +(more&&!x.known?'. At '+x.size+' teams the game moves '+more+' teams to '+pool(x)+'; which codes is not known for this league yet, so all its codes stay listed in it':'');
-     return hcRow(x.size!==x.want?'warn':'note',esc(x.c.name)+' <span class="small muted">number of teams in the game</span>',esc(msg),leagueSizeSel(x.key),{tip:x.c.name})
-      +x.on.map(o=>hcRow('warn',esc(o.t.name)+' <span class="small muted">in '+esc(x.c.name)+'</span>',esc('Its code '+o.id+' has gone to '+pool(x)+' at '+x.size+' teams, so the game shows it there'+(x.stay.length?'. Free code'+(x.stay.length===1?' that stays: ':'s that stay: ')+x.stay.join(', '):'. No code that stays is free')),x.stay.length?`<button class="sm primary" data-act="codeGive" data-kind="team" data-x="${o.t.id}">Give it a code that stays</button>`:'',{tip:o.t.name})).join('')}).join('')}</div>`}
 function hcLeftHTML(L){if(!L)return '<p class="why">Reading the option files…</p>';if(!L.length)return '<p class="why">Every team the game shows in your leagues is in your project.</p>';
   return `<p class="why">The game still shows these teams in a league of your project, but they are not in that league in your project. The option file put them there, and no team of your project has their code, so the export does not replace them. To replace one, give its code to a team of that league on <b>Game codes</b>. No file can hide or remove a team from a league.</p>
    <div class="hc-rows">${L.map(x=>hcRow('warn',esc(x.name)+' <span class="small muted">in '+esc(x.c.name)+'</span>',esc('Code '+x.code+'. The game still shows it in this league'+(x.own?'. In your project '+x.own.name+(x.own.parked?' is kept out of the game':' has no code'):'')),`<button class="sm" data-act="hcCodes" data-tab="team">Game codes</button>`,{tip:x.name})).join('')}</div>`}
@@ -816,7 +793,6 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
     'x:pool':{t:'Pool teams with a league namesake',lv:'note',n:tw.length,html:poolTwinsHTML(tw)||'<p class="why">No pool team has a namesake in an added league.</p>',btns:tw.length?`<button class="sm primary" data-act="twinAll">Update all ${tw.length} from their league teams</button>`:''},
     'x:comps':{t:'Leagues with no teams',lv:'warn',n:ec.length,html:emptyCompsHTML(),btns:ec.length?`<button class="sm primary" data-act="ecFindAll" title="Looks up the teams of every league with no teams, free sources first. Results go to Process and Review.">Apply all suggested actions (${ec.length})</button>`:''},
     'x:miss':{t:'Images the option file doesn\'t have',lv:'note',n:MS.length,html:msHTML(MS),btns:msHeadBtns(MS),off:!S.settings.ofPkg},
-    'x:leaguesize':(L=>{const w=(L||[]).reduce((n,x)=>n+hcLeagueSizeWarn(x),0);return{t:'League size in the game',lv:w?'warn':'note',n:w||(L||[]).length,html:hcLeagueSizeHTML(L)}})(hcLeagueSizes()),
     'x:leftplace':(L=>({t:"Teams that don't belong in their league",lv:'warn',n:L?L.length:0,html:hcLeftHTML(L)}))(hcLeftPlaces()),
     'x:nocode':{t:'Without a code',lv:'note',n:ZK.teams.length+ZK.comps.length,html:hcNoCodeHTML(ZK)},
     'x:nocodefix':{t:'Teams intended for the game with no ID',lv:'warn',n:ZL.teams.length+ZL.comps.length,html:hcNoCodeHTML(ZL,'warn')}};
