@@ -1711,7 +1711,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     on, *A code for <team>* when a team on the league's list has no code, else *Game codes*. The header has *Find
     their leagues (N)* (one look-up for every team with no answer; the league found is then chosen in each row) and
     *Delete N not in the game…* (asks first with the list, a snapshot, the same delete as a row's). Nothing is moved or
-    deleted by the look-up itself. (`lgOutHTML`, `lgOutTarget`, `lgOutBtns`, `ACT.slFindAll`, `ACT.slDelGone`,
+    deleted by the look-up itself. *Delete N not in the game…* takes only the rows whose suggestion is Delete. **The
+    look-up asks eFootball's team list first** (`efTeamFor`, the league of its entry: second divisions too; a club among
+    its "other teams" plays in no league, so its continent's pool is suggested), then Transfermarkt, then Claude when
+    asked in Process and Review. This group is the stated exception to "One issue per sub-group". (`lgOutHTML`, `lgOutTarget`, `lgOutBtns`, `ACT.slFindAll`, `ACT.slDelGone`,
     app-sources-fixes.js; `X['x:lgout']`, app-health.js.) The teams filed under a
     league whose list, for this season, does not name them. Each is the user's to decide, nothing changes by itself:
     *Keep* (remembered for that league and season, `team.srcKeep`); *Move to <league>* when its league is known

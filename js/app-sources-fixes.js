@@ -260,16 +260,16 @@ function srcMoveSelect(t,cur,M,sel){M=M||srcMoveList();const mine=typeof teamGam
    Nothing changes by itself: a move is asked first, Delete asks and takes a snapshot. */
 // where a team that is not on its league's list should go: {val (a competition id, or k:<pool key>), name, why, comp|key} or null
 function lgOutTarget(t,c){if(typeof teamMoveWhy==='function'&&teamMoveWhy(t))return null;const home=srcListHome(t,c);if(home)return{val:home.c.id,comp:home.c,name:home.c.name,why:home.why};
-  const r=(typeof nlStore==='function'?nlStore():{})[t.id];if(!r||r.err||!r.league||nlSug(t))return null;
+  const r=(typeof nlStore==='function'?nlStore():{})[t.id];if(!r||r.err||(!r.league&&!r.pool)||nlSug(t))return null;
   const cont=teamContinent(t).c,key=Object.keys(POOL_CONT).find(k=>POOL_CONT[k]===cont);if(!key||(c&&c.gameLeague===key)||poolContWhy(t,key))return null;
-  const p=srcPools().find(x=>x.key===key);return p?{val:'k:'+key,key,name:p.name,why:'its league, '+r.league+', is not in this project'}:null}
+  const p=srcPools().find(x=>x.key===key);return p?{val:'k:'+key,key,name:p.name,why:r.pool?(r.src||'the source')+' has it in no league this season':'its league, '+r.league+', is not in this project'}:null}
 const lgOutInGame=t=>!!(+t.gameId&&!t.noCode);
 // the teams of a league's list that the project has under it with no code: the ones a code the game still shows another team on can go to
 const lgOutNeedCode=c=>srcListCur(c)?srcListTeams(c).map(x=>x.t).filter(t=>t&&t.compId===c.id&&!t.sameAs&&!lgOutInGame(t)):[];
 function lgOutBtns(SL){const st=typeof nlStore==='function'?nlStore():{};
-  const todo=SL.filter(({c,t})=>!teamMoveWhy(t)&&!lgOutTarget(t,c)&&(!st[t.id]||st[t.id].down)).length,gone=SL.filter(({t})=>!lgOutInGame(t)&&!teamFixed(t)).length;
+  const todo=SL.filter(({c,t})=>!teamMoveWhy(t)&&!lgOutTarget(t,c)&&(!st[t.id]||st[t.id].down)).length,gone=SL.filter(({c,t})=>!lgOutInGame(t)&&!teamFixed(t)&&!lgOutTarget(t,c)).length;
   return (todo?`<button class="sm primary" data-act="slFindAll" title="Looks up the league of every team here that has no answer yet: the free sources first; what they do not have is listed in Process and Review, where Claude can be asked. The league found is then chosen in the team's row. Nothing changes until you move it.">Find their leagues (${todo})</button>`:'')
-    +(gone?`<button class="sm danger" data-act="slDelGone" title="Deletes the teams here that are not in the game (no game ID), with their players. Asks first and takes a snapshot.">Delete ${gone} not in the game…</button>`:'')}
+    +(gone?`<button class="sm danger" data-act="slDelGone" title="Deletes the teams here whose suggestion is Delete: not in the game (no game ID) and with no league to move to. With their players. Asks first and takes a snapshot.">Delete ${gone} not in the game…</button>`:'')}
 function lgOutHTML(L,LP){const none=!L.length&&!(LP&&LP.length);
   if(none)return `<p class="why">${LP===null?'Reading the option files…':compsArr().some(srcListCur)?'Every team of a league with a team list from the sources is on that list or kept by you, and every team the game shows in your leagues is in your project.':'No league has a team list from the sources for this season yet (a Live update of a competition keeps one), and every team the game shows in your leagues is in your project.'}</p>`;
   const st=typeof nlStore==='function'?nlStore():{},M=srcMoveList();
@@ -306,7 +306,7 @@ ACT.slFindAll=()=>{if(nlJob()){toast('A search is already queued; follow it in t
   const ids=srcListAll().filter(({c,t})=>!teamMoveWhy(t)&&!lgOutTarget(t,c)&&(!st[t.id]||st[t.id].down)).map(x=>x.t.id);if(!ids.length){toast('Every team here already has an answer','ok');return}
   queueAdd([{type:'nlFind',ids,any:true,season:S.settings.season,label:'League of '+hcPl(ids.length,'team')+' not on their league\'s list'}]);toast('Queued: '+hcPl(ids.length,'team')+'. Follow it in the progress bar; the league found is chosen in each row.','ok')};
 // the teams of the group that are not in the game: deleted together, asked first (the same delete as nlDel)
-ACT.slDelGone=async()=>{await fixedReady();const pick=()=>srcListAll().map(x=>x.t).filter(t=>!lgOutInGame(t)&&!teamFixed(t));const L=pick();if(!L.length){toast('No team here is out of the game','');return}
+ACT.slDelGone=async()=>{await fixedReady();const pick=()=>srcListAll().filter(({c,t})=>!lgOutInGame(t)&&!teamFixed(t)&&!lgOutTarget(t,c)).map(x=>x.t);const L=pick();if(!L.length){toast('No team here is out of the game','');return}
   const pl=L.reduce((n,t)=>n+(t.players||[]).length,0);
   if(!await ask('Delete '+hcPl(L.length,'team')+' not in the game?',`<ul class="small">${L.slice(0,15).map(t=>`<li><b>${esc(t.name)}</b> · ${esc(compName(t.compId)||'no competition')}</li>`).join('')}${L.length>15?`<li>… and ${L.length-15} more</li>`:''}</ul>${L.length===1?'It is':'They are'} not on ${L.length===1?'its league\'s':'their leagues\''} list for ${esc(S.settings.season)} and ${L.length===1?'has':'have'} no game ID, so the game does not have ${L.length===1?'it':'them'}. Deleted with ${hcPl(pl,'player')} and any cup copies; no code is freed. A snapshot is taken first so you can restore them.`,'Delete '+L.length,true))return;
   const ok=new Set(L.map(t=>t.id)),now=pick().filter(t=>ok.has(t.id));if(!now.length)return;await takeSnapshot('Before deleting '+hcPl(now.length,'team')+' not in the game',true);
@@ -343,10 +343,21 @@ const nlJob=()=>jobsArr().find(j=>j.type==='nlFind'&&(j.status==='queued'||j.sta
 // (Health check, Teams that don't belong in their league). The second kind is told from the project as it is now, not from a flag on the job: the
 // job that comes back from Ask Claude carries only the ids.
 async function runNlFind(j,signal){const offAt=new Map(srcListAll().map(x=>[x.t.id,x.c])),st=nlStore(),teams=(j.ids||[]).map(id=>S.teams[id]).filter(t=>t&&!t.sameAs&&!isNationalTeam(t)&&(j.any||offAt.has(t.id)||clubNoLeague(t)));if(!teams.length){aiLog('  Nothing left to look up');return}
-  const got=new Set(),hint=new Map(),down=[];progSetTotal(1+Math.ceil(teams.length/20));
+  const got=new Set(),hint=new Map(),down=[];progSetTotal(2+Math.ceil(teams.length/20));
+  // 0. eFootball's own team list: the league it has the club in this season, second divisions included (the Transfermarkt
+  // dataset has top divisions only). A club it keeps among its "other teams" plays in no league it has: that is an answer too
+  // (the row then suggests the pool of the club's continent).
+  aiLog('eFootball: '+teams.length+' team'+(teams.length===1?'':'s')+'…');
+  try{for(const t of teams){if(signal.aborted)return;const h=await efTeamFor(t,signal);if(!h||/^national-teams/.test(h.league))continue;const k=efLgKey(h.league),nm=h.shown||h.name;
+      const c=k&&nlLeagues().find(c=>{const x=lgKey(c);return x&&x[0]===k[0]&&x[1]===k[1]});
+      if(c&&offAt.get(t.id)!==c){st[t.id]={league:c.name,compId:c.id,src:'eFootball',note:'eFootball has '+nm+' in '+c.name+' this season',at:Date.now()};got.add(t.id)}
+      else if(/^other-teams/.test(h.league)){st[t.id]={league:'',pool:true,compId:'',src:'eFootball',note:'eFootball has '+nm+' in no league this season (among its other teams)',at:Date.now()};got.add(t.id)}
+      else if(k&&!c)hint.set(t.id,'eFootball has '+nm+' in '+k[0]+(k[1]===2?', second division':', top division'))}}
+  catch(e){if(e.name==='AbortError')throw e;aiLog('  Could not connect to eFootball: '+e.message);down.push(['eFootball',e.message])}
+  progStep();nlSave();aiLog('  eFootball answered for '+got.size+' of '+teams.length);const efGot=got.size;
   // 1. Transfermarkt: the team by name; its league there, matched to a league of the project
-  aiLog('Transfermarkt: '+teams.length+' team'+(teams.length===1?'':'s')+'…');
-  for(const t of teams){if(signal.aborted)return;
+  aiLog('Transfermarkt: '+(teams.length-got.size)+' team'+(teams.length-got.size===1?'':'s')+'…');
+  for(const t of teams){if(signal.aborted)return;if(got.has(t.id))continue;
     try{const r=await tmApi('search?q='+encodeURIComponent(t.name),signal);const hit=(r.clubs||[]).filter(x=>x.score>=0.85&&(!t.country||!x.country||norm(x.country)===norm(t.country)));
       if(hit.length!==1)continue;const x=hit[0],lg=String(x.league||'').replace(/-/g,' '),c=nlMatch(lg,x.country);
       // the dataset has top divisions only: a club that left one stays under it with its last season there. That is not where
@@ -355,7 +366,7 @@ async function runNlFind(j,signal){const offAt=new Map(srcListAll().map(x=>[x.t.
       if(c){st[t.id]={league:c.name,compId:c.id,src:'Transfermarkt',note:'Transfermarkt: '+x.name+' plays in '+x.country+'\'s '+lg+(x.season?' ('+x.season+')':''),at:Date.now()};got.add(t.id)}
       else hint.set(t.id,'Transfermarkt: '+x.name+', '+lg+', '+x.country)}
     catch(e){if(e.name==='AbortError')throw e;if(!down.length)aiLog('  Could not connect to Transfermarkt: '+e.message);down.push(['Transfermarkt',e.message]);break}}
-  progStep();nlSave();aiLog('  Transfermarkt placed '+got.size+' of '+teams.length);
+  progStep();nlSave();aiLog('  Transfermarkt placed '+(got.size-efGot)+' of '+(teams.length-efGot));
   // 2. Claude, 20 teams a request, choosing from the project's leagues
   const left=teams.filter(t=>!got.has(t.id)),names=nlLeagues().map(c=>c.name+(c.country?' ('+c.country+')':''));
   // Claude only when asked in Process and Review: what the free sources left is listed there
