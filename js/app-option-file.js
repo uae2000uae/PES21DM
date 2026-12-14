@@ -83,11 +83,11 @@ const leagueSizeSel=key=>{const D=LEAGUE_DROP[key];if(!D)return '';const cur=lea
 // the name the project has for a game league: its competition's, else the game's
 const leagueSizeName=key=>{const c=compsArr().find(c=>c.gameLeague===key&&!isCupComp(c));return c?c.name:(LEAGUE_NAME[key]||csLeagueName(key))};
 function leagueSizePlan(key){const D=LEAGUE_DROP[key];if(!D||!D.out.length)return[];const lg=compsArr().find(c=>c.gameLeague===key&&!isCupComp(c)),pool=compsArr().find(c=>c.gameLeague===D.pool);if(!lg)return[];
-  const gone=new Set(leagueGone(key)),free=leagueFreeCodes(key).map(x=>x.id),out=[];
+  const gone=new Set(leagueGone(key)),free=leagueFreeCodes(key),out=[];
   D.out.forEach(id=>{const t=teamsArr().find(t=>!t.sameAs&&!t.noCode&&+t.gameId===id);if(!t)return;
     if(!gone.has(id)){if(pool&&t.compId===pool.id)out.push({t,id,to:key});return}
-    if(t.compId!==lg.id)return;if(free.length&&!teamMoveWhy(t))out.push({t,id,code:free.shift()});else out.push({t,id,to:D.pool})});return out}
-const leagueSizeLine=(x,key)=>x.code?`<b>${esc(x.t.name)}</b> takes free code <b>${x.code}</b> and stays in ${esc(leagueSizeName(key))}; its code ${x.id} is freed`:`<b>${esc(x.t.name)}</b> (code ${x.id}) is filed under ${esc(leagueSizeName(x.to))}, where the game shows it`;
+    if(t.compId!==lg.id)return;if(free.length&&!teamMoveWhy(t)){const f=free.shift();out.push({t,id,code:f.id,may:f.may})}else out.push({t,id,to:D.pool})});return out}
+const leagueSizeLine=(x,key)=>x.code?`<b>${esc(x.t.name)}</b> takes free code <b>${x.code}</b> and stays in ${esc(leagueSizeName(key))}; its code ${x.id} is freed${x.may?'. The game may keep the old team\'s name at '+x.code:''}`:`<b>${esc(x.t.name)}</b> (code ${x.id}) is filed under ${esc(leagueSizeName(x.to))}, where the game shows it`;
 async function leagueSizeRun(key,P){let n=0;const filed=P.filter(x=>x.to);
   if(filed.length)histLabel(leagueSizeName(key)+' at '+leagueSizeOf(key)+' teams: '+filed.map(x=>x.t.name).join(', ')+' filed where the code is','Competitions',()=>filed.forEach(x=>{const c=slotComp(x.to);x.t.compId=c.id;saveTeam(x.t);n++}));
   for(const x of P.filter(x=>x.code))if(await teamMoveTo(x.t,key,x.code))n++;return n}

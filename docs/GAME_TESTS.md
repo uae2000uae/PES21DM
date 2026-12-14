@@ -2145,3 +2145,28 @@ number order, and a project with fewer teams than the league has codes may leave
 | The teams that leave differ from one try to the next | The codes are not fixed; `LEAGUE_DROP` is taken out and the studio only says which size to set. |
 
 **Result:**
+
+## 66. After a team leaves a code its league gives up, what does the game show at that code in the pool?
+
+*Why it matters.* Since 15 December 2026, choosing a smaller size for the Roshn Saudi League moves a team off a code the
+league gives up onto a free code that stays (AL ETTIFAQ from 2409 to 2689, AL KHALEEJ from 2693 to 2401 at 18 teams). The
+code it leaves is then free in Other Teams (Asia): the export writes no file for it, so the game keeps whatever it has
+there. If the game still has the old file of that team at the code, the club could show twice: in the league on its new
+code and in the pool on its old one. The Health check does not list it (pools and given-up codes are left out of *Teams
+that don't belong in their league*).
+
+*Depends on it:* `leagueSizePlan`, `leagueSizeRun` (app-option-file.js), `hcLeftPlaces` (app-health.js).
+
+**Test**
+1. In the studio set the Roshn Saudi League to 18 teams (Teams in competitions, top) and accept the two moves. Export
+   Changes only and import it in the game; set the league to 18 teams in the game.
+2. In the game's Edit, open Other Clubs (Asia): which teams are at the two places that came from the league?
+3. Open the Roshn Saudi League: are AL ETTIFAQ and AL KHALEEJ there once each, with their players?
+
+| The game shows | What it means for the app |
+|---|---|
+| The pool shows the game's own or the earlier option file's team at 2409 and 2693, not a second AL ETTIFAQ / AL KHALEEJ | Nothing to change. |
+| The pool shows AL ETTIFAQ and AL KHALEEJ a second time | A freed code that a team of the project left needs a file: the studio must offer a team for it, or say so in the Health check. |
+| A team is missing from the league or has no players | The move to a code that stays is not safe by itself: the size choice goes back to filing the team under the pool only. |
+
+**Result:**
