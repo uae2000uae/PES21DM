@@ -72,7 +72,7 @@ def load():
             if c and p.get("last_season") and p["last_season"] >= (c.get("last_season") or "0"):  # still at the club
                 by_club.setdefault(c["club_id"], []).append(p)
                 by_name.setdefault(norm(p.get("name")), []).append(p)
-        _data.update(at=time.time(), clubs=clubs, players=by_club, comps=comps, by_name=by_name)
+        _data.update(at=time.time(), clubs=clubs, players=by_club, comps=comps, by_name=by_name, newest={})
         return _data
 
 
@@ -99,8 +99,13 @@ def search(q, limit=6):
 
 def _club(c, d, score):
     comp = d["comps"].get(c.get("domestic_competition_id")) or {}
+    # the dataset has top divisions only: a club that left one stays under it with its last season there
+    newest = d.setdefault("newest", {}).get(comp.get("competition_id"))
+    if newest is None and comp:
+        newest = d["newest"][comp["competition_id"]] = max(
+            (k.get("last_season") or "0" for k in d["clubs"].values() if k.get("domestic_competition_id") == comp["competition_id"]), default="0")
     return {"id": c["club_id"], "name": c["name"], "league": comp.get("name", ""), "country": comp.get("country_name", ""),
-            "season": c.get("last_season"), "players": len(d["players"].get(c["club_id"], [])), "score": round(score, 2)}
+            "season": c.get("last_season"), "current": not newest or (c.get("last_season") or "0") >= newest, "players": len(d["players"].get(c["club_id"], [])), "score": round(score, 2)}
 
 
 LEAGUE_COUNTRY = {"turkey": "turkiye", "usa": "united states", "us": "united states", "south korea": "korea south",

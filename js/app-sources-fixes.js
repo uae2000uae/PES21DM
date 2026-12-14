@@ -249,7 +249,7 @@ function srcListHTML(L){if(!L.length)return `<p class="why">${compsArr().some(sr
   return `<p class="why">The last update of each league kept the teams the source lists for it this season (the competition's card → <b>Team list</b>). These teams are filed under a league whose list does not name them: relegated, renamed, or never in it. Decide each one: <b>Keep</b> it where it is, <b>move</b> it to its league when that is known, send it to another league or to a pool, or <b>delete</b> it. A move is a free code of the league or pool chosen, asked first. Nothing changes by itself.</p>
    ${srcPoolsHTML()}
    <div class="hc-rows">${L.slice(0,300).map(({c,t})=>{const why=typeof teamMoveWhy==='function'?teamMoveWhy(t):'',home=why?null:srcListHome(t,c),r=st[t.id],inGame=+t.gameId&&!t.noCode,off=srcOffRows(t);
-     const msg=`Filed under <b>${esc(c.name)}</b>; ${esc(c.srcList.src)} does not list it there for ${esc(c.srcList.season)}. ${inGame?'In the game on code '+esc(t.gameId)+'.':'Out of the game (no game ID).'}${home?` Its league: <b>${esc(home.c.name)}</b> (${esc(home.why)}).`:''}${!home&&r&&r.note?' '+esc(r.note)+'.':''}${why?' '+esc(why):''}${off.length?` <b>A batch waiting in Process and Review takes its game ID off</b> (${esc(off[0][0].title||'a batch')}): Keep unticks that.`:''}`;
+     const msg=`Filed under <b>${esc(c.name)}</b>; ${esc(c.srcList.src)} does not list it there for ${esc(c.srcList.season)}. ${inGame?'In the game on code '+esc(t.gameId)+'.':'Out of the game (no game ID).'}${home?` Its league: <b>${esc(home.c.name)}</b> (${esc(home.why)}).`:''}${!home&&r&&r.note?' '+esc(r.note)+(r.league&&!r.err&&!nlSug(t)?' (not a league of this project)':'')+'.':''}${why?' '+esc(why):''}${off.length?` <b>A batch waiting in Process and Review takes its game ID off</b> (${esc(off[0][0].title||'a batch')}): Keep unticks that.`:''}`;
      const acts=(why?'':(home?`<button class="sm primary" data-act="slPut" data-id="${t.id}" data-c="${home.c.id}">Move to ${esc(home.c.name)}</button>`:`<button class="sm" data-act="slFind" data-id="${t.id}" title="Looks the team up, in the free sources first and then with Claude. Nothing changes until you move it.">${r?'Look up again':'Find its league'}</button>`)+srcMoveSelect(t,c,M))
        +`<button class="sm" data-act="slKeep" data-id="${t.id}" data-c="${c.id}" title="Stays in ${esc(c.name)} and is not listed here again this season">Keep</button><button class="sm" data-act="openTeamInfo" data-id="${t.id}">Open</button>${why?'':teamDelBtn(t,'nlDel','sm danger','Delete')}`;
      return hcRow('warn',esc(t.name),msg,acts,{subject:t.id,tip:t.name})}).join('')}${L.length>300?hcMoreRow(L.length-300,''):''}</div>`}
@@ -295,13 +295,19 @@ function nlMatch(league,country){const L=nlLeagues(),cn=norm(country||'');const 
   (inC.length?inC:L).forEach(c=>{const sc=Math.max(nameScore(league,c.name),nameScore((country||'')+' '+league,c.name));if(sc>bs){bs=sc;best=c}});
   if(best&&bs>=(inC.length?0.5:0.85))return best;return inC.length===1?inC[0]:null}
 const nlJob=()=>jobsArr().find(j=>j.type==='nlFind'&&(j.status==='queued'||j.status==='running'));
-async function runNlFind(j,signal){const st=nlStore(),teams=(j.ids||[]).map(id=>S.teams[id]).filter(t=>t&&(j.any?!t.sameAs&&!isNationalTeam(t):clubNoLeague(t)));if(!teams.length){aiLog('  Nothing left to look up');return}
+// Two kinds of team are looked up: one in no league, and one filed under a league whose list from the sources does not name it
+// (Teams not on their league's list). The second kind is told from the project as it is now, not from a flag on the job: the
+// job that comes back from Ask Claude carries only the ids.
+async function runNlFind(j,signal){const offAt=new Map(srcListAll().map(x=>[x.t.id,x.c])),st=nlStore(),teams=(j.ids||[]).map(id=>S.teams[id]).filter(t=>t&&!t.sameAs&&!isNationalTeam(t)&&(j.any||offAt.has(t.id)||clubNoLeague(t)));if(!teams.length){aiLog('  Nothing left to look up');return}
   const got=new Set(),hint=new Map(),down=[];progSetTotal(1+Math.ceil(teams.length/20));
   // 1. Transfermarkt: the team by name; its league there, matched to a league of the project
   aiLog('Transfermarkt: '+teams.length+' team'+(teams.length===1?'':'s')+'…');
   for(const t of teams){if(signal.aborted)return;
     try{const r=await tmApi('search?q='+encodeURIComponent(t.name),signal);const hit=(r.clubs||[]).filter(x=>x.score>=0.85&&(!t.country||!x.country||norm(x.country)===norm(t.country)));
       if(hit.length!==1)continue;const x=hit[0],lg=String(x.league||'').replace(/-/g,' '),c=nlMatch(lg,x.country);
+      // the dataset has top divisions only: a club that left one stays under it with its last season there. That is not where
+      // it plays now, and neither is the league whose own list no longer names it: both are passed on as what is known.
+      if(x.current===false||(c&&offAt.get(t.id)===c)){hint.set(t.id,'Transfermarkt last has '+x.name+' in '+x.country+'\'s '+lg+(x.season?' in '+x.season:'')+', not this season');continue}
       if(c){st[t.id]={league:c.name,compId:c.id,src:'Transfermarkt',note:'Transfermarkt: '+x.name+' plays in '+x.country+'\'s '+lg+(x.season?' ('+x.season+')':''),at:Date.now()};got.add(t.id)}
       else hint.set(t.id,'Transfermarkt: '+x.name+', '+lg+', '+x.country)}
     catch(e){if(e.name==='AbortError')throw e;if(!down.length)aiLog('  Could not connect to Transfermarkt: '+e.message);down.push(['Transfermarkt',e.message]);break}}
@@ -309,11 +315,11 @@ async function runNlFind(j,signal){const st=nlStore(),teams=(j.ids||[]).map(id=>
   // 2. Claude, 20 teams a request, choosing from the project's leagues
   const left=teams.filter(t=>!got.has(t.id)),names=nlLeagues().map(c=>c.name+(c.country?' ('+c.country+')':''));
   // Claude only when asked in Process and Review: what the free sources left is listed there
-  if(!j.asked&&left.length){askAdd({kind:'lookup',teamId:'nlFind',job:'nlFind',name:'Teams without a league',what:'The league these teams play in',ids:left.map(t=>t.id)});
+  if(!j.asked&&left.length){askAdd({kind:'lookup',teamId:'nlFind',job:'nlFind',name:'Teams whose league is to be found',what:'The league these teams play in',ids:left.map(t=>t.id)});
     left.forEach(t=>{st[t.id]={err:true,src:'free sources',note:'Not found in the free sources. Claude can be asked in Process and Review'+(hint.get(t.id)?' ('+hint.get(t.id)+')':''),at:Date.now()}});aiLog('  '+left.length+' not placed by the free sources: listed in Process and Review under Ask Claude');left.length=0}
   for(let i=0;i<left.length;i+=20){if(signal.aborted)return;const chunk=left.slice(i,i+20);aiLog('Claude: teams '+(i+1)+'–'+(i+chunk.length)+' of '+left.length+'…');
-    const list=chunk.map((t,n)=>({key:'t'+n,name:t.name,country:t.country||undefined,stadium:t.stadium||undefined,manager:(t.manager||{}).name||undefined,nowIn:(S.comps[t.compId]||{}).name||undefined,known:hint.get(t.id)||undefined}));
-    let res={};try{res=await aiJSON(`Football data check for season ${j.season||S.settings.season}. Each team below is a club in an eFootball PES 2021 option file that is listed in no league; names may be short forms.
+    const list=chunk.map((t,n)=>({key:'t'+n,name:t.name,country:t.country||undefined,stadium:t.stadium||undefined,manager:(t.manager||{}).name||undefined,nowIn:(S.comps[t.compId]||{}).name||undefined,notListedThere:offAt.has(t.id)?(offAt.get(t.id).srcList.src||'the source')+' does not list it in '+offAt.get(t.id).name+' this season':undefined,known:hint.get(t.id)||undefined}));
+    let res={};try{res=await aiJSON(`Football data check for season ${j.season||S.settings.season}. Each team below is a club in an eFootball PES 2021 option file whose league is not known; names may be short forms. "nowIn" is where the file has it; when "notListedThere" is given, that league's own team list for this season does not name it (relegated, promoted or renamed), so check where it plays now.
 For each team give the domestic league it plays in this season. "leagues" lists the leagues this project has: when the team's league is one of them, give that entry exactly as written in "inProject"; otherwise give "inProject":"".
 leagues: ${JSON.stringify(names)}
 Teams: ${JSON.stringify(list)}
@@ -323,11 +329,13 @@ Do not guess: when you cannot identify a team with confidence, give "league":"un
     const by=new Map((Array.isArray(res.teams)?res.teams:[]).map(r=>[r.key,r]));
     chunk.forEach((t,n)=>{const r=by.get('t'+n)||{},lg=/^(unknown|none|n\/a|)$/i.test(String(r.league||'').trim())?'':String(r.league).trim();
       if(!lg){st[t.id]={err:true,src:'Claude',note:'The free sources and Claude could not tell which league it plays in',at:Date.now()};return}
-      const pick=String(r.inProject||'').trim(),c=(pick&&nlLeagues().find(c=>c.name+(c.country?' ('+c.country+')':'')===pick||norm(c.name)===norm(pick)))||nlMatch(lg,r.country);
+      const pick=String(r.inProject||'').trim(),named=pick&&nlLeagues().find(c=>c.name+(c.country?' ('+c.country+')':'')===pick||norm(c.name)===norm(pick));let c=named||nlMatch(lg,r.country);
+      // "the country's only league" must not turn another division into the league whose list does not name the team
+      if(c&&!named&&offAt.get(t.id)===c&&nameScore(lg,c.name)<0.5)c=null;
       const conf=r.confidence&&r.confidence!=='high'?' ('+r.confidence+' confidence)':'';
       st[t.id]={league:lg,country:r.country||'',compId:c?c.id:'',src:'Claude',note:'Claude: '+(r.club&&norm(r.club)!==norm(t.name)?r.club+', ':'')+lg+(r.country?', '+r.country:'')+conf,at:Date.now()}});nlSave();progStep()}
   nlSave();const ok=teams.filter(t=>nlSug(t)).length;
-  aiLog('  A league of the project was found for '+ok+' of '+teams.length+' team'+(teams.length===1?'':'s')+': the suggestions are in Health check, Teams without a league'+down.map(([n,w])=>'. COULD NOT CONNECT to '+n+': '+w).join(''));
+  aiLog('  A league of the project was found for '+ok+' of '+teams.length+' team'+(teams.length===1?'':'s')+': the answer is on each team\'s row in the Health check'+down.map(([n,w])=>'. COULD NOT CONNECT to '+n+': '+w).join(''));
   if(S.ui.view==='health')rerender()}
 JOB_KIND.nlFind='League of teams without one';
 JOB_RUN.nlFind=async(j,signal)=>{await runNlFind(j,signal)};

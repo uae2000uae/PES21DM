@@ -1708,6 +1708,13 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     and the row says when one is waiting. A league or pool with no free code is shown in *Move to…* and cannot be
     chosen. *Same club? Yes* in Process and Review makes the list name the project's team.
     An earlier season's list is shown on the card and not used by the health check.
+  - **Find its league answers for these teams too** (the user, 15 December 2026: "the live update does not get any
+    details"). A team here has usually left a top division, and the Transfermarkt dataset holds top divisions only: it
+    keeps such a club under the league it left, with its last season there. That is never taken as the answer (the
+    search says `current: false`; nor is the league whose own list does not name the team): it is shown on the row as
+    what is known and passed to Claude. The look-up tells these teams from the project as it is (`srcListAll`), not
+    from a flag on the job, so the job that comes back from *Ask Claude* in Process and Review looks them up. A league
+    Claude names that the project does not have is shown as such; "the country's only league" never stands in for it.
   - **A team can move to any editable league or pool of its own continent, and Game codes offers every free code of
     them** (the user, 12 December 2026: "it should offer all free codes in all editable leagues and pools in the continent.
     we established yesterday that we can move around teams in all editable leagues. i showed you in a video all the groups
