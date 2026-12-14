@@ -205,10 +205,14 @@ CH.nlMove=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.value];if(!t||!
 function srcListPut(c,src,season,rows){if(!c||!S.comps[c.id]||typeof isLeagueComp!=='function'||!isLeagueComp(c)||!rows||!rows.length)return;
   c.srcList={src:String(src||''),season:String(season||''),at:Date.now(),teams:rows.map(r=>({name:String(r.name||''),efId:+r.efId||0,id:r.id||''})).filter(r=>r.name)};
   S.comps[c.id]=c;Store.put('comps',c)}// saved as it is: a reference is not an edit (no history entry, no "changed" date)
+const srcListCountry=c=>(c&&(c.country||(c.srcList&&c.srcList.country)||(typeof lgKey==='function'?(lgKey(c)||[])[0]:'')))||'';
 let _SLT={k:'',m:new Map()};
 function srcListTeams(c){if(!c||!c.srcList)return[];const k=dataKey();if(_SLT.k!==k)_SLT={k,m:new Map()};const ck=c.id+'|'+c.srcList.at;if(_SLT.m.has(ck))return _SLT.m.get(ck);
+  // the country the update matched with: the competition's, else the one its name stands for (a Premier League with no country
+  // set is England's: without it "Arsenal" is any Arsenal of the project, Argentina's included)
+  const co=srcListCountry(c);
   const out=c.srcList.teams.map(e=>{let t=e.id&&S.teams[e.id]&&!S.teams[e.id].sameAs?S.teams[e.id]:null;
-    if(!t)try{t=(e.efId&&typeof liveClubFor==='function'?liveClubFor({name:e.name,efId:e.efId},c.country):findClub(e.name,c.country))||null}catch(x){t=null}
+    if(!t)try{t=(e.efId&&typeof liveClubFor==='function'?liveClubFor({name:e.name,efId:e.efId},co):findClub(e.name,co))||null}catch(x){t=null}
     return{e,t:t&&!t.sameAs?t:null}});_SLT.m.set(ck,out);return out}
 // the list counts for the health check while it is this season's
 const srcListCur=c=>!!(c&&c.srcList&&c.srcList.teams&&c.srcList.teams.length&&isLeagueComp(c)&&c.srcList.season===S.settings.season);

@@ -1699,7 +1699,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
   - **The league's teams view shows the list** (the user, 15 December 2026: "put it as information for each league in
     their teams view for reference. now have the teams in this list also show a tick mark if they exist and an X if they
     don't, with a button that takes you to that team if it exists in the app"). Teams in competitions, under the
-    competition chosen: *Teams as per <source>*, every listed team with ✓ when the project has it and ✕ when not, where
+    competition chosen: *Teams as per <source>*, every listed team with ✓ when the project has it, ✕ when not, and ? when
+    a team of the project may be it but the match is not sure (never a tick on a guess), where
     it is (this league with its code, no game ID, or filed under another competition) and *Open*. A league with no
     list says a Live update keeps one. (`ctSrcList`, app-pages.js.)
   - **A code for…: every code of the team's league, named by its holder** (the user, the same day: "the popup should
@@ -1708,8 +1709,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     every code of the team's own league, free first, then held (taking one moves it, and the holder loses it), then the
     codes the game keeps for its own team (shown, cannot be chosen), then the free codes of the other leagues and pools
     of its continent. A code is named by the team that holds it now, else the team that held it last (the code book);
-    the option file's or the game's own name only when no team of the project ever held it, and it says so. A team with
-    no game ID has *Give an ID…* in the teams view. (`codeWho`, `ACT.codeGive`, `codeMoveOpts`, app-boot.js;
+    the option file's or the game's own name only when no team of the project ever held it, and it says so. A code no
+    team holds that is not one of the game's free codes says so and is listed after the held ones. A team with no game
+    ID has *Give a game ID* in the teams view and in its *Move…* window, whose free codes are named the same way. The
+    list of a league is matched to the project with the league's country (`srcListTeams`), as its update matched it. (`codeWho`, `ACT.codeGive`, `codeMoveOpts`, app-boot.js;
     `ctGiveBtn`, app-pages.js.)
   - **The card** (Competitions) says "N teams as per <source> (season · date)", how many teams filed under it are not
     on the list, and opens *Team list*: every listed team with where it is in the project, and the teams of the
