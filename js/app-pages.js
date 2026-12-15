@@ -216,19 +216,28 @@ ACT.ctOpen=el=>{if(S.comps[el.dataset.id]){(S.ui.ct||(S.ui.ct={comp:'',q:'',from
 const ctGiveBtn=t=>t&&!t.sameAs&&!isNationalTeam(t)&&(!+t.gameId||t.noCode)?`<button class="sm primary" data-act="codeGive" data-kind="team" data-x="${t.id}" title="${esc(t.name)} has no game ID, so it is not in the game. Opens the codes of its league, each with the team that holds it now or held it last, and the free codes of the other leagues of its continent.">Give a game ID</button>`:'';
 function ctSrcList(c){if(!c||isCupComp(c)||isNationalComp(c))return'';const L=c.srcList;
   if(!L||!L.teams||!L.teams.length)return `<div class="card" style="margin-bottom:12px"><h3 style="margin:0">Teams as per the sources</h3><p class="small muted" style="margin:4px 0 0">No team list yet for ${esc(c.name)}: a <b>Live update</b> of this competition keeps the list the source has for the season, and it is shown here for reference.</p></div>`;
-  const R=srcListTeams(c),have=R.filter(x=>x.t).length,old=L.season!==S.settings.season;
-  // a listed team the project has no sure match for may still be one of its teams (ARSENAL FC with no country set): shown as a
-  // question with the team it may be, never as a tick
+  /* What the marks mean (the user, 15 December 2026: "the teams in the list don't match the teams in the app listing, yet the
+     fixed list mark it as ticked. and teams that exist in the app listing do not exist in the fixed list as X"): a tick is a
+     listed team that is in THIS league in the project. A listed team that is not (filed under another competition, or not in
+     the project) has an X, and so has every team the project files under this league that the list does not name; those are
+     listed after it. A team that may be the listed one, unsure, has a question mark. */
+  const R=srcListTeams(c),inLg=t=>!!t&&t.compId===c.id,have=R.filter(x=>inLg(x.t)).length,old=L.season!==S.settings.season;
+  const ids=new Set(R.map(x=>x.t&&x.t.id).filter(Boolean)),extra=compMembers(c).filter(t=>!t.sameAs&&!isNationalTeam(t)&&!ids.has(t.id));
+  const mark=(k)=>`<span aria-hidden="true" style="flex:none;width:16px;text-align:center;font-weight:700;color:${k==='ok'?'var(--good)':k==='q'?'var(--warn)':'var(--bad)'}">${k==='ok'?'✓':k==='q'?'?':'✕'}</span>`;
+  const line=(k,sr,name,sub,subWarn,btns)=>`<div class="row" style="gap:8px;padding:3px 0;break-inside:avoid;flex-wrap:nowrap">${mark(k)}<span class="sr">${sr}:</span>
+      <span style="min-width:0;flex:1">${name}<br><span class="small ${subWarn?'':'muted'}"${subWarn?' style="color:var(--warn)"':''}>${sub}</span></span>${btns}</div>`;
+  const open=t=>`<button class="sm" data-act="openTeam" data-id="${t.id}" title="Open ${esc(t.name)}">Open</button>`;
   const row=x=>{const t=x.t;let m=null;if(!t)try{const r=clubMatch(x.e.name,srcListCountry(c));if(r.v==='maybe'&&r.t)m=r.t}catch(e){}
-    const good=!!(t&&t.compId===c.id&&+t.gameId&&!t.noCode);
-    const st=t?(t.compId===c.id?(good?'in this league · code '+esc(t.gameId):'in this league · no game ID'):'filed under '+esc(compName(t.compId)||'no competition'))
+    const here=inLg(t),good=here&&+t.gameId&&!t.noCode;
+    const st=here?(good?'in this league · code '+esc(t.gameId):'in this league · no game ID'):t?'not in this league: filed under '+esc(compName(t.compId)||'no competition')
       :m?'may be '+esc(m.name)+' ('+esc(compName(m.compId)||'no competition')+'): not sure it is the same club':'not in your project';
-    return `<div class="row" style="gap:8px;padding:3px 0;break-inside:avoid;flex-wrap:nowrap"><span aria-hidden="true" style="flex:none;width:16px;text-align:center;font-weight:700;color:${t?'var(--good)':m?'var(--warn)':'var(--bad)'}">${t?'✓':m?'?':'✕'}</span><span class="sr">${t?'In your project':m?'Maybe in your project':'Not in your project'}:</span>
-      <span style="min-width:0;flex:1"><span>${esc(x.e.name)}</span>${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}${t?akaTag(t):''}<br><span class="small ${good?'muted':''}"${good?'':' style="color:var(--warn)"'}>${st}</span></span>
-      ${t&&t.compId===c.id?ctGiveBtn(t):''}${t||m?`<button class="sm" data-act="openTeam" data-id="${(t||m).id}" title="Open ${esc((t||m).name)}">Open</button>`:''}</div>`};
-  return `<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Teams as per ${esc(L.src||'the sources')} <span class="muted small">(${esc(L.season)}${old?', an earlier season':''} · ${esc(srcDate(L.at))})</span></h3><span class="spacer"></span><span class="small muted">${have} of ${R.length} in your project</span></div>
-    <p class="small muted" style="margin:4px 0 8px">For reference: the teams the source listed for this league at its last update. <span style="color:var(--good);font-weight:700">✓</span> the team is in your project, <span style="color:var(--bad);font-weight:700">✕</span> it is not, <span style="color:var(--warn);font-weight:700">?</span> a team of yours may be it. The next Live update of this competition replaces the list.</p>
-    <div style="columns:3 240px;column-gap:24px">${R.map(row).join('')}</div></div>`}
+    return line(here?'ok':m?'q':'x',here?'In this league':m?'Maybe in your project':'Not in this league',`<span>${esc(x.e.name)}</span>${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}${t?akaTag(t):''}`,st,!good,(here?ctGiveBtn(t):'')+(t||m?open(t||m):''))};
+  const xrow=t=>line('x','Not on the list',`<span>${esc(t.name)}</span>${akaTag(t)}`,'in this league in your project'+(+t.gameId&&!t.noCode?' · code '+esc(t.gameId):' · no game ID')+', not on the list',true,open(t));
+  const X=c=>`<span style="color:var(--bad);font-weight:700">✕</span>`;
+  return `<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Teams as per ${esc(L.src||'the sources')} <span class="muted small">(${esc(L.season)}${old?', an earlier season':''} · ${esc(srcDate(L.at))})</span></h3><span class="spacer"></span><span class="small muted">${have} of ${R.length} in this league${extra.length?' · '+extra.length+' of yours not on the list':''}</span></div>
+    <p class="small muted" style="margin:4px 0 8px">The teams the source listed for this league at its last update. <span style="color:var(--good);font-weight:700">✓</span> in this league in your project. ${X()} not in this league, or a team of yours the list does not name. <span style="color:var(--warn);font-weight:700">?</span> a team of yours may be it.</p>
+    <div style="columns:3 240px;column-gap:24px">${R.map(row).join('')}</div>
+    ${extra.length?`<h3 style="margin:12px 0 6px;font-size:14px">In your ${esc(c.name)}, not on the list <span class="muted small">(${extra.length})</span></h3><div style="columns:3 240px;column-gap:24px">${extra.map(xrow).join('')}</div>`:''}</div>`}
 VIEWS.compteams=()=>{const comps=compsArr();const st=S.ui.ct||(S.ui.ct={comp:'',q:'',from:''});if(!S.comps[st.comp])st.comp=comps[0]?comps[0].id:'';const c=S.comps[st.comp];
   const head=`<div class="row"><div><h1>Teams in competitions</h1><p class="sub">Add teams to a competition or take them out. A team has one league, so adding it to a league moves it from its old one. A cup lists league teams as participants and leaves their league as it is.</p></div><span class="spacer"></span><button data-act="go" data-to="competitions">Back to competitions</button></div>`;
   if(!c)return head+`<div class="card"><p>No competitions yet. <a href="#competitions">Add one</a> first.</p></div>`;
