@@ -9,8 +9,8 @@
    as that club everywhere a source's club is looked for (clubVerdict, efNameOk, efTeamFor, efClubByCode, dpSystemClub,
    matchTeam, batchFromData), and its name is never changed to the other one. An other name is the project's own note: it is
    never written to a team file or an export.
-   AKA_EF: eFootball has no licence for some clubs and lists them under a made-up name. Each row was checked against the
-   squad eFootball lists at that ID (15 December 2026); it works for every project without being stored on the team. */
+   AKA_EF: eFootball has no licence for some clubs and lists them under a made-up name. Each row was read against the
+   squad eFootball lists at that ID (15 December 2026: the players listed are the real club's); it works for every project without being stored on the team. */
 const AKA_EF=[
   {ef:4276,name:'Vasco Gipuzkoa AB II',real:['Real Sociedad B','Real Sociedad II']},
   {ef:4249,name:'Vigo AB II',real:['Celta Fortuna','Celta de Vigo B','Celta Vigo B','RC Celta B']},
@@ -49,7 +49,11 @@ ACT.akaAdd=async el=>{const t=S.teams[el.dataset.id],inp=$('#aka-new');if(!t||!i
   if(!n){toast('Type the other name first','err');return}
   if(n===norm(t.name)||akaHit(t,name)){toast(t.name+' already has that name','');return}
   const twin=teamsArr().find(x=>x.id!==t.id&&!x.sameAs&&isNationalTeam(x)===isNationalTeam(t)&&norm(x.name)===n);
-  if(twin){closeModal();await akaMergeAsk(twin,t);return}
+  // the name is another team's: only the user knows whether the two are one club (ARSENAL FC and Argentina's ARSENAL are not)
+  if(twin){closeModal();const tc=compName(twin.compId)||'no competition',mc=compName(t.compId)||'no competition';
+    if(!await ask('Is it the same club?',`Your project has a team named <b>${esc(twin.name)}</b> (${esc(tc)}${+twin.gameId&&!twin.noCode?', code '+esc(twin.gameId):''}). Is it the same club as <b>${esc(t.name)}</b> (${esc(mc)}${+t.gameId&&!t.noCode?', code '+esc(t.gameId):''})?<br><br>If it is, the two are merged into one team; you see what happens to each before anything changes.`,'Yes, the same club')){
+      toast(`"${name}" was not added: it is the name of another team of your project, so a source that says ${name} is read as that team.`,'');return}
+    await akaMergeAsk(twin,t);return}
   const other=teamsArr().find(x=>x.id!==t.id&&!x.sameAs&&akaHit(x,name));
   if(other){toast(`"${name}" is already another name of ${other.name}. Remove it there first, or merge the two teams by adding the name "${other.name}" here.`,'err');return}
   histLabel('Other name for '+t.name,'Other names',()=>{t.aka=[...akaOwn(t),name];saveTeam(t)});akaChanged();
@@ -87,7 +91,7 @@ async function akaMergeAsk(a,b){await fixedReady();const why=akaMergeWhy(a,b);if
       ${P.over.length?`<li><b>${P.over.length} ${P.over.length===1?'has':'have'} no place</b> (a team has at most ${SQUAD_MAX} players) and ${P.over.length===1?'is':'are'} deleted with ${esc(lose.name)}: ${names(P.over)}.</li>`:''}
       <li>${code?'Game ID '+esc(lose.gameId)+' of '+esc(lose.name)+' becomes a free code (Game codes → Free codes).':esc(lose.name)+' holds no game ID, so no code is freed.'}</li>
       <li>Its cup places go to ${esc(keep.name)}, and changes waiting in Process and Review for it are read as ${esc(keep.name)}'s.</li></ul>
-    <p class="small muted">A snapshot is taken first, and the change history can undo the merge.</p>
+    <p class="small muted">A snapshot is taken first. Undoing the merge in the change history brings both teams, their players, the team file and the game ID back; cup places and dismissed waiting changes come back only with the snapshot.</p>
     <div class="row end" style="margin-top:12px"><button data-act="close">Cancel</button>${nl?'':`<button data-act="akaMergeGo" data-keep="${keep.id}" data-lose="${lose.id}" data-name="lose" title="The team that stays is renamed ${esc(lose.name)}; ${esc(keep.name)} becomes its other name">Merge, named ${esc(lose.name)}</button>`}<button class="primary" data-act="akaMergeGo" data-keep="${keep.id}" data-lose="${lose.id}" data-name="keep">Merge, named ${esc(keep.name)}</button></div>`)}
 ACT.akaMergeGo=async el=>{const keep=S.teams[el.dataset.keep],lose=S.teams[el.dataset.lose];closeModal();
   if(!keep||!lose){toast('These two teams are already one','');rerender();return}
@@ -116,9 +120,11 @@ async function akaMergeRun(keep,lose,loseName){const lost=lose.name,P=akaMergePl
   if(S.ui.teamId===lose.id)S.ui.teamId=keep.id;akaChanged();
   return{lost,same:P.same.length,take:P.take.length,over:P.over.length,code,drop,aka}}
 // waiting changes of a team that was merged into another: read as the other's; those that no longer mean anything are dismissed
-function akaRepoint(from,keep){const to=keep.id;let n=0;Object.values(S.pending).forEach(b=>{let ch=false;const out=[];(b.items||[]).forEach(it=>{
-    // the club is listed after all, under its other name: its ID is not taken off
-    if(it.kind==='team'&&it.op==='codeoff'&&it.teamId===to){ch=true;n++;return}
+function akaRepoint(from,keep){const to=keep.id;let n=0;Object.values(S.pending).forEach(b=>{let ch=false;const out=[];
+    const had=(b.items||[]).some(it=>it.teamId===from||it.fromTeam===from||it.toTeam===from);
+    (b.items||[]).forEach(it=>{
+    // a batch that had the deleted team in it lists the club after all, under its other name: the ID is not taken off
+    if(had&&it.kind==='team'&&it.op==='codeoff'&&it.teamId===to){ch=true;n++;return}
     if(it.teamId!==from&&it.fromTeam!==from&&it.toTeam!==from){out.push(it);return}
     ch=true;
     if(it.kind==='team'){if(it.teamId===from){n++;return}it.toTeam=to;it.toName=keep.name;out.push(it);return}

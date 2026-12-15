@@ -1721,7 +1721,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
       record with the game ID; the others move over up to 40, and those with no place are named before and deleted
       with their team. Cup places and cup copies go to the team that stays, the deleted team's game ID becomes a free
       code, and waiting changes for it are read as the other's or dismissed. Snapshot first; the change history
-      undoes it. Adding, as an other name, the name of another team of the project asks for the same merge.
+      brings back both teams, their players, the team file and the game ID (cup places and dismissed rows: the
+      snapshot). A name that is another team's is added only after the user answers that the two are one club. Adding, as an other name, the name of another team of the project asks for the same merge.
     (`js/app-aka.js`; `akaRevHTML` in `batchHTML`, app-claude.js.)
   - **The league's teams view shows the list** (the user, 15 December 2026: "put it as information for each league in
     their teams view for reference. now have the teams in this list also show a tick mark if they exist and an X if they
