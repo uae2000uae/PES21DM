@@ -322,6 +322,18 @@ update matched one; when read, an entry with no live `id` is matched again by th
 list does not name it; it is cleared by *Stop keeping* and means nothing for another league or season. Deleting a team
 or a competition needs no clean-up: a dead `id` is matched again or shown as "not in your project".
 
+### Other names of a club: `team.aka` (15 December 2026)
+
+`team.aka` is a list of the other names sources use for the club (`js/app-aka.js`). It is read when a source's club is
+matched to the project and shown as a small **!** beside the team's name; it is never written to a team file, a
+competition file or an export, and no image or code depends on it. The change history follows it. eFootball's made-up
+names for unlicensed clubs are built into the code (`AKA_EF`) and are not stored.
+
+Merging two teams that are one club (`akaMergeRun`) deletes one of them by the rules of section 7 and re-points every
+link to it at the team that stays: cup lists (`comp.teams`), cup copies (`sameAsId`), `comp.srcList` entries, the code
+book's `fromId`, and `teamId` / `fromTeam` / `toTeam` in waiting batches. Its game ID goes to the code book as a free
+code. A player on both sides is kept once, with the game ID.
+
 ### Link rules
 
 1. **Game files are the links.** A PNG is a crest, kit, stadium, sponsor board or manager photo only because a `.ted`

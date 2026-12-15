@@ -1696,6 +1696,33 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     is not part of the competition's data (`COMP_PATHS`): no change since the baseline, no export. Entries are matched
     to the project's teams when read, so a team added, merged or renamed later still matches. The next update of the
     competition replaces it.
+  - **A club has one name and may have other names (a.k.a.)** (the user, 15 December 2026: "make me able to to add more
+    teams with similar names so that live update does not transfer players due to their team name difference. for
+    Process and review tasks that asks for transfer many of one team players to one other team, this is usually a name
+    change, give me a button to store this information and dismiss the transfers. if both team names exist, the command
+    must merge those teams into one. keep the other name as a.k.a. in a small (!) tag besides the team name
+    everywhere").
+    - *Other names* are kept on the team (`team.aka`) and are the project's own note: never written to a team file or
+      an export. A source that uses one is read as that team wherever a source's club is looked for (`clubVerdict`,
+      `efNameOk`, `efTeamFor`, `efClubByCode`, `dpSystemClub`, `matchTeam`, `batchFromData`), and the team is never
+      renamed to its other name. eFootball's made-up names of clubs it has no licence for are built in (`AKA_EF`, by
+      eFootball's team ID, each checked against the squad listed there) and need no storing.
+    - *The tag*: a small **!** beside the team's name where the name is a line of a page (teams list, team page, Teams
+      in competitions, the league's team list, health check rows). It opens *Other names of <team>*, where a name is
+      added or removed; the team page also has *Other names…*. Never inside a tooltip, a list option or a message.
+    - *Process and Review*: a batch that sends 5 or more players, and at least half of a squad, to one team shows one
+      button above its rows. Both teams in the project: *Same club: merge them…*. A new team with a project team's
+      players: *Same club: don't add it…* (the name is stored, the new team is not added, the ID is not taken off).
+      Players leaving for one club the project doesn't have: *Same club: keep them…* (the name is stored, they stay).
+    - *Merge*: when both names are teams of the project they become one team. The one that stays is the one the game
+      has (a team the game keeps at its code, else the one whose game ID has a place, else the one with its own team
+      file, else the one the transfers go to); two teams the game both keeps are not merged. The question lets the
+      user choose which name is shown; the other becomes an other name. A player on both sides stays once, the
+      record with the game ID; the others move over up to 40, and those with no place are named before and deleted
+      with their team. Cup places and cup copies go to the team that stays, the deleted team's game ID becomes a free
+      code, and waiting changes for it are read as the other's or dismissed. Snapshot first; the change history
+      undoes it. Adding, as an other name, the name of another team of the project asks for the same merge.
+    (`js/app-aka.js`; `akaRevHTML` in `batchHTML`, app-claude.js.)
   - **The league's teams view shows the list** (the user, 15 December 2026: "put it as information for each league in
     their teams view for reference. now have the teams in this list also show a tick mark if they exist and an X if they
     don't, with a button that takes you to that team if it exists in the app"). Teams in competitions, under the

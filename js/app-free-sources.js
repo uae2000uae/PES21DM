@@ -50,9 +50,11 @@ function strictName(a,b){const A=coreTokens(a),B=coreTokens(b);if(!A.length||!B.
   if(A.join(' ')===B.join(' ')||(A.length===B.length&&A.every(w=>B.includes(w))))return 1;
   const [s,l]=A.length<=B.length?[A,B]:[B,A];if(s.every((w,i)=>l[i]===w)&&s.some(w=>!NAME_GENERIC.has(w)))return 0.85;return 0}
 // only the club's own name counts: its in-game slot can be another club's (a club PES lacks takes over a slot it doesn't use)
-const efNameOk=(h,t)=>reserveMark(h.name)===reserveMark(t.name)&&Math.max(strictName(h.name,t.name),strictName(h.shown,t.name))>=0.85;
+const efNameOk=(h,t)=>akaHit(t,h.name)||akaHit(t,h.shown)||reserveMark(h.name)===reserveMark(t.name)&&Math.max(strictName(h.name,t.name),strictName(h.shown,t.name))>=0.85;
 async function efTeamFor(t,signal){const nat=isNationalTeam(t);const idx=await efIndex(signal);
   if(+t.efId){const h=idx.teams.find(x=>x.id===+t.efId);if(h&&efNameOk(h,t))return h;if(h)aiLog('  '+t.name+': its eFootball link points to '+h.name+', another team; looking it up by name')}
+  // eFootball's team under one of the club's other names (app-aka.js): its made-up name for a club it has no licence for
+  {const b=akaBuilt(t),N=new Set(akaNames(t).map(norm));const h=(b&&idx.teams.find(x=>x.id===b.ef))||(N.size&&idx.teams.find(x=>x.league.startsWith('national-teams')===nat&&(N.has(norm(x.name))||N.has(norm(x.shown||'')))));if(h)return h}
   // the game's own team at a code is eFootball's team of that ID whatever each side calls it (UNIÓN is "Unión Santa Fe"): a
   // shared word is enough there, where the strict name rule is for a search across every club
   if(+t.gameId){const h=idx.teams.find(x=>x.id===+t.gameId&&x.league.startsWith('national-teams')===nat);

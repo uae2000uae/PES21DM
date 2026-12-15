@@ -349,7 +349,7 @@ function nameScore(a,b){const A=coreTokens(a),B=coreTokens(b);if(!A.length||!B.l
   return contained?Math.max(j,0.58):j}
 let IMP_TCACHE=new Map();
 function matchTeam(name,hintComp){if(!name)return null;const key=norm(name)+'|'+(hintComp||'');if(IMP_TCACHE.has(key))return IMP_TCACHE.get(key);
-  let best=null,bs=0;for(const t of Object.values(S.teams)){let sc=nameScore(name,t.name);if(sc<0.6)continue;
+  let best=null,bs=0;for(const t of Object.values(S.teams)){let sc=akaHit(t,name)?1:nameScore(name,t.name);if(sc<0.6)continue;
     const c=S.comps[t.compId];if(hintComp&&c&&nameScore(hintComp,c.name)>=0.5)sc+=0.3;else if(c&&c.type==='League')sc+=0.05;if((t.players||[]).length)sc+=0.02;
     if(sc>bs){bs=sc;best=t}}
   IMP_TCACHE.set(key,best);return best}

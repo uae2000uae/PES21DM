@@ -41,6 +41,7 @@ without colliding. Mixing concerns back together is how a fix in one place break
 | `app-live-update.js` | Live Update, the source buckets (Logos & kits), Import / Export pages | Those pages |
 | `app-images.js` | Game files and images for every team and competition; stadiums, sponsors, managers | Image naming and generation |
 | `app-sources-fixes.js` | EA SPORTS FC and FIFA, shared look-up helpers, the fixes the health check queues | Health-check fixes that use sources |
+| `app-aka.js` | Other names of a club (a.k.a.), the built-in eFootball names, the (!) tag, merging two teams that are one club, the name-change buttons of Process and Review | Anything about a club's other names or merging teams |
 | `app-settings.js` | The Settings page, by who may change what | Settings only |
 | `app-find.js` | Quick find (Ctrl+K) | Read-only search and its command list |
 | `app-comp-add.js` | Adding a competition, the one way | That flow |

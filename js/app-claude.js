@@ -334,7 +334,7 @@ function batchFromData(inc,{title,source,removeMissing,teamScope,allowWc}){
   const partialOf=new Map();Object.values(inc.teams||{}).forEach(t=>{if(t._partial){partialOf.set(t,t._partial);delete t._partial}});
   Object.values(inc.teams||{}).forEach(t=>{
     // t._noNameMatch: the country check (app-comp-add.js) could not confirm a namesake, so the name alone decides nothing
-    const ex=S.teams[t.id]||(t._noNameMatch?null:Object.values(S.teams).find(x=>norm(x.name)===norm(t.name)));
+    const ex=S.teams[t.id]||(t._noNameMatch?null:Object.values(S.teams).find(x=>norm(x.name)===norm(t.name))||Object.values(S.teams).find(x=>!x.sameAs&&akaHit(x,t.name)));
     // General rule: a squad source (Claude, update file, backup) that has no players for a club doesn't show that club
     // this season (relegated, left the competition, or unknown). PES takes any number of teams per competition, so older
     // clubs stay playable: the club and its players are left exactly as they are, never emptied.
@@ -343,7 +343,7 @@ function batchFromData(inc,{title,source,removeMissing,teamScope,allowWc}){
     if(!ex){const copy=clone(t);copy.players.forEach(normPlayer);items.push({id:uid(),kind:'team',op:'add',name:t.name,obj:copy,accept:true});return}
     // top rule: a league change is accepted only where the game agrees, a cup, or the league the team's code is in. Any other
     // is left out and named in the notes: in the game a team changes league only by taking a free code of it (Change competition)
-    const f=diffObj(ex,t,TEAM_PATHS.filter(k=>k!=='players')).filter(x=>{if(x.k!=='compId')return true;const to=S.comps[x.to]||(inc.comps||{})[x.to];if(to&&isCupComp(to)){if(!isLeagueComp(S.comps[ex.compId]))return true;leagueNo.push(ex.name+' → '+to.name);return false}
+    const f=diffObj(ex,t,TEAM_PATHS.filter(k=>k!=='players')).filter(x=>{if(x.k==='name'&&akaHit(ex,x.to))return false;/* a club read by one of its other names keeps its own name */if(x.k!=='compId')return true;const to=S.comps[x.to]||(inc.comps||{})[x.to];if(to&&isCupComp(to)){if(!isLeagueComp(S.comps[ex.compId]))return true;leagueNo.push(ex.name+' → '+to.name);return false}
       if(to&&to.gameLeague&&typeof teamGameLeague==='function'&&teamGameLeague(ex)===to.gameLeague)return true;leagueNo.push(ex.name+(to?' → '+to.name:''));return false}).map(x=>Object.assign(x,{accept:true}));
     if(f.length)items.push({id:uid(),kind:'team',op:'update',teamId:ex.id,name:ex.name,fields:f,accept:true});
     const seen=new Set();const national=isNationalTeam(ex);
@@ -408,6 +408,7 @@ function batchHTML(b){
    <button class="sm danger" data-act="revDiscard" data-b="${b.id}">Discard</button><button class="primary" data-act="revApply" data-b="${b.id}" ${on?'':'disabled'}${HL.length?` title="${HL.length} change${HL.length===1?' waits':'s wait'} for your answer and ${HL.length===1?'is':'are'} not applied until you choose"`:''}>Apply ${on} of ${n}</button></div>
    ${HL.length?`<div class="warnbox small" style="margin-top:10px"><b>${HL.length} change${HL.length===1?' waits':'s wait'} for your answer.</b> ${HL.length===1?'It is':'They are'} not applied, by Apply or by Apply all, until you choose; the rest of the batch can be applied now, and ${HL.length===1?'it stays':'they stay'} here.</div>`:''}
    ${(L=>L.length?`<div class="warnbox small" style="margin-top:10px"><div class="row"><div><b>${L.length} player${L.length===1?'':'s'} left ${L.length===1?'his team and has':'their teams and have'} no team of your project to move to.</b> Applying deletes ${L.length===1?'him':'them'} from your project (the change history can undo it). To keep ${L.length===1?'him':'any of them'} at the old team, untick ${L.length===1?'his':'the'} row.</div><span class="spacer"></span><button class="sm" data-act="revKeepLeft" data-b="${b.id}">Keep ${L.length===1?'him':'all '+L.length}</button></div></div>`:'')(b.items.filter(it=>it.accept&&!hs.has(it)&&revLeft(it)))}
+   ${akaRevHTML(b)}
    ${b.notes&&b.notes.length?`<div class="infobox small" style="margin-top:10px"><b>Notes:</b><br>${b.notes.map(linkify).join('<br>')}</div>`:''}
    ${Object.entries(groups).map(([g,list])=>`<details ${revIsOpen(b.id,g)?'open':''} data-rk="${esc(b.id+'|'+g)}" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">${esc(g)} <span class="muted small">(${list.length})</span></summary><div class="grid" style="gap:8px;margin-top:8px">${list.slice(0,revCap(b.id,g)).map(([it,i])=>itemHTML(b,it,i)).join('')}${revMoreBtn(b,g,list.length)}</div></details>`).join('')}</div>`;
 }

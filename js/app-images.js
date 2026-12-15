@@ -648,7 +648,7 @@ function dpMatch(name,cl,id,kind){const by=id?cl.filter(x=>kind==='ef'?+x.t.efId
 // any club in the studio (not a national team): by the platform's link when exactly one club has it, else by name
 function dpSystemClub(name,id,kind){const ok=t=>t&&!isNationalTeam(t)&&!t.sameAs;
   if(id){const by=teamsArr().filter(t=>ok(t)&&(kind==='ef'?+t.efId===+id:String(t.tmId||'')===String(id)));if(by.length===1)return by[0]}
-  if(!name)return null;const t=findClub(name);if(ok(t)&&(strictName(name,t.name)>=0.85||norm(t.name)===norm(name)))return t;return null}
+  if(!name)return null;const t=findClub(name);if(ok(t)&&(strictName(name,t.name)>=0.85||norm(t.name)===norm(name)||akaHit(t,name)))return t;return null}
 // one suggestion from a club name: keep (one of his clubs), move (another club in the studio) or nothing
 function dpFromClub(a,name,id,kind,src,note){const cl=dpClubs(a);const k=dpMatch(name,cl,id,kind);if(k)return{action:'keep',teamId:k.id,src,note};
   const m=dpSystemClub(name,id,kind);if(m)return{action:'move',teamId:m.id,src,note};return null}

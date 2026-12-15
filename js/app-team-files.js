@@ -250,7 +250,7 @@ function histLabel(label,src,fn){const prev=HIST.ctx;HIST.ctx={label,src};try{re
 async function histLabelAsync(label,src,fn){const prev=HIST.ctx;HIST.ctx={label,src};try{return await fn()}finally{HIST.ctx=prev}}
 function histDiffTeam(a,b){const out=[];if(!a){out.push({k:'tadd',tid:b.id,name:b.name});return out}
   // 'det' (Detailed Settings) is recorded here only: it is not in TEAM_PATHS, so no update batch compares or replaces it
-  diffObj(a,b,TEAM_PATHS.concat('det')).forEach(f=>out.push({k:'tf',tid:b.id,name:b.name,f:f.k,from:f.from,to:f.to}));
+  diffObj(a,b,TEAM_PATHS.concat('det','aka')).forEach(f=>out.push({k:'tf',tid:b.id,name:b.name,f:f.k,from:f.from,to:f.to}));
   const ma=new Map((a.players||[]).map(p=>[p.id,p])),mb=new Map((b.players||[]).map(p=>[p.id,p]));
   mb.forEach((p,id)=>{const q=ma.get(id);if(!q){out.push({k:'padd',tid:b.id,pid:id,name:p.name,team:b.name});return}
     const fs=diffObj(q,p,PLAYER_PATHS);fs.forEach(f=>out.push({k:'pf',tid:b.id,pid:id,name:p.name,f:f.k,from:f.from,to:f.to}));

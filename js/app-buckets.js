@@ -148,7 +148,7 @@ JOB_KIND.live='Live update';
    another club's code is not) and the two names share a word (the Saudi clubs sit on Indonesian clubs' codes, which eFootball
    still lists under those IDs). Then the eFootball link a team already has, then the name. */
 function efClubByCode(rt){if(!rt||!+rt.efId)return null;const t=teamsArr().find(t=>!t.sameAs&&!t.noCode&&+t.gameId===+rt.efId);
-  return t&&gameOwnTeam(t)&&samePerson(rt.name,t.name)?t:null}
+  return t&&gameOwnTeam(t)&&(samePerson(rt.name,t.name)||akaHit(t,rt.name))?t:null}
 const liveClubFor=(rt,country)=>efClubByCode(rt)||(rt.efId&&teamsArr().find(t=>!t.sameAs&&+t.efId===rt.efId))||findClub(rt.name,country);
 async function runLiveComp(c,season,signal,j={}){jobStage('free');aiLog('Looking for the teams of '+c.name+' in the free sources…');
   const r=await dataLeagueTeams(c,signal);

@@ -292,7 +292,10 @@ function clubCountry(t){if(!t)return'';if(t.country)return caCountry(t.country);
 const caReserve=n=>/(^|[\s-])(b|ii|u\d{2}|reserves?|youth|juniors?|jong)($|[\s-])/i.test(String(n||''))?'~reserve':'';
 const caCore=n=>{const c=clubCore(n).filter(w=>!CA_COUNTRY_WORD[w]);const r=caReserve(n);return r?[...c,r]:c};
 // 'yes', 'no' or 'maybe' for an incoming club (name, country) against a club of the project
-function clubVerdict(name,country,t,coreIn){const same=norm(name)===norm(t.name);if(!same){const A=coreIn||caCore(name),B=caCore(t.name);if(!A.length||A.length!==B.length||!A.every(w=>B.includes(w)))return 'no'}
+function clubVerdict(name,country,t,coreIn){const same=norm(name)===norm(t.name);
+  // one of the team's other names (app-aka.js) is the user's word that it is this club: no country check is needed
+  if(!same&&akaHit(t,name))return 'yes';
+  if(!same){const A=coreIn||caCore(name),B=caCore(t.name);if(!A.length||A.length!==B.length||!A.every(w=>B.includes(w)))return 'no'}
   const ci=caCountry(country)||caNameCountry(name),ct=clubCountry(t);if(ci&&ct)return ci===ct?'yes':clubCountryFirm(t)?'no':'maybe';if(!ci)return 'yes';return 'maybe'}
 function clubMatch(name,country){const coreIn=caCore(name);const nn=norm(name);const league=t=>!isCupComp(S.comps[t.compId]);const yes=[],maybe=[];
   teamsArr().forEach(t=>{if(t.sameAs||isNationalTeam(t))return;const v=clubVerdict(name,country,t,coreIn);if(v==='yes')yes.push(t);else if(v==='maybe')maybe.push(t)});

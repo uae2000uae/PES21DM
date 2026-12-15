@@ -224,7 +224,7 @@ function ctSrcList(c){if(!c||isCupComp(c)||isNationalComp(c))return'';const L=c.
     const st=t?(t.compId===c.id?(good?'in this league · code '+esc(t.gameId):'in this league · no game ID'):'filed under '+esc(compName(t.compId)||'no competition'))
       :m?'may be '+esc(m.name)+' ('+esc(compName(m.compId)||'no competition')+'): not sure it is the same club':'not in your project';
     return `<div class="row" style="gap:8px;padding:3px 0;break-inside:avoid;flex-wrap:nowrap"><span aria-hidden="true" style="flex:none;width:16px;text-align:center;font-weight:700;color:${t?'var(--good)':m?'var(--warn)':'var(--bad)'}">${t?'✓':m?'?':'✕'}</span><span class="sr">${t?'In your project':m?'Maybe in your project':'Not in your project'}:</span>
-      <span style="min-width:0;flex:1"><span>${esc(x.e.name)}</span>${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}<br><span class="small ${good?'muted':''}"${good?'':' style="color:var(--warn)"'}>${st}</span></span>
+      <span style="min-width:0;flex:1"><span>${esc(x.e.name)}</span>${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}${t?akaTag(t):''}<br><span class="small ${good?'muted':''}"${good?'':' style="color:var(--warn)"'}>${st}</span></span>
       ${t&&t.compId===c.id?ctGiveBtn(t):''}${t||m?`<button class="sm" data-act="openTeam" data-id="${(t||m).id}" title="Open ${esc((t||m).name)}">Open</button>`:''}</div>`};
   return `<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Teams as per ${esc(L.src||'the sources')} <span class="muted small">(${esc(L.season)}${old?', an earlier season':''} · ${esc(srcDate(L.at))})</span></h3><span class="spacer"></span><span class="small muted">${have} of ${R.length} in your project</span></div>
     <p class="small muted" style="margin:4px 0 8px">For reference: the teams the source listed for this league at its last update. <span style="color:var(--good);font-weight:700">✓</span> the team is in your project, <span style="color:var(--bad);font-weight:700">✕</span> it is not, <span style="color:var(--warn);font-weight:700">?</span> a team of yours may be it. The next Live update of this competition replaces the list.</p>
@@ -234,7 +234,7 @@ VIEWS.compteams=()=>{const comps=compsArr();const st=S.ui.ct||(S.ui.ct={comp:'',
   if(!c)return head+`<div class="card"><p>No competitions yet. <a href="#competitions">Add one</a> first.</p></div>`;
   const cup=isCupComp(c);const members=compMembers(c);const others=cup?ctOthers(c):ctLeagueOthers(c);
   const where=t=>S.comps[t.compId]?esc(compName(t.compId)):'<span class="muted">Unassigned</span>';
-  const row=(t,btn)=>`<div class="li" style="cursor:default">${slotThumb(t,'emblem',t.emblem)}<div style="min-width:0;flex:1"><div class="nm">${esc(t.name)}</div><div class="meta">${where(t)} · ${(t.players||[]).length} players</div></div>${btn}</div>`;
+  const row=(t,btn)=>`<div class="li" style="cursor:default">${slotThumb(t,'emblem',t.emblem)}<div style="min-width:0;flex:1"><div class="nm">${esc(t.name)}${akaTag(t)}</div><div class="meta">${where(t)} · ${(t.players||[]).length} players</div></div>${btn}</div>`;
   return head+lgSizePanel()+`<div class="row" style="margin-bottom:12px"><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin:0">Competition<select data-ch="ctComp">${opts(comps.map(x=>[x.id,x.name+' · '+compKindLabel(x).toLowerCase()]),c.id)}</select></label></div>
   ${ctSrcList(c)}
   <div class="grid g2">
@@ -297,7 +297,7 @@ function teamListFollow(){const t=S.teams[S.ui.teamId];if(!t){_TL_FOR=null;retur
 VIEWS.teams=()=>{teamListFollow();
   const q=norm(S.ui.teamQ);let list=teamsArr();
   if(S.ui.teamComp==='__none')list=list.filter(inNoComp);else if(S.ui.teamComp)list=list.filter(t=>t.compId===S.ui.teamComp);
-  if(q)list=list.filter(t=>norm(t.name).includes(q)||norm(t.short).includes(q));
+  if(q)list=list.filter(t=>norm(t.name).includes(q)||norm(t.short).includes(q)||akaNames(t).some(a=>norm(a).includes(q)));
   const t=S.teams[S.ui.teamId];
   return `<div class="row"><h1>Teams</h1><span class="spacer"></span><button class="primary" data-act="addTeam">Add team</button></div>
   ${updateBar('teams')}
@@ -307,7 +307,7 @@ VIEWS.teams=()=>{teamListFollow();
         <select data-ch="teamComp" aria-label="Competition filter"><option value="">All competitions</option>${opts(compsArr().map(c=>[c.id,c.name]),S.ui.teamComp)}<option value="__none" ${S.ui.teamComp==='__none'?'selected':''}>Unassigned</option></select>
         <input type="search" placeholder="Search teams" value="${esc(S.ui.teamQ)}" data-in="teamQ" aria-label="Search teams">
       </div>
-      <div class="list">${list.map(x=>`<div class="li ${x.id===S.ui.teamId?'on':''}" data-act="selTeam" data-id="${x.id}">${slotThumb(x,'emblem',x.emblem)}<div style="min-width:0"><div class="nm">${esc(x.name)}</div><div class="meta">${esc(x.short)} · ${(x.players||[]).length} players · ${esc(compName(x.compId))}</div><div style="margin-top:3px">${placeTag('team',x)}</div></div></div>`).join('')||'<p class="muted small" style="padding:8px">No teams here yet.</p>'}</div>
+      <div class="list">${list.map(x=>`<div class="li ${x.id===S.ui.teamId?'on':''}" data-act="selTeam" data-id="${x.id}">${slotThumb(x,'emblem',x.emblem)}<div style="min-width:0"><div class="nm">${esc(x.name)}${akaTag(x)}</div><div class="meta">${esc(x.short)} · ${(x.players||[]).length} players · ${esc(compName(x.compId))}</div><div style="margin-top:3px">${placeTag('team',x)}</div></div></div>`).join('')||'<p class="muted small" style="padding:8px">No teams here yet.</p>'}</div>
     </div>
     <div>${t?teamDetail(t):`<div class="card"><p>Pick a team on the left, or add one. A team holds its details, kits, emblem, manager and players.</p></div>`}</div>
   </div>`;
@@ -318,9 +318,9 @@ ACT.selTeam=el=>{S.ui.teamId=el.dataset.id;rerender()};
 ACT.addTeam=async()=>{const name=await inputDialog('Add team','Team name');if(!name)return;const t=newTeam({name:name.trim(),short:shortName(name),compId:S.comps[S.ui.teamComp]?S.ui.teamComp:''});saveTeam(t);S.ui.teamId=t.id;S.ui.teamTab='info';rerender()};
 function teamDetail(t){
   const tabs=[['squad','Players ('+(t.players||[]).length+')'],['info','Team info'],['kits','Kits'],['images','Emblem & manager photo']];
-  return `<div class="card">${teamCompBar(t)}<div class="row" style="align-items:center">${slotThumb(t,'emblem',t.emblem,'lg')}<div><div style="font:700 28px/1 var(--font-display)">${esc(t.name)}</div><div class="muted">${esc(t.short)}</div>
+  return `<div class="card">${teamCompBar(t)}<div class="row" style="align-items:center">${slotThumb(t,'emblem',t.emblem,'lg')}<div><div style="font:700 28px/1 var(--font-display)">${esc(t.name)}${akaTag(t)}</div><div class="muted">${esc(t.short)}</div>
     <div class="row" style="margin-top:6px">${typeof tdSwatches==='function'?tdSwatches(t):''}</div></div><span class="spacer"></span>
-    ${teamDelBtn(t)}</div>
+    <button class="sm" data-act="akaOpen" data-id="${t.id}" title="The other names sources use for this club. A source that uses one is read as this team.">Other names…</button>${teamDelBtn(t)}</div>
     <div class="tabs">${tabs.map(([k,l])=>`<button class="${S.ui.teamTab===k?'on':''}" data-act="teamTab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${S.ui.teamTab==='squad'?squadTab(t):S.ui.teamTab==='info'?infoTab(t):S.ui.teamTab==='kits'?kitsTab(t):imagesTab(t)}</div>`;
 }

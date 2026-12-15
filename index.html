@@ -221,6 +221,8 @@ details.adm-ref{min-width:0;max-width:100%}details.adm-ref>div{min-width:0}detai
 .cmd-g th{text-align:left;background:var(--panel2);font:700 14px/1.2 var(--font-display);position:static}.cmd-np td{opacity:.9}
 .cmd-a{display:inline-block;border-radius:10px;padding:0 7px;font-size:11px;font-weight:700;border:1px solid var(--line)}.cmd-a.ok{color:var(--good);border-color:var(--good)}.cmd-a.fixed{color:var(--accent);border-color:var(--accent)}.cmd-a.open{color:var(--warn);border-color:var(--warn)}.cmd-a.na{color:var(--muted)}
 .cmd-note{width:100%;min-width:170px;font:inherit;font-size:13px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 7px;resize:vertical}
+/* the (!) beside a team that has other names */
+.aka{font:700 10px/14px var(--font-body);min-width:16px;height:16px;padding:0 4px;border-radius:8px;border:1px solid var(--warn);color:var(--warn);background:transparent;cursor:pointer;vertical-align:middle;display:inline-block;text-align:center;box-sizing:border-box}
 .warnbox{border:1px solid var(--warnbox-line);background:var(--warnbox-fill);color:var(--warnbox-text);border-radius:8px;padding:10px 12px;font-size:14px}
 .infobox{border:1px solid var(--infobox-line);background:var(--infobox-fill);color:var(--infobox-text);border-radius:8px;padding:10px 12px;font-size:14px}
 .thumb{width:48px;height:48px;object-fit:contain;background:repeating-conic-gradient(var(--checker-a) 0 25%,var(--checker-b) 0 50%) 0 0/12px 12px;border-radius:6px;border:1px solid var(--line);flex:none}
@@ -421,6 +423,7 @@ body.rail-closed nav.rail{display:none}
 <script src="js/app-team-detail.js"></script>
 <script src="js/app-hidden.js"></script>
 <script src="js/app-admin.js"></script>
+<script src="js/app-aka.js"></script>
 <script src="js/app-boot.js"></script>
 </body>
 </html>
