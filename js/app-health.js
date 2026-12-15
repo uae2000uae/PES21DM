@@ -33,7 +33,7 @@ function healthIssues(){const issues=[];const add=(sev,cat,msg,act)=>issues.push
     const own=sharedOwner({id,a});if(own){const k=people.findIndex(x=>samePerson(x.p.name,own.p.name));if(k>0)people.unshift(...people.splice(k,1))}
     const rec=own&&pcGame().get(id),club=rec&&rec.files[0]&&rec.files[0].club,users=people.filter(x=>!own||!samePerson(x.p.name,own.p.name)).map(x=>esc0(x.p.name)).join(' and ');
     issues.push({sev:'warn',cat:'Shared game IDs',msg:`${a.map(x=>esc0(x.p.name)+' ('+x.t.name+')').join(' and ')} are on one game ID, ${id}, but ${people.length===2?'are two different players':'are '+people.length+' different players'}. ${own?'The game\'s player under that ID is '+esc0(own.p.name)+(club?', in '+club+'\'s file':'')+', so the ID is his, but '+users+(people.length>2?' use':' uses')+' it in the studio, and the export leaves '+esc0(own.p.name)+' out until he has it back':'The game has one player there: '+(tie?'their team files are in the same part, so which one it ends with depends on the order it imports them':'it ends with '+esc0(last.p.name)+', whose team file it imports last')}`,
-    acts:people.map(x=>({a:'sharedKeep',id:x.t.id+'|'+x.p.id,label:'Keep it with '+x.p.name}))})})}catch(e){}
+    acts:people.map(x=>({a:'sharedKeep',id:x.t.id+'|'+x.p.id,label:'Give the ID to '+x.p.name}))})})}catch(e){}
   // players no game file has: the same finding as the export notes, one row per player with the code he can take (Game codes → Players)
   try{const np=NEW_IDS_TESTED&&S.settings.ofNewPlayers;const F=noFileFind();/* a team whose check did not finish is said, never passed over in silence (the user, 12 December 2026) */if(F.failed)issues.push({sev:'warn',cat:'Not in the game',msg:`${F.failed} team${F.failed===1?'':'s'} could not be checked for players the game doesn't have: a team file did not load. The export checks them again when it writes the files; here they are tried again within a minute`,acts:[{a:'nfRetry',label:'Check again'}]});if(F.bad.length){const have=pcReady(),ready=!F.scan&&have;if(!have&&nfOn())pcLoadAll();const P=ready?pcPlan():new Map();
     const SH=new Map(sharedIds().map(s=>[s.id,s.a]));
@@ -65,13 +65,13 @@ function healthIssues(){const issues=[];const add=(sev,cat,msg,act)=>issues.push
         if(two&&SH.get(g.g.pid)&&SH.get(g.g.pid).some(x=>x.p.id===p.id))return;
         const note=(r?' '+esc0(r.note||'')+'.':'')+(g&&g.kind==='none'?' '+esc0(g.why)+'.':'');
         const head2=two?`${t.name}: ${esc0(p.name)}${p.pos?' ('+p.pos+')':''} and ${esc0(g.h.p.name)} (${g.h.t.name}) are two different players on one game ID, ${g.g.pid}. The game's player under that ID is ${esc0(p.name)}${own&&own.files[0]&&own.files[0].club?', in '+own.files[0].club+'\'s file':''}, so the ID is his, but ${esc0(g.h.p.name)} uses it in the studio. Until he has it back, ${np?'the game refuses the team file that lists him':'the export leaves him out'}`:'';
-        const T=r&&r.club&&!r.err?pfTeam(t,r):null,third=T&&T.id!==t.id&&!(g&&g.h&&g.h.t.id===T.id)&&norm(T.name)!==norm(orig)?[{a:'pfMove',id,label:'Move to '+T.name}]:[];
+        const T=r&&r.club&&!r.err?pfTeam(t,r):null,third=T&&T.id!==t.id&&!(g&&g.h&&g.h.t.id===T.id)&&norm(T.name)!==norm(orig)?[{a:'pfMove',id,label:'Transfer him to '+teamBtnName(T)}]:[];
         // his record is in his country's file (or his club's, for a national team's row): club and country share one ID in the game
         // (1,264 IDs of the 2026-27 file are in both a national team's file and a club's), so he is kept in both on that ID
         const natRec=(h=>!!h&&isNationalTeam(h.t)!==isNationalTeam(t))(own&&pcHeld().get(own.pid));
-        const move=!g||g.kind==='none'?null:g.kind==='link'?{a:'pfLink',id,label:natRec?'Keep in both teams':'Move to this team'}:{a:'pfReplace',id,label:two?'Keep it with '+p.name:'Move to this team'};
-        const keep={a:'pfRemove',id,label:natRec||two?'Remove from this team':'Keep at '+orig+' (remove from here)'},// a national team is not "the original team" of a club player
-find={a:'pfFind',id,label:r?'Look up again':'Find his current team'};
+        const move=!g||g.kind==='none'?null:g.kind==='link'?{a:'pfLink',id,tr:!natRec,label:natRec?'Keep him in both teams':'Transfer him here'}:{a:'pfReplace',id,tr:!two,label:two?'Give the ID back to '+p.name:'Transfer him here'};
+        const keep={a:'pfRemove',id,label:natRec||two?'Remove '+p.name+' from here':'Leave him '+(holdT&&teamTwin(holdT)?'in ':'at ')+(holdT?teamBtnName(holdT):orig)},// a national team is not "the original team" of a club player
+find={a:'pfFind',id,label:r?'Look up again':'Look up where he plays'};
         const there=third.length||(g&&g.plays==='there')||(T&&norm(T.name)===norm(orig));// the look-up says he does not play here
         // a team added to the project (the option file has no team file of its own for it): its squad is the new one, so the player
         // moved here. Move to this team is then the suggested action that Apply all suggested actions runs (the user, 2026-11-28);
@@ -409,7 +409,14 @@ const HC_LAYOUT=[
   ['Other','',[['Other',['other']]]]];
 // why each problem matters, shown above its rows
 // (the user, 15 December 2026: "shorten every long description like this into 5 lines max": what it is, why it matters, what the fix does; the buttons say the rest)
-const PF_WHY='"Move to this team" transfers him here with his ID. "Keep at …" leaves him there. "Find his current team" looks it up first.';
+const PF_WHY='"Transfer him here" moves him to this team with his ID. "Leave him at …" keeps him where the game has him. "Look up where he plays" checks first.';
+/* Button names (the user, 15 December 2026: "the commands seem similar. rename the buttons. also for teams with the same name,
+   instead of the team name in the button, write the competition name it's in"). Each button of a row starts with its own verb:
+   Transfer him here / Transfer him to X, Leave him at X, Give the ID back to X, Remove X from here, Look up where he plays.
+   teamBtnName: a team's name on a button; when another team of the project has the same name, the competition it is in. */
+let _TBN={rev:-1,m:null};
+const teamTwin=x=>{if(!x)return false;if(_TBN.rev!==Store.rev||_TBN.T!==S.teams){const m=new Map();Object.values(S.teams).forEach(y=>{const n=norm(y.name);m.set(n,(m.get(n)||0)+1)});_TBN={rev:Store.rev,T:S.teams,m}}return (_TBN.m.get(norm(x.name))||0)>1};
+const teamBtnName=(x,short)=>!x?'':teamTwin(x)?(compName(x.compId)||x.name):((short&&x.short)||x.name);
 const HC_WHY={gk:'One goalkeeper is enough for the game. The fix looks the team up: the free sources first, then Claude for what they don\'t have; the result waits in Process and Review.',
   none:'The fix looks the team up: the free sources first, then Claude; the result waits in Process and Review.',
   numdup:'Each number can be worn by one player per team.',
@@ -846,9 +853,9 @@ VIEWS.health=()=>{const f=S.ui.hf=Object.assign({sev:'needs',q:''},S.ui.hf||{});
       +(tidN?`<button class="sm primary" data-act="tidUseAll" title="Every team here whose competition is known takes one of that competition's free IDs, and takes over the players at that ID. Asks first and takes a snapshot.">Use available competition IDs (${tidN})</button>`:'')
       +(orN?`<button class="sm${orF?' primary':''}" data-act="orphFreeAll" title="Takes the game ID off every player listed here; each keeps his place and details. Only an ID no player of a team in the game uses becomes free: ${orF} of ${orN} here. Asks first and takes a snapshot.">Take the IDs off all (${orN}): frees ${orF||'none'}</button>`:'')
       +(msN?idBtn('mislinkNewAll','Allocate free IDs',msN,msFree,'Every player whose game ID is different than in his team-file lets go of both and takes a free ID the game has. Asks first and takes a snapshot.','sm'):'')
-      +(trN?`<button class="sm primary" data-act="hcBulk" data-tr="1" data-hk="${esc(hk)}" title="Runs Move to this team for every row here where it is the first choice: each player leaves the team the game has him at and plays for the team listing him, on the same ID. Rows with another first choice (Keep in both teams, Keep it with …, a look-up that says he plays elsewhere) are left for you. Asks first and takes a snapshot.">Transfer all (${trN})</button>`:'')
-      +(pfA?`<button class="sm" data-act="pfFindAgain" data-hk="${esc(hk)}" title="Every player here has an answer already. This looks all of them up again: the free sources first, then Claude. Nothing changes until you apply an answer in his row.">Find their teams again (${pfA})</button>`:'')
-      +(pfN?`<button class="sm primary" data-act="pfFindAll" title="Looks up the team each of these players plays for: the free sources first, then Claude. Nothing changes until you apply an answer in his row.">Find their teams (${pfN})</button>`:'')
+      +(trN?`<button class="sm primary" data-act="hcBulk" data-tr="1" data-hk="${esc(hk)}" title="Runs Transfer him here for every row here where it is the first choice: each player leaves the team the game has him at and plays for the team listing him, on the same ID. Rows with another first choice (Keep him in both teams, Give the ID back to …, a look-up that says he plays elsewhere) are left for you. Asks first and takes a snapshot.">Transfer all (${trN})</button>`:'')
+      +(pfA?`<button class="sm" data-act="pfFindAgain" data-hk="${esc(hk)}" title="Every player here has an answer already. This looks all of them up again: the free sources first, then Claude. Nothing changes until you apply an answer in his row.">Look up all again (${pfA})</button>`:'')
+      +(pfN?`<button class="sm primary" data-act="pfFindAll" title="Looks up the team each of these players plays for: the free sources first, then Claude. Nothing changes until you apply an answer in his row.">Look up where they play (${pfN})</button>`:'')
       +(pcN?idBtn('pcAllocAll','Allocate free IDs',pcN,pcFreeCount(),'Gives every player without an ID a free ID the game has, each the one suggested in his row.'):pcNone?(fr=>fr!==null&&fr>=pcNoN?`<button class="sm primary" data-act="pcRoomOpen" title="The free IDs are suggested to players in other rows of the health check, so none is left for these. Delete teams or competitions you don't want to free more.">Allocate free IDs (${pcNoN}): ${fr} free, suggested to others; make room</button>`:idBtn('pcAllocAll','Allocate free IDs',pcNoN,fr,''))(pcFreeCount()):'')
       +(nb?`<button class="sm primary" data-act="hcBulk" data-hk="${esc(hk)}" title="Runs the first fix of every row in this sub-group">Apply all suggested actions (${nb})</button>`:'')
       +(rfT?`<button class="sm" data-act="randomFillAll" data-hk="${esc(hk)}" title="Last resort: made-up but realistic values for only what is missing">Random fill all (${hcPl(rfT,'team')})</button>`:'')+(rrT?`<button class="sm" data-act="randomRateAll" data-hk="${esc(hk)}" title="Last resort: made-up ratings at each team\'s level, for the unrated players only">Random fill all (${hcPl(rrT,'team')})</button>`:'')+parts.map(x=>x.btns||'').join('');
