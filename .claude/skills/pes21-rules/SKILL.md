@@ -1745,7 +1745,10 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     project (the user, later that day: "the teams in the list don't match the teams in the app listing, yet the fixed
     list mark it as ticked. and teams that exist in the app listing do not exist in the fixed list as X"): a listed
     team filed under another competition has an X and says where it is, and every team the project files under the
-    league that the list does not name is listed after it, each with an X. The same card is on the
+    league that the list does not name is listed after it, each with an X. An X row has *Move here* / *Move to <league>* (the user: "add a
+    button to move the X teams to their league, if no ID is available move it without ID"): the team takes a free
+    code of the league; with none free it is filed under the league with no game ID, its own code freed, asked first
+    (`ACT.ctMoveHere`). The same card is on the
     Teams page when it is filtered to one league, which is where a competition's *Teams* button lands. A league with no
     list says a Live update keeps one. (`ctSrcList`, app-pages.js.)
   - **A code for…: every code of the team's league, named by its holder** (the user, the same day: "the popup should

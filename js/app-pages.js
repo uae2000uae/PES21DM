@@ -214,6 +214,21 @@ ACT.ctOpen=el=>{if(S.comps[el.dataset.id]){(S.ui.ct||(S.ui.ct={comp:'',q:'',from
    an X when it has not; where the team is (this league, another competition, no game ID); Open goes to the team. */
 // a team of a league with no game ID: the button that opens A code for (every code of its league, and the free codes of the others)
 const ctGiveBtn=t=>t&&!t.sameAs&&!isNationalTeam(t)&&(!+t.gameId||t.noCode)?`<button class="sm primary" data-act="codeGive" data-kind="team" data-x="${t.id}" title="${esc(t.name)} has no game ID, so it is not in the game. Opens the codes of its league, each with the team that holds it now or held it last, and the free codes of the other leagues of its continent.">Give a game ID</button>`:'';
+/* Move an X team to its league from the list (the user, 15 December 2026: "add a button to move the X teams to their league, if
+   no ID is available move it without ID"). The team takes a free code of the league (teamFileUnder asks and moves). With no
+   free code it is filed under the league with no game ID: its own code is freed, and it is not in the game until it is given
+   one (Give a game ID). Not offered for a team that can't leave its code (teamMoveWhy). */
+const ctMoveBtn=(t,c,label)=>!t||!c||t.compId===c.id||teamMoveWhy(t)?'':`<button class="sm primary" data-act="ctMoveHere" data-id="${t.id}" data-c="${c.id}" title="Moves ${esc(t.name)} to ${esc(c.name)} on a free code of it; with no free code, files it there with no game ID. Asks first.">${esc(label)}</button>`;
+ACT.ctMoveHere=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c];if(!t||!c)return;await fixedReady();
+  if(t.compId===c.id){toast(t.name+' is already in '+c.name,'');rerender();return}
+  const why=teamMoveWhy(t);if(why){toast(t.name+': '+why,'err');return}
+  const key=c.gameLeague||'';if(!key){toast(c.name+' is not one of the game\'s leagues, so no team can be added to it in the game','err');return}
+  if(teamGameLeague(t)===key||leagueFreeCodes(key).length){if(await teamFileUnder(t,c))rerender();return}
+  const had=+t.gameId&&!t.noCode?+t.gameId:0,placed=had&&codePlaced('team',t);
+  if(!await ask('Move '+t.name+' to '+c.name+' with no game ID?',`${esc(c.name)} has no free code, so <b>${esc(t.name)}</b> is filed under it with <b>no game ID</b>: it is not in the game until it is given one (Give a game ID, when a team of ${esc(c.name)} gives its code up).${had?' Its code <b>'+had+'</b> in '+esc(csLeagueName(slotLeagueOf(had))||'its league')+' is freed'+(placed?' (Game codes → Free codes)':'')+'.':''} A snapshot is taken first.`,'Move with no ID'))return;
+  await takeSnapshot('Before moving '+t.name+' to '+c.name,true);
+  histLabel('Move '+t.name+' to '+c.name+' (no game ID)','Edit',()=>{if(placed)codeRecord('team',t);if(had){t.gameId='';t.noCode=true;t.codeSet=true}t.compId=c.id;saveTeam(t)});
+  toast(`${t.name} is filed under ${c.name} with no game ID${had?'; code '+had+' is free':''}. Give it a game ID when a code of ${c.name} is free.`,'ok');rerender()};
 function ctSrcList(c){if(!c||isCupComp(c)||isNationalComp(c))return'';const L=c.srcList;
   if(!L||!L.teams||!L.teams.length)return `<div class="card" style="margin-bottom:12px"><h3 style="margin:0">Teams as per the sources</h3><p class="small muted" style="margin:4px 0 0">No team list yet for ${esc(c.name)}: a <b>Live update</b> of this competition keeps the list the source has for the season, and it is shown here for reference.</p></div>`;
   /* What the marks mean (the user, 15 December 2026: "the teams in the list don't match the teams in the app listing, yet the
@@ -231,8 +246,8 @@ function ctSrcList(c){if(!c||isCupComp(c)||isNationalComp(c))return'';const L=c.
     const here=inLg(t),good=here&&+t.gameId&&!t.noCode;
     const st=here?(good?'in this league · code '+esc(t.gameId):'in this league · no game ID'):t?'not in this league: filed under '+esc(compName(t.compId)||'no competition')
       :m?'may be '+esc(m.name)+' ('+esc(compName(m.compId)||'no competition')+'): not sure it is the same club':'not in your project';
-    return line(here?'ok':m?'q':'x',here?'In this league':m?'Maybe in your project':'Not in this league',`<span>${esc(x.e.name)}</span>${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}${t?akaTag(t):''}`,st,!good,(here?ctGiveBtn(t):'')+(t||m?open(t||m):''))};
-  const xrow=t=>line('x','Not on the list',`<span>${esc(t.name)}</span>${akaTag(t)}`,'in this league in your project'+(+t.gameId&&!t.noCode?' · code '+esc(t.gameId):' · no game ID')+', not on the list',true,open(t));
+    return line(here?'ok':m?'q':'x',here?'In this league':m?'Maybe in your project':'Not in this league',`<span>${esc(x.e.name)}</span>${t&&norm(t.name)!==norm(x.e.name)?` <span class="muted small">= ${esc(t.name)}</span>`:''}${t?akaTag(t):''}`,st,!good,(here?ctGiveBtn(t):t?ctMoveBtn(t,c,'Move here'):'')+(t||m?open(t||m):''))};
+  const xrow=t=>line('x','Not on the list',`<span>${esc(t.name)}</span>${akaTag(t)}`,'in this league in your project'+(+t.gameId&&!t.noCode?' · code '+esc(t.gameId):' · no game ID')+', not on the list',true,(g=>g&&g.comp?ctMoveBtn(t,g.comp,'Move to '+g.comp.name):g&&g.key?`<button class="sm primary" data-act="slPut" data-id="${t.id}" data-k="${g.key}" title="${esc(g.why||'')}">Move to ${esc(g.name)}</button>`:'')(typeof lgOutTarget==='function'?lgOutTarget(t,c):null)+open(t));
   const X=c=>`<span style="color:var(--bad);font-weight:700">✕</span>`;
   return `<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Teams as per ${esc(L.src||'the sources')} <span class="muted small">(${esc(L.season)}${old?', an earlier season':''} · ${esc(srcDate(L.at))})</span></h3><span class="spacer"></span><span class="small muted">${have} of ${R.length} in this league${extra.length?' · '+extra.length+' of yours not on the list':''}</span></div>
     <p class="small muted" style="margin:4px 0 8px">The teams the source listed for this league at its last update. <span style="color:var(--good);font-weight:700">✓</span> in this league in your project. ${X()} not in this league, or a team of yours the list does not name. <span style="color:var(--warn);font-weight:700">?</span> a team of yours may be it.</p>
