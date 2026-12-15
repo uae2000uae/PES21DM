@@ -1696,6 +1696,11 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     is not part of the competition's data (`COMP_PATHS`): no change since the baseline, no export. Entries are matched
     to the project's teams when read, so a team added, merged or renamed later still matches. The next update of the
     competition replaces it.
+  - **A description is five lines at most** (the user, 15 December 2026: "shorten every long description like this into
+    5 lines max. use skills to have good clear strait forward language"). The text above a health check group, a
+    panel or a list says what it is, why it matters to the game and what the fix does, in about 300 characters, so it
+    is five lines or fewer on a narrow window. What each button does belongs to the button and its row. (`HC_WHY`,
+    `PF_WHY`, the `<p class="why">` paragraphs; pes21-ux, Words.)
   - **A club has one name and may have other names (a.k.a.)** (the user, 15 December 2026: "make me able to to add more
     teams with similar names so that live update does not transfer players due to their team name difference. for
     Process and review tasks that asks for transfer many of one team players to one other team, this is usually a name

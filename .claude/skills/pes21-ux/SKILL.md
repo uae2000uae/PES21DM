@@ -28,6 +28,9 @@ how to apply them while building.
   install", "Changes only". Never "record", "blob", "ref", "batch", "null", "undefined", raw IDs without a name beside them.
 - Buttons are verbs that say the result: *Give numbers*, *Use flag*, *Pull squad from eFootball*, *Make room*. Not *OK*,
   *Submit*, *Process*.
+- A description is five lines at most, on a narrow window too (about 300 characters): what it is, why it matters to the
+  game, what the fix does. The buttons and rows say the rest; a tooltip holds a detail few need. (The user, 15 December
+  2026: "shorten every long description like this into 5 lines max".)
 - Counts, not vague words: "3 teams have no goalkeeper", "Gave numbers to 12 players".
 - Before: what will happen and whether it can be undone. After: what happened, what was skipped and why.
 - Errors name the thing and the next step (pes21-commands, checklist 8 and 9).
