@@ -301,6 +301,7 @@ VIEWS.teams=()=>{teamListFollow();
   const t=S.teams[S.ui.teamId];
   return `<div class="row"><h1>Teams</h1><span class="spacer"></span><button class="primary" data-act="addTeam">Add team</button></div>
   ${updateBar('teams')}
+  ${S.ui.teamComp&&S.comps[S.ui.teamComp]?`<div style="margin-top:12px">${ctSrcList(S.comps[S.ui.teamComp])}</div>`:''/* the league's team list from the sources, where a competition's Teams button lands (the user, 15 December 2026: "i don't see it") */}
   <div class="split" style="margin-top:12px">
     <div class="card" style="padding:10px">
       <div class="grid" style="gap:8px;margin-bottom:8px">

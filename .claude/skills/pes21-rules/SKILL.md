@@ -1734,7 +1734,8 @@ flags it before export instead of writing it as is. *Where:* `TED`, `CED`, `GF` 
     don't, with a button that takes you to that team if it exists in the app"). Teams in competitions, under the
     competition chosen: *Teams as per <source>*, every listed team with ✓ when the project has it, ✕ when not, and ? when
     a team of the project may be it but the match is not sure (never a tick on a guess), where
-    it is (this league with its code, no game ID, or filed under another competition) and *Open*. A league with no
+    it is (this league with its code, no game ID, or filed under another competition) and *Open*. The same card is on the
+    Teams page when it is filtered to one league, which is where a competition's *Teams* button lands. A league with no
     list says a Live update keeps one. (`ctSrcList`, app-pages.js.)
   - **A code for…: every code of the team's league, named by its holder** (the user, the same day: "the popup should
     list all the teams in the same league not only the free ones, in addition to all other free codes. the list must
