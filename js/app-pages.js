@@ -225,7 +225,7 @@ ACT.ctMoveHere=async el=>{const t=S.teams[el.dataset.id],c=S.comps[el.dataset.c]
   const key=c.gameLeague||'';if(!key){toast(c.name+' is not one of the game\'s leagues, so no team can be added to it in the game','err');return}
   if(teamGameLeague(t)===key||leagueFreeCodes(key).length){if(await teamFileUnder(t,c))rerender();return}
   const had=+t.gameId&&!t.noCode?+t.gameId:0,placed=had&&codePlaced('team',t);
-  if(!await ask('Move '+t.name+' to '+c.name+' with no game ID?',`${esc(c.name)} has no free code, so <b>${esc(t.name)}</b> is filed under it with <b>no game ID</b>: it is not in the game until it is given one (Give a game ID, when a team of ${esc(c.name)} gives its code up).${had?' Its code <b>'+had+'</b> in '+esc(csLeagueName(slotLeagueOf(had))||'its league')+' is freed'+(placed?' (Game codes → Free codes)':'')+'.':''} A snapshot is taken first.`,'Move with no ID'))return;
+  if(!await ask('Move '+t.name+' to '+c.name+' with no game ID?',`${esc(c.name)} has no free code, so <b>${esc(t.name)}</b> is filed under it with <b>no game ID</b>: it is not in the game until it is given one (Give a game ID, when a team of ${esc(c.name)} gives its code up).${had?' Its code <b>'+had+'</b> in '+esc(compName(t.compId)||'its league')+' is freed'+(placed?' (Game codes → Free codes)':'')+'.':''} A snapshot is taken first.`,'Move with no ID'))return;
   await takeSnapshot('Before moving '+t.name+' to '+c.name,true);
   histLabel('Move '+t.name+' to '+c.name+' (no game ID)','Edit',()=>{if(placed)codeRecord('team',t);if(had){t.gameId='';t.noCode=true;t.codeSet=true}t.compId=c.id;saveTeam(t)});
   toast(`${t.name} is filed under ${c.name} with no game ID${had?'; code '+had+' is free':''}. Give it a game ID when a code of ${c.name} is free.`,'ok');rerender()};
